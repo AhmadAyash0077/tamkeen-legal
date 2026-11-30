@@ -5493,22 +5493,26 @@ function uxToExec(c0){const c=rec('contracts',c0.id)||c0;if(!uxIsWhole(c)){toast
   const mk=(l,inp,dl)=>h('label',null,h('span',null,l),inp,dl||null);
   const dl=(id,arr)=>h('datalist',{id},arr.slice(0,30).map(x=>h('option',{value:x})));
   const I={respondent:h('input',{value:c.trade_name||''}),applicant:h('input',{value:top('applicant')[0]||'',list:'uxTE_app'}),reqNo:h('input',{dir:'ltr',placeholder:'إن وُجد'}),
-    claimAmount:h('input',{type:'number',min:'0',step:'0.01',dir:'ltr',value:bond&&bond.amount!=null?bond.amount:''}),filed:h('input',{type:'date',value:todayISO()}),
+    claimAmount:h('input',{type:'number',min:'0',step:'0.01',dir:'ltr',value:bond&&bond.amount!=null?bond.amount:(String(c.bond_amount||'').replace(/[^\d.]/g,''))}),filed:h('input',{type:'date',value:todayISO()}),
     branch:h('input',{value:c.region||'',list:'uxTE_br'}),rep:h('input',{list:'uxTE_rep'}),notes:h('textarea',{rows:3})};
   const msg=h('p',{class:'small',role:'status'});
+  const X=[];const extraBox=h('div',{class:'ux-form-w'});
+  const addX=()=>{const x={reqNo:h('input',{dir:'ltr',placeholder:'رقم الطلب التنفيذي'}),amt:h('input',{type:'number',min:'0',step:'0.01',dir:'ltr',placeholder:'مبلغ السند'})};X.push(x);extraBox.append(h('div',{class:'ux-form-g',style:'margin-top:8px'},h('b',{class:'small'},'سند إضافي '+X.length+' (طلب تنفيذ مستقل)'),h('label',null,h('span',null,'رقم الطلب'),x.reqNo),h('label',null,h('span',null,'مبلغ السند'),x.amt)))};
+  extraBox.prepend(h('button',{type:'button',class:'btn sm ghost',onclick:addX},'+ سند إضافي (طلب تنفيذ ثاني لنفس العميل)'));
   const body=h('div',null,
     h('p',{class:'small muted'},`بيتسوّى طلب تنفيذ جديد على «${c.trade_name||''}»${c.customer_code?' (كود '+c.customer_code+')':''}، وتنتقل له ${docs.length?docs.length+' ملف/ملفات العميل':'ملفات العميل'}، ويطلع العميل من ملفات الجملة. السجل القديم يروح للمحذوفات وتقدر تسترجعه.`),
     h('div',{class:'ux-form-g'},mk('المنفذ ضده *',I.respondent),mk('طالب التنفيذ',I.applicant,dl('uxTE_app',top('applicant'))),mk('رقم الطلب التنفيذي',I.reqNo),mk('مبلغ المطالبة',I.claimAmount),mk('تاريخ التقديم',I.filed),mk('الفرع',I.branch,dl('uxTE_br',top('branch'))),mk('المندوب',I.rep,dl('uxTE_rep',top('rep')))),
-    h('label',{class:'ux-form-w'},h('span',null,'ملاحظات'),I.notes),msg);
+    extraBox,h('label',{class:'ux-form-w'},h('span',null,'ملاحظات'),I.notes),msg);
   const go=h('button',{class:'btn primary',onclick:async()=>{const resp=I.respondent.value.trim();if(!resp){msg.textContent='اسم المنفذ ضده مطلوب.';return}
     go.disabled=true;msg.textContent='جاري النقل…';const D=g=>g?{orig:'g',g,h:g2h(g),verified:true}:null;const amt=I.claimAmount.value===''?null:Number(I.claimAmount.value);
     const eid=uid();const note=[I.notes.value.trim(),`منقول من ملفات الجملة${c.customer_code?' — كود العميل '+c.customer_code:''}${c.ref_no&&c.ref_no!==c.customer_code?' — '+c.ref_no:''}.`].filter(Boolean).join('\n');
     const rec1={status:'قيد التنفيذ',respondent:resp,applicant:I.applicant.value.trim()||null,reqNo:I.reqNo.value.trim()||null,claimAmount:amt,paid:null,remaining:amt,currency:c.currency||'ريال سعودي',filed:D(I.filed.value),startDate:c.date||null,branch:I.branch.value.trim()||null,rep:I.rep.value.trim()||null,notes:note,fromContract:c.id,customer_code:c.customer_code||null,cr_no:c.cr_no||null,source:'منقول من ملفات الجملة'};
     const res=await writeDoc('executions',eid,rec1,null,{create:true});if(!res||!res.ok){go.disabled=false;msg.textContent='تعذر إنشاء طلب التنفيذ، حاول مرة ثانية.';return}
-    let moved=0;for(const d of docs){const nl=[...new Set([...(d.links||[]),'executions:'+eid])];const r2=await writeDoc('docs',d.id,{links:nl},d.rev,{force:true});if(r2&&r2.ok)moved++}
-    const r3=await writeDoc('contracts',c.id,{deleted:true,deletedAt:new Date().toISOString(),deletedBy:S.me.id,movedToExec:eid},c.rev,{force:true});
+    const eids=[eid];let extraFail=0;for(const x of X){const a=x.amt.value===''?null:Number(x.amt.value),rn=x.reqNo.value.trim();if(a==null&&!rn)continue;const e2=uid();const rx=await writeDoc('executions',e2,{...rec1,reqNo:rn||null,claimAmount:a,remaining:a,notes:[I.notes.value.trim(),'سند إضافي من نفس ملف العميل (طلب تنفيذ مستقل) — الطلب الأول: '+(rec1.reqNo||eid)+'.'].filter(Boolean).join('\n')},null,{create:true});if(rx&&rx.ok)eids.push(e2);else extraFail++}
+    let moved=0;for(const d of docs){const nl=[...new Set([...(d.links||[]),...eids.map(i=>'executions:'+i)])];const r2=await writeDoc('docs',d.id,{links:nl},d.rev,{force:true});if(r2&&r2.ok)moved++}
+    const r3=await writeDoc('contracts',c.id,{deleted:true,deletedAt:new Date().toISOString(),deletedBy:S.me.id,movedToExec:eid,movedToExecAll:eids},c.rev,{force:true});
     audit('نقل ملف جملة إلى طلبات التنفيذ','executions',eid,resp);dlg.close();
-    toast(r3&&r3.ok?`انتقل «${resp}» لطلبات التنفيذ${docs.length?' مع '+moved+' ملف':''}`:'انسوّى طلب التنفيذ، بس تعذر حذف العميل من ملفات الجملة');location.hash='#executions-'+eid}},icon('gavel'),'رفع لطلب التنفيذ');
+    toast(extraFail?`تنبيه: تعذر إنشاء ${extraFail} من الطلبات الإضافية، راجع طلبات التنفيذ`:(r3&&r3.ok?`انتقل «${resp}» لطلبات التنفيذ${eids.length>1?' ('+eids.length+' طلبات)':''}${docs.length?' مع '+moved+' ملف':''}`:'انسوّى طلب التنفيذ، بس تعذر حذف العميل من ملفات الجملة'));location.hash='#executions-'+eid}},icon('gavel'),'رفع لطلب التنفيذ');
   const dlg=uxModal('رفع لطلب التنفيذ',body,[h('button',{class:'btn ghost',onclick:()=>dlg.close()},'إلغاء'),go]);setTimeout(()=>I.claimAmount.focus(),50)}
 {const _vd2=viewDetail;viewDetail=function(mod,id){const v=_vd2(mod,id);if(mod!=='contracts')return v;const inject=()=>{const r=rec('contracts',id);v.el.querySelector('#uxToExecBox')?.remove();if(!r||S.readOnly||!uxIsWhole(r))return;const main=v.el.querySelector('.mainc');if(!main)return;
   main.prepend(h('div',{id:'uxToExecBox',class:'panel ux-toexec-box'},h('div',null,h('b',null,'العميل متعثر؟'),h('div',{class:'small muted'},'ارفعه لطلب تنفيذ: ينتقل بملفاته لطلبات التنفيذ ويطلع من ملفات الجملة.')),h('button',{class:'btn primary',onclick:()=>uxToExec(r)},icon('gavel'),'رفع لطلب التنفيذ')))};
