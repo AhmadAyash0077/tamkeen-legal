@@ -5732,7 +5732,14 @@ function uxCrPick(c){const inp=h('input',{type:'file',accept:'.pdf,.png,.jpg,.jp
 
 /* ========== 14) قارئ الملفات: مراجعة البيانات المقروءة من ملفات العملاء ========== */
 function uxOcrPending(){return recs('contracts').filter(c=>c.ocrSuggest&&!c.ocrReviewed)}
-function uxOcrRows(c){const s=c.ocrSuggest||{};const R=[];const add=(k,l,v,cur)=>{if(v==null||v==='')return;R.push({k,l,v,cur:cur==null?'':cur})};
+/* تنظيف قراءات OCR المشكوك فيها قبل عرضها أو حفظها كاقتراح: يُسقط القيمة بدل أن يقترح قيمة خاطئة */
+function uxOcrClean(s){const f={...((s&&s.fields)||{})},dr={};const drop=k=>{dr[k]=f[k];delete f[k]};
+  if(f.customer_code!=null){const v=String(f.customer_code).trim().replace(/\s+/g,'');const m=/^(?:cw-?)?(\d{3,6})$/i.exec(v);if(!m)drop('customer_code');else f.customer_code=/^cw/i.test(v)?'CW-'+m[1]:m[1]}
+  if(f.trade_name!=null){const v=String(f.trade_name).replace(/[|_‎‏]+/g,' ').replace(/\s+/g,' ').replace(/\s*(?:رقم\s*)?ال[سش]جل\s*ال[تث]جا?[رد]ي.*$/,'').replace(/\s*\d{6,}.*$/,'').trim();if(v.length<4)drop('trade_name');else f.trade_name=v}
+  if(f.cr_no!=null&&!/^\d{10}$/.test(String(f.cr_no).replace(/\D/g,'')))drop('cr_no');
+  if(f.bond_amount!=null){const n=Number(String(f.bond_amount).replace(/[^\d.]/g,''));if(!(n>0)||n%1000!==0)drop('bond_amount')}
+  return{...(s||{}),fields:f,dropped:dr}}
+function uxOcrRows(c){const s=uxOcrClean(c.ocrSuggest);const R=[];const add=(k,l,v,cur)=>{if(v==null||v==='')return;R.push({k,l,v,cur:cur==null?'':cur})};
   if(s.fields){const lab=Object.fromEntries(CD_FIELDS.map(f=>[CD_TO_CONTRACT[f[0]]||f[0],f[1]]));for(const[k,v]of Object.entries(s.fields)){if(k==='cr_confirm'||k==='bond_date'){const g=String(v).replace(/^G:/,'');if(/^\d{4}-\d{2}-\d{2}$/.test(g))R.push({k,l:lab[k]||k,v:g,cur:dateG(c[k])||'',date:1});continue}add(k,lab[k]||k,v,c[k])}return R}
   add('cr_no','الرقم الوطني الموحد',s.unified||'',c.cr_no);
   if(!s.unified&&s.cr_old&&!c.cr_no)add('cr_no','رقم السجل',s.cr_old,c.cr_no);
@@ -5930,7 +5937,7 @@ async function uxOcrOne(c){const d=uxOcrDocFor(c);if(!d)throw new Error('لا ي
   for(let i=0;i<pages.length;i++){if(!UXOE.run)throw new Error('stopped');UXOE.cur={c,page:i+1,pages:pages.length};uxOeEmit();const r=await w.recognize(pages[i].blob);const t=r.data.text||'';text+=`— صفحة ${i+1} —\n${t}\n`;info[i+1]=uxReadPage(t)}
   const m=mergeClientData(info,null,null);const fields={};
   for(const[fk,it]of Object.entries(m)){const ck=CD_TO_CONTRACT[fk];if(!ck||!it||it.v==null||it.v==='')continue;if(it.alt&&it.alt.length&&/^(cr_no|e[12]_id|id_no|e[12]_mobile|manager_mobile|bond_amount|bond_no|bond_date|national_address|vat_no|cr_confirm)$/.test(ck))continue;if(fk==='contract_date'||ck==='ref_no'||ck==='date')continue;fields[ck]=String(it.v)}
-  await writeDoc('contracts',c.id,{ocrSuggest:{fields,at:new Date().toISOString(),doc:d.id}},(rec('contracts',c.id)||c).rev,{force:true});
+  const clean=uxOcrClean({fields});await writeDoc('contracts',c.id,{ocrSuggest:{fields:clean.fields,dropped:clean.dropped,at:new Date().toISOString(),doc:d.id}},(rec('contracts',c.id)||c).rev,{force:true});
   try{if(!d.text)await writeDoc('docs',d.id,{text:text.slice(0,30000),textMethod:'قراءة آلية (OCR) داخل البرنامج',ocrStatus:'تمت القراءة',truncated:text.length>30000},d.rev,{force:true})}catch(e){}
   return Object.keys(fields).length}
 function uxOeEmit(){[...UXOE.listeners].forEach(f=>{try{f()}catch(e){}})}
