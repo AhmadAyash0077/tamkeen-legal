@@ -44,3 +44,7 @@ next-env.d.ts
 
 # ملفات تُنسخ تلقائيًا من node_modules
 /public/vendor/
+
+# Cloudflare
+/.open-next/
+/.wrangler/
