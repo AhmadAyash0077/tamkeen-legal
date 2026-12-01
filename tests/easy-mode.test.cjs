@@ -13,3 +13,11 @@ test('search ignores hamza/taa marbuta differences, finds numbers, skips deleted
 test('request and consult steps are wired',()=>{
   assert.deepEqual(C.nextSteps('requests','مقدم'),['مسند']);assert.deepEqual(C.nextSteps('consults','قيد المراجعة'),['معتمد']);assert.deepEqual(C.nextSteps('requests','مغلق'),[]);
 });
+test('executive KPIs, upcoming timeline and load are computed from the open queue',()=>{
+  const q=[{mod:'cases',urgency:'late',r:{}},{mod:'hearings',urgency:'soon',r:{date:'2026-12-03'}},{mod:'hearings',r:{date:'2026-12-03'}},
+    {mod:'requests',r:{due:'2026-12-20'}},{mod:'violations',r:{payDeadline:'2026-12-10',objDeadline:'2026-12-02'}}];
+  assert.deepEqual(E.kpis(q),{open:5,late:1,soon:1,onTrack:80});assert.equal(E.kpis([]).onTrack,100);
+  const up=E.upcoming(q,'2026-12-01',14);
+  assert.deepEqual(up.map(d=>[d.date,d.items.length]),[['2026-12-02',1],['2026-12-03',2]]);
+  const ld=E.load(E.GROUPS,q);assert.deepEqual(ld.find(x=>x.id==='courts'),{id:'courts',name:'القضايا والجلسات',color:'#e5484d',open:3,late:1,soon:1});
+});
