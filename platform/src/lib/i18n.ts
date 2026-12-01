@@ -1,0 +1,71 @@
+import type { Locale } from "./format";
+
+const ar = {
+  appName: "منظومة الشؤون القانونية",
+  appTagline: "إدارة الشؤون القانونية",
+  signIn: "تسجيل الدخول",
+  email: "البريد الإلكتروني",
+  password: "كلمة المرور",
+  signingIn: "جارٍ الدخول…",
+  signOut: "تسجيل الخروج",
+  invalidLogin: "البريد أو كلمة المرور غير صحيحة. بعد عدة محاولات فاشلة يُوقف الدخول مؤقتًا.",
+  inviteOnly: "الدخول بدعوة من مدير النظام فقط. لا يوجد تسجيل عام.",
+  mfaTitle: "التحقق بخطوتين",
+  mfaEnrollIntro: "امسح الرمز بتطبيق المصادقة (مثل Microsoft Authenticator أو Google Authenticator)، ثم أدخل الرقم المكون من 6 خانات.",
+  mfaVerifyIntro: "أدخل الرقم المكون من 6 خانات من تطبيق المصادقة.",
+  mfaCode: "رمز التحقق",
+  verify: "تحقق",
+  mfaWrong: "الرمز غير صحيح أو انتهت صلاحيته. أدخل الرمز الحالي من التطبيق.",
+  setPassword: "تعيين كلمة المرور",
+  setPasswordIntro: "اختر كلمة مرور لا تقل عن 12 حرفًا. ستُطلب منك بعدها المصادقة الثنائية.",
+  newPassword: "كلمة المرور الجديدة",
+  confirmPassword: "تأكيد كلمة المرور",
+  passwordMismatch: "كلمتا المرور غير متطابقتين.",
+  passwordWeak: "كلمة المرور قصيرة. استخدم 12 حرفًا على الأقل.",
+  save: "حفظ",
+  idleWarning: "سيتم تسجيل خروجك خلال دقيقة لعدم النشاط.",
+  stayIn: "متابعة العمل",
+  dashboard: "لوحة التحكم",
+  theme: "المظهر",
+  language: "English",
+  collapse: "طي القائمة",
+  notConfigured: "النظام غير مهيأ بعد: متغيرات الاتصال بقاعدة البيانات غير موجودة.",
+} as const;
+
+type Dict = Record<keyof typeof ar, string>;
+
+const en: Dict = {
+  appName: "Legal Operations System",
+  appTagline: "Legal affairs management",
+  signIn: "Sign in",
+  email: "Email",
+  password: "Password",
+  signingIn: "Signing in…",
+  signOut: "Sign out",
+  invalidLogin: "Wrong email or password. Sign-in is paused for a while after repeated failures.",
+  inviteOnly: "Access is by invitation from the system administrator only. There is no public sign-up.",
+  mfaTitle: "Two-step verification",
+  mfaEnrollIntro: "Scan the code with an authenticator app (such as Microsoft Authenticator or Google Authenticator), then enter the 6-digit number.",
+  mfaVerifyIntro: "Enter the 6-digit number from your authenticator app.",
+  mfaCode: "Verification code",
+  verify: "Verify",
+  mfaWrong: "That code is wrong or expired. Enter the current code from the app.",
+  setPassword: "Set password",
+  setPasswordIntro: "Choose a password of at least 12 characters. Two-step verification comes next.",
+  newPassword: "New password",
+  confirmPassword: "Confirm password",
+  passwordMismatch: "The passwords don't match.",
+  passwordWeak: "Password too short. Use at least 12 characters.",
+  save: "Save",
+  idleWarning: "You'll be signed out in one minute because of inactivity.",
+  stayIn: "Keep working",
+  dashboard: "Dashboard",
+  theme: "Theme",
+  language: "العربية",
+  collapse: "Collapse menu",
+  notConfigured: "Not configured yet: the database connection variables are missing.",
+};
+
+export const dict = { ar, en } satisfies Record<Locale, Dict>;
+export const t = (l: Locale) => dict[l];
+export const dirOf = (l: Locale) => (l === "ar" ? "rtl" : "ltr");
