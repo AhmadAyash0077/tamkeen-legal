@@ -7,7 +7,9 @@ const dev = process.env.NODE_ENV !== "production";
 // سياسة أمان المحتوى: لا سكربتات أو اتصالات إلا من الموقع نفسه وخادم Supabase المحدد
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+  // wasm-unsafe-eval للقراءة الآلية العربية (Tesseract) داخل المتصفح، دون السماح بـ eval للنصوص
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${dev ? " 'unsafe-eval'" : ""}`,
+  "worker-src 'self' blob:",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",

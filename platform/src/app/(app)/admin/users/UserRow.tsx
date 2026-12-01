@@ -1,6 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
-import { changeRole, setActive } from "./actions";
+import { changeRole, revokeSessions, setActive } from "./actions";
 
 type Opt = { value: string; label: string };
 type U = { id: string; full_name: string; email: string; is_active: boolean; role: string | null; branch: string; conf: number; self: boolean };
@@ -21,11 +21,16 @@ export function UserRow({ u, roles }: { u: U; roles: Opt[] }) {
       <td className="px-3 py-2.5">{u.branch}</td>
       <td className="px-3 py-2.5">{["", "داخلي", "سري", "سري للغاية"][u.conf]}</td>
       <td className="px-3 py-2.5">
-        {u.self ? <span className="text-xs text-muted">حسابك</span> : (
-          <button className="btn py-1.5 text-[13px]" disabled={pending} onClick={() => run(() => setActive(u.id, !u.is_active))}>
-            {u.is_active ? "إيقاف" : "تفعيل"}
+        <div className="flex flex-wrap gap-1">
+          {u.self ? <span className="text-xs text-muted self-center">حسابك</span> : (
+            <button className="btn py-1.5 text-[13px]" disabled={pending} onClick={() => run(() => setActive(u.id, !u.is_active))}>
+              {u.is_active ? "إيقاف" : "تفعيل"}
+            </button>
+          )}
+          <button className="btn py-1.5 text-[13px]" disabled={pending} onClick={() => run(() => revokeSessions(u.self ? undefined : u.id))} title="إنهاء كل الجلسات المفتوحة على كل الأجهزة">
+            خروج من كل الأجهزة
           </button>
-        )}
+        </div>
         {msg && <div className="text-xs text-muted mt-1">{msg}</div>}
       </td>
     </tr>

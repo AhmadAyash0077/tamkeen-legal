@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   title: { default: "منظومة الشؤون القانونية", template: "%s · الشؤون القانونية" },
   description: "نظام إدارة الشؤون القانونية",
   manifest: "/manifest.webmanifest",
+  icons: { icon: [{ url: "/icon-192.png", sizes: "192x192", type: "image/png" }], apple: "/apple-touch-icon.png" },
   robots: { index: false, follow: false },
   appleWebApp: { capable: true, title: "الشؤون القانونية", statusBarStyle: "default" },
 };

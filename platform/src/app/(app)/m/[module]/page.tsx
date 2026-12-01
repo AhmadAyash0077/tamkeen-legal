@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatDual } from "@/lib/format";
 import { NAV, STATUS_LABEL, TABLE_BY_MODULE, type ModuleKey } from "@/lib/modules";
@@ -26,14 +27,13 @@ export default async function ModuleList({ params, searchParams }: { params: Pro
     .order("created_at", { ascending: false })
     .range((page - 1) * size, page * size - 1);
 
-  const label = NAV.find((n) => n.key === module)?.key;
   const rows = (data ?? []) as unknown as Record<string, string | number | null>[];
 
   return (
     <div className="grid gap-4 max-w-[1280px]">
       <div className="flex items-end justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-xl font-semibold">{({ cases: "القضايا", executions: "طلبات التنفيذ", settlements: "التراضي والصلح", investigations: "التحقيقات", violations: "المخالفات", contracts: "العقود", wholesale: "عملاء الجملة", attestations: "التصديقات", instruments: "السندات والضمانات", claims: "المطالبات المالية", parties: "الأطراف", documents: "المستندات", tasks: "المهام" } as Record<string, string>)[label ?? module]}</h1>
+          <h1 className="text-xl font-semibold">{NAV.find((n) => n.key === module)?.label}</h1>
           <p className="text-[13px] text-muted num">{count ?? 0} سجل ضمن صلاحيتك</p>
         </div>
       </div>
@@ -56,7 +56,7 @@ export default async function ModuleList({ params, searchParams }: { params: Pro
             {rows.map((r) => (
               <tr key={String(r.id)}>
                 <td className="px-3 py-2.5 num" dir="ltr" style={{ textAlign: "start" }}>{r.ref}</td>
-                <td className="px-3 py-2.5 max-w-[380px] truncate">{r[titleCol] ?? "—"}</td>
+                <td className="px-3 py-2.5 max-w-[380px] truncate"><Link className="text-accent" href={`/r/${table}/${r.id}`}>{r[titleCol] ?? "فتح الملف"}</Link></td>
                 <td className="px-3 py-2.5">{STATUS_LABEL[String(r.status)] ?? r.status}</td>
                 <td className="px-3 py-2.5">{["", "داخلي", "سري", "سري للغاية"][Number(r.confidentiality)]}</td>
                 <td className="px-3 py-2.5 text-muted">{formatDual(String(r.created_at))}</td>

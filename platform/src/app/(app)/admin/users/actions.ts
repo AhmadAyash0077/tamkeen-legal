@@ -7,8 +7,8 @@ import { supabaseAdmin } from "@/lib/supabase/server";
 
 export type ActionResult = { ok: boolean; message: string };
 
-const ROLES = ["system_admin","legal_manager","legal_counsel","cases_officer","contracts_officer",
-  "investigations_officer","collections_officer","auditor","executive","viewer"] as const;
+const ROLES = ["operator","emergency","auditor","executive","viewer","system_admin","legal_manager","legal_counsel","cases_officer",
+  "contracts_officer","investigations_officer","collections_officer"] as const;
 
 const inviteSchema = z.object({
   email: z.string().trim().toLowerCase().email(),
@@ -62,4 +62,12 @@ export async function changeRole(userId: string, roleKey: string): Promise<Actio
   if (error) return { ok: false, message: error.message };
   revalidatePath("/admin/users");
   return { ok: true, message: "تم تغيير الدور." };
+}
+
+// تسجيل خروج كل الأجهزة (عند فقدان جهاز أو الاشتباه في حساب)
+export async function revokeSessions(userId?: string): Promise<ActionResult> {
+  const { sb } = await requireSession();
+  const { data, error } = await sb.rpc("revoke_sessions", { p_user: userId ? z.string().uuid().parse(userId) : null });
+  if (error) return { ok: false, message: error.message.includes("not_allowed") ? "لا تملك الصلاحية." : error.message };
+  return { ok: true, message: `أُنهيت ${data ?? 0} جلسة. سيُطلب تسجيل الدخول من جديد على كل الأجهزة.` };
 }

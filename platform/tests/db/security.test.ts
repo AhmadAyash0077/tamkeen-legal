@@ -356,8 +356,8 @@ describe("شاشة العرض التنفيذية", () => {
     const r = await asUser(db, null, () => db.query(`select app.display_stats($1) s`, [token]));
     const s = r.rows[0].s;
     expect(s.privacy).toBe(true);
-    expect(s.cases.total).toBeGreaterThan(0);
-    expect(s.upcoming.every((u: { title: unknown }) => u.title === null)).toBe(true);
+    expect(s.counts.cases_open + s.counts.cases_closed).toBeGreaterThan(0);
+    expect(s.upcoming.every((u: Record<string, unknown>) => !("title" in u))).toBe(true);
     expect(JSON.stringify(s)).not.toMatch(/TL-|قضية بجلسة/);
   });
 

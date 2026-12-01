@@ -1,126 +1,100 @@
 import Link from "next/link";
-import { compactMoney, formatDual, formatHijri, formatTime } from "@/lib/format";
+import { compactMoney, formatGregorian, formatHijri, formatTime } from "@/lib/format";
+import { isTable, TABLES } from "@/lib/fields";
 import { requireSession } from "@/lib/session";
+import { AttentionList, type Item } from "./AttentionList";
 
-export const metadata = { title: "لوحة التحكم" };
+export const metadata = { title: "اليوم" };
 
 type Stats = {
   generated_at: string;
-  cases: { total: number; open: number; closed: number; as_plaintiff: number; as_defendant: number; high_risk: number; medium_risk: number; low_risk: number };
-  money: { claimed: string; awarded: string; collected: string; remaining: string; claims_against_company: string };
-  executions: { total: number; active: number };
-  settlements: { total: number; upcoming: number };
-  violations: { total: number; amount: string; objected: number; objection_due_7d: number; savings: string };
-  investigations: { open: number; closed: number };
-  contracts: { active: number; expired: number; expiring_30d: number };
-  attestations: number;
-  wholesale: number;
-  tasks: { open: number; overdue: number };
-  upcoming: { kind: string; title: string; starts_at: string; all_day: boolean; ref: string | null }[];
+  money: { remaining: string; collected: string };
+  cases: { open: number };
+  executions: { active: number };
+  violations: { objection_due_7d: number };
+  contracts: { expiring_30d: number };
+  tasks: { overdue: number };
 };
 
-const KIND: Record<string, [string, string]> = {
-  hearing: ["جلسة", "bg-accent-soft text-accent"],
-  settlement_session: ["صلح", "bg-ok-soft text-ok"],
-  objection_deadline: ["اعتراض", "bg-warn-soft text-warn"],
-  judgment_objection: ["اعتراض", "bg-warn-soft text-warn"],
-  contract_end: ["عقد", "bg-bad-soft text-bad"],
-  investigation: ["تحقيق", "bg-surface-2 text-muted"],
-  task: ["مهمة", "bg-surface-2 text-muted"],
-};
-
-function Kpi({ href, label, value, sub, tone }: { href?: string; label: string; value: string | number; sub?: string; tone?: "ok" | "warn" | "bad" }) {
-  const color = tone === "ok" ? "text-ok" : tone === "warn" ? "text-warn" : tone === "bad" ? "text-bad" : "text-muted";
-  const body = (
-    <>
-      <div className="text-xs text-muted">{label}</div>
-      <div className={`font-display text-[22px] font-semibold num leading-snug ${tone === "warn" || tone === "bad" ? color : ""}`}>{value}</div>
-      {sub && <div className={`text-[11.5px] ${color}`}>{sub}</div>}
-    </>
-  );
-  const cls = "card p-3.5 block transition hover:border-accent hover:-translate-y-px";
-  return href ? <Link href={href} className={cls}>{body}</Link> : <div className={cls}>{body}</div>;
-}
-
-export default async function Dashboard() {
-  const { sb, profile, can } = await requireSession();
-  const { data, error } = await sb.rpc("dashboard_stats");
-  const s = data as Stats | null;
+export default async function Today() {
+  const { sb, profile, can, user } = await requireSession();
+  const [{ data: items, error }, { data: stats }, { data: favs }, { data: recent }, { data: brief }] = await Promise.all([
+    sb.rpc("today", { p_limit: 60 }),
+    sb.rpc("dashboard_stats"),
+    sb.from("favorites").select("entity_table, entity_id").order("created_at", { ascending: false }).limit(8),
+    sb.from("access_log").select("entity_table, entity_id, at").eq("user_id", user.id).eq("action", "view").not("entity_id", "is", null).order("at", { ascending: false }).limit(30),
+    can("assistants") ? sb.from("briefings").select("kind, content, created_at").order("created_at", { ascending: false }).limit(1) : Promise.resolve({ data: null }),
+  ]);
+  const s = stats as Stats | null;
   const now = new Date();
+  const list = (items ?? []) as Item[];
+  const urgent = list.filter((i) => i.priority >= 70).length;
+  const seen = new Set<string>();
+  const recentUnique = (recent ?? []).filter((r) => { const k = `${r.entity_table}:${r.entity_id}`; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 8);
+  const b = brief?.[0] as { kind: string; content: { total: number; hearings_tomorrow: number; changes_today: number }; created_at: string } | undefined;
 
   return (
-    <div className="grid gap-4 max-w-[1280px]">
+    <div className="grid gap-5 max-w-[1240px]">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold">مرحبًا، {profile.full_name}</h1>
-          <p className="text-[13px] text-muted">{formatHijri(now, "ar", true)} · {formatDual(now).split(" · ")[1]}</p>
+          <h1 className="text-[22px] font-semibold">ماذا يحتاج اهتمامك اليوم؟</h1>
+          <p className="text-[13px] text-muted">{formatHijri(now, "ar", true)} · {formatGregorian(now)} · {profile.full_name}</p>
         </div>
-        {s && <p className="text-xs text-muted">آخر تحديث {formatTime(s.generated_at)}</p>}
+        <p className="text-[13px]">
+          {list.length === 0 ? <span className="text-ok font-semibold">لا شيء يحتاج تدخلك الآن.</span>
+            : <><b className="num">{list.length}</b> بندًا{urgent ? <>، منها <b className="text-bad num">{urgent}</b> عاجل</> : ""}</>}
+        </p>
       </div>
 
-      {error && <p className="card p-4 text-bad">تعذر تحميل المؤشرات: {error.message}</p>}
-
       {s && (
-        <>
-          <section className="grid gap-2.5 grid-cols-[repeat(auto-fill,minmax(min(100%,170px),1fr))]" aria-label="المؤشرات">
-            {can("cases") && <Kpi href="/m/cases" label="القضايا القائمة" value={s.cases.open} sub={`من ${s.cases.total} · ${s.cases.closed} منتهية`} />}
-            {can("cases") && <Kpi href="/m/cases" label="مرفوعة من الشركة / ضدها" value={`${s.cases.as_plaintiff} / ${s.cases.as_defendant}`} />}
-            {can("claims") && <Kpi href="/m/claims" label="المطالبات المالية" value={compactMoney(s.money.claimed)} sub="ريال · كل مطالبة مرة واحدة" />}
-            {can("claims") && <Kpi href="/m/claims" label="المحكوم به" value={compactMoney(s.money.awarded)} sub="ريال" />}
-            {can("claims") && <Kpi href="/m/claims" label="المحصّل" value={compactMoney(s.money.collected)} tone="ok"
-              sub={Number(s.money.awarded) > 0 ? `${Math.round((100 * Number(s.money.collected)) / Number(s.money.awarded))}% من المحكوم به` : "ريال"} />}
-            {can("claims") && <Kpi href="/m/claims" label="المتبقي للتحصيل" value={compactMoney(s.money.remaining)} sub="ريال" />}
-            {can("executions") && <Kpi href="/m/executions" label="طلبات التنفيذ" value={s.executions.total} sub={`${s.executions.active} نشطة`} />}
-            {can("settlements") && <Kpi href="/m/settlements" label="جلسات تراضٍ قادمة" value={s.settlements.upcoming} sub={`من ${s.settlements.total} طلب`} />}
-            {can("violations") && <Kpi href="/m/violations" label="مواعيد اعتراض قريبة" value={s.violations.objection_due_7d} tone={s.violations.objection_due_7d ? "warn" : undefined} sub="خلال 7 أيام" />}
-            {can("violations") && <Kpi href="/m/violations" label="توفير الاعتراضات" value={compactMoney(s.violations.savings)} tone="ok" sub={`${s.violations.objected} مخالفة معترض عليها`} />}
-            {can("investigations") && <Kpi href="/m/investigations" label="التحقيقات المفتوحة" value={s.investigations.open} sub={`${s.investigations.closed} مغلقة`} />}
-            {can("contracts") && <Kpi href="/m/contracts" label="العقود السارية" value={s.contracts.active} sub={`${s.contracts.expiring_30d} تنتهي خلال 30 يومًا`} tone={s.contracts.expiring_30d ? "warn" : undefined} />}
-            {can("attestations") && <Kpi href="/m/attestations" label="معاملات التصديق" value={s.attestations} />}
-            {can("wholesale") && <Kpi href="/m/wholesale" label="ملفات عملاء الجملة" value={s.wholesale} />}
-            {can("tasks") && <Kpi href="/m/tasks" label="المهام المتأخرة" value={s.tasks.overdue} tone={s.tasks.overdue ? "bad" : undefined} sub={`${s.tasks.open} مفتوحة`} />}
-          </section>
-
-          <section className="grid gap-3 lg:grid-cols-[1.4fr_1fr]">
-            <div className="card p-4 min-w-0">
-              <h2 className="text-[14px] font-semibold mb-3">الجلسات والمواعيد القادمة</h2>
-              {s.upcoming.length === 0 ? (
-                <p className="text-sm text-muted">لا توجد مواعيد قادمة. تظهر هنا الجلسات ومواعيد الاعتراض وانتهاء العقود تلقائيًا عند إضافتها.</p>
-              ) : (
-                <ul className="divide-y divide-line">
-                  {s.upcoming.map((u, i) => {
-                    const d = new Date(u.starts_at);
-                    const [label, cls] = KIND[u.kind] ?? [u.kind, "bg-surface-2 text-muted"];
-                    return (
-                      <li key={i} className="flex items-center gap-3 py-2 text-[13px]">
-                        <div className="w-12 shrink-0 text-center rounded-lg bg-surface-2 py-1 leading-tight num">
-                          <b className="block font-display text-[15px]">{d.toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", timeZone: "Asia/Riyadh" })}</b>
-                          <span className="text-[11px] text-muted">{d.toLocaleDateString("ar-SA-u-ca-gregory", { month: "short", timeZone: "Asia/Riyadh" })}</span>
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate">{u.title}</div>
-                          <div className="text-xs text-muted num">{u.all_day ? formatHijri(d) : formatTime(d)}{u.ref ? ` · ${u.ref}` : ""}</div>
-                        </div>
-                        <span className={`text-[11.5px] font-semibold rounded-full px-2.5 py-0.5 ${cls}`}>{label}</span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-            {can("cases") && (
-              <div className="card p-4">
-                <h2 className="text-[14px] font-semibold mb-3">مستوى المخاطر في القضايا القائمة</h2>
-                <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                  <div className="rounded-lg bg-bad-soft text-bad p-2.5"><b className="block font-display text-lg num">{s.cases.high_risk}</b>مرتفع</div>
-                  <div className="rounded-lg bg-warn-soft text-warn p-2.5"><b className="block font-display text-lg num">{s.cases.medium_risk}</b>متوسط</div>
-                  <div className="rounded-lg bg-ok-soft text-ok p-2.5"><b className="block font-display text-lg num">{s.cases.low_risk}</b>منخفض</div>
-                </div>
-              </div>
-            )}
-          </section>
-        </>
+        <section className="flex flex-wrap gap-2 text-[13px]" aria-label="ملخص">
+          {[
+            can("claims") && ["المتبقي للتحصيل", `${compactMoney(s.money.remaining)} ريال`, "/finance"],
+            can("cases") && ["قضايا قائمة", s.cases.open, "/m/cases"],
+            can("executions") && ["تنفيذ نشط", s.executions.active, "/m/executions"],
+            can("violations") && ["اعتراضات خلال 7 أيام", s.violations.objection_due_7d, "/m/violations"],
+            can("contracts") && ["عقود تنتهي خلال 30 يومًا", s.contracts.expiring_30d, "/m/contracts"],
+            can("tasks") && ["مهام متأخرة", s.tasks.overdue, "/m/tasks"],
+          ].filter(Boolean).map((x) => {
+            const [l, v, h] = x as [string, string | number, string];
+            return <Link key={l} href={h} className="rounded-full border border-line bg-surface px-3 py-1.5 hover:border-accent">{l}: <b className="num">{v}</b></Link>;
+          })}
+        </section>
       )}
+
+      {error && <p className="card p-4 text-bad">تعذر تحميل قائمة اليوم: {error.message}</p>}
+
+      <div className="grid gap-4 lg:grid-cols-[1fr_300px] items-start">
+        <AttentionList items={list} />
+        <aside className="grid gap-4">
+          {b && (
+            <div className="card p-4 text-[13px] grid gap-1">
+              <h2 className="text-sm font-semibold">ملخص {b.kind === "morning" ? "بداية" : "نهاية"} اليوم</h2>
+              <p className="text-muted">أعده مدير المكتب الإلكتروني الساعة {formatTime(b.created_at)}</p>
+              <p>{b.content.total} بندًا تحتاج اهتمامًا · {b.content.hearings_tomorrow} جلسة غدًا · {b.content.changes_today} تعديلًا اليوم</p>
+            </div>
+          )}
+          <div className="card p-4">
+            <h2 className="text-sm font-semibold mb-2">المفضلة</h2>
+            {(favs ?? []).length === 0 ? <p className="text-xs text-muted">ثبّت أي ملف بالنجمة في صفحته ليظهر هنا.</p> : (
+              <ul className="grid gap-1 text-[13px]">{favs!.map((f) => (
+                <li key={f.entity_id}><Link className="text-accent" href={`/r/${f.entity_table}/${f.entity_id}`}>{isTable(f.entity_table) ? TABLES[f.entity_table].label : f.entity_table} · فتح</Link></li>
+              ))}</ul>
+            )}
+          </div>
+          <div className="card p-4">
+            <h2 className="text-sm font-semibold mb-2">آخر ما فتحته</h2>
+            {recentUnique.length === 0 ? <p className="text-xs text-muted">يظهر هنا آخر الملفات التي فتحتها.</p> : (
+              <ul className="grid gap-1 text-[13px]">{recentUnique.map((r) => (
+                <li key={`${r.entity_table}:${r.entity_id}`} className="flex justify-between gap-2">
+                  <Link className="text-accent truncate" href={`/r/${r.entity_table}/${r.entity_id}`}>{isTable(r.entity_table ?? "") ? TABLES[r.entity_table as keyof typeof TABLES].label : r.entity_table}</Link>
+                  <span className="text-muted text-xs num">{formatTime(r.at)}</span>
+                </li>
+              ))}</ul>
+            )}
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }

@@ -6,13 +6,12 @@
 @import "@fontsource/readex-pro/500.css";
 @import "@fontsource/readex-pro/600.css";
 
-/* هوية تنفيذية هادئة: محايدات بلمسة زرقاء، لون أساسي واحد، وألوان حالة مستقلة عنه.
-   يمكن تغيير --accent من إعدادات المنشأة (لون الهوية). */
+/* هوية تمكين: كحلي الشعار لونًا أساسيًا واحدًا، ومحايدات هادئة، وألوان حالة مستقلة عنه. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 :root {
   --bg: #f5f6f8; --surface: #ffffff; --surface-2: #eef1f5; --line: #dde2ea;
-  --fg: #16202e; --muted: #5b6778; --accent: #1d5b8f; --accent-fg: #ffffff; --accent-soft: #e3eef8;
+  --fg: #16202e; --muted: #5b6778; --accent: #1a0c7e; --accent-fg: #ffffff; --accent-soft: #e9e7f7;
   --ok: #1f7a4d; --ok-soft: #e2f3ea; --warn: #a2630b; --warn-soft: #fbefd9; --bad: #b4342c; --bad-soft: #fbe4e1;
   --shadow: 0 1px 2px rgb(16 32 52 / 6%), 0 4px 16px rgb(16 32 52 / 5%);
   color-scheme: light;
@@ -20,7 +19,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0f141b; --surface: #161d27; --surface-2: #1d2633; --line: #2a3544;
-    --fg: #e7ecf3; --muted: #9aa7b8; --accent: #6aa9de; --accent-fg: #0b1118; --accent-soft: #1b3047;
+    --fg: #e7ecf3; --muted: #9aa7b8; --accent: #9d95f2; --accent-fg: #0b1118; --accent-soft: #241f4d;
     --ok: #5cc58f; --ok-soft: #173326; --warn: #e3a54a; --warn-soft: #3a2b14; --bad: #ef7d74; --bad-soft: #3d1c1a;
     --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 4px 16px rgb(0 0 0 / 25%);
     color-scheme: dark;
@@ -28,7 +27,7 @@
 }
 :root[data-theme="dark"] {
   --bg: #0f141b; --surface: #161d27; --surface-2: #1d2633; --line: #2a3544;
-  --fg: #e7ecf3; --muted: #9aa7b8; --accent: #6aa9de; --accent-fg: #0b1118; --accent-soft: #1b3047;
+  --fg: #e7ecf3; --muted: #9aa7b8; --accent: #9d95f2; --accent-fg: #0b1118; --accent-soft: #241f4d;
   --ok: #5cc58f; --ok-soft: #173326; --warn: #e3a54a; --warn-soft: #3a2b14; --bad: #ef7d74; --bad-soft: #3d1c1a;
   --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 4px 16px rgb(0 0 0 / 25%);
   color-scheme: dark;
@@ -88,4 +87,28 @@ h1, h2, h3, h4 { font-family: var(--font-display); text-wrap: balance; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* الطباعة وحفظ PDF: التقرير وحده دون القوائم */
+/* الشعار: ملون في الوضع النهاري وأبيض في الليلي */
+.brand-dark { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .brand-light { display: none; } :root:not([data-theme="light"]) .brand-dark { display: block; } }
+:root[data-theme="dark"] .brand-light { display: none; }
+:root[data-theme="dark"] .brand-dark { display: block; }
+
+/* العلامة المائية للشركة، كما في ورق الترويسة: خلف المحتوى وبشفافية عالية */
+.watermark { position: relative; isolation: isolate; }
+.watermark::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: url("/brand/watermark.png") no-repeat left 4% bottom 6% / min(46%, 520px) auto;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .watermark::before { background-image: url("/brand/watermark-dark.png"); } }
+:root[data-theme="dark"] .watermark::before { background-image: url("/brand/watermark-dark.png"); }
+
+@media print {
+  .watermark::before { background-image: url("/brand/watermark.png") !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  aside, header, dialog { display: none !important; }
+  body { background: #fff; color: #000; }
+  .card { border-color: #ddd; box-shadow: none; }
+  @page { size: A4; margin: 14mm; }
 }
