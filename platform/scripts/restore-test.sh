@@ -36,11 +36,16 @@ psql "$RESTORE_ADMIN_URL" -v ON_ERROR_STOP=1 -q -c "create database $DB" || fail
 if [ -n "${RESTORE_PREPARE_SQL:-}" ]; then psql "$TARGET" -v ON_ERROR_STOP=1 -q -f "$RESTORE_PREPARE_SQL" >/dev/null || fail "prepare"; fi
 
 # الحسابات أولًا ثم مخطط التطبيق (ملفات الأعمال تشير إلى الحسابات)، مع تعطيل المشغلات أثناء الاستعادة
-pg_restore --dbname="$TARGET" --data-only --disable-triggers --no-owner "$WORK/auth.dump" 2>"$WORK/auth.err" || { grep -v "WARNING" "$WORK/auth.err" >&2; fail "restore auth"; }
-pg_restore --dbname="$TARGET" --no-owner "$WORK/app.dump" 2>"$WORK/app.err" || {
-  # تحذيرات الصلاحيات المتوقعة لا تُفشل الاختبار، أي خطأ آخر يُفشله
-  if grep -E "ERROR" "$WORK/app.err" | grep -vqE "role .* does not exist|must be owner"; then cat "$WORK/app.err" >&2; fail "restore app"; fi
+# أخطاء معروفة غير مؤثرة تُتجاهل وحدها: إعداد transaction_timeout الذي تكتبه أدوات PostgreSQL 17+ ولا تعرفه الإصدارات الأقدم،
+# وتحذيرات الأدوار والملكية. أي خطأ آخر يُفشل الاختبار، ومطابقة الأعداد بعدها شرط إضافي.
+IGNORABLE='unrecognized configuration parameter "transaction_timeout"|role .* does not exist|must be owner'
+restore() { # $1 الملف، $2 اسمه، بقية الوسائط لـ pg_restore
+  local file=$1 name=$2; shift 2
+  pg_restore --dbname="$TARGET" --no-owner "$@" "$file" 2>"$WORK/$name.err" && return 0
+  if grep -E "ERROR" "$WORK/$name.err" | grep -vqE "$IGNORABLE"; then cat "$WORK/$name.err" >&2; fail "restore $name"; fi
 }
+restore "$WORK/auth.dump" auth --data-only --disable-triggers
+restore "$WORK/app.dump" app
 
 # مطابقة الأعداد مع البيان
 MISMATCH=$(psql "$TARGET" -At -v ON_ERROR_STOP=1 <<SQL
