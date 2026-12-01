@@ -81,7 +81,7 @@
         h('ul',null,...GAPS.map(g=>h('li',null,h('b',null,g.name),' — ',g.desc))),
         h('div',{class:'dep-mods'},h('a',{class:'dep-mod',href:'#new-requests'},chip('requests','sm'),h('span',{class:'dep-mod-t'},'تسجيل طلب قانوني جديد'),h('span',{class:'dep-mod-c'},'+'))));
       el.replaceChildren(
-        pageHead('الأقسام القانونية','كل أعمال الإدارة القانونية في مكان واحد — الأعداد من السجلات المتاحة لك'),
+        pageHead('الأقسام القانونية','كل أعمال الإدارة القانونية في مكان واحد — الأعداد من السجلات المتاحة لك',h('a',{class:'btn primary',href:'#command'},'مركز الإنجاز ←')),
         h('div',{class:'dep-summary'},num(all.open,'عمل مفتوح'),num(all.late,'متأخر',all.late?'late':''),num(all.soon,'خلال '+SOON_DAYS+' أيام',all.soon?'soon':''),num(all.total,'إجمالي السجلات')),
         h('div',{class:'dep-grid'},...cards,gaps));
     }
