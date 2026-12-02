@@ -5079,7 +5079,7 @@ function uxPayNotice(r0,p){const r=rec('executions',r0.id)||r0;const d=uxPayNoti
   const host=h('div',{class:'doc-host',style:'zoom:.55'},uxPayNoticePage(d));
   const ta=h('textarea',{rows:9,readonly:true,style:'width:100%;font:inherit;font-size:13.5px;background:transparent;color:inherit;border:1px solid rgba(130,140,180,.45);border-radius:10px;padding:8px'},text);
   const copy=h('button',{class:'btn',onclick:async()=>{try{await navigator.clipboard.writeText(text);msg.textContent='انسخ النص — الصقه في الواتساب'}catch(e){ta.select();msg.textContent='حدد النص وانسخه يدويًا'}}},icon('copy'),'نسخ النص');
-  const share=h('button',{class:'btn primary',onclick:async()=>{share.disabled=true;msg.textContent='جارٍ تجهيز الملف…';try{const blob=await getPdf();const f=new File([blob],fname,{type:'application/pdf'});
+  const share=h('button',{class:'btn primary',onclick:async()=>{share.disabled=true;msg.textContent='جارٍ تجهيز الملف…';try{const blob=await getPdf();const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent||'');const shareName=mobile?fname:`Payment-Notice-${(d.code||'').replace(/[^A-Za-z0-9-]/g,'')||'Client'}-${String(d.reqNo||'').replace(/[^0-9A-Za-z-]/g,'')}.pdf`;const f=new File([blob],shareName,{type:'application/pdf'});
       if(navigator.canShare&&navigator.canShare({files:[f]})){msg.textContent='';await navigator.share({files:[f]});audit('مشاركة إشعار سداد','executions',r.id,d.reqNo)}
       else{await saveFile(fname,blob);msg.textContent='جهازك ما يدعم المشاركة المباشرة: نزّلت الملف، أرفقه في الواتساب.'}}
     catch(e){if(e&&e.name==='AbortError'){msg.textContent=''}else msg.textContent='تعذرت المشاركة: '+(e.message||e.code||e)}finally{share.disabled=false}}},icon('upload'),'مشاركة PDF');
