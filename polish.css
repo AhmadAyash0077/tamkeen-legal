@@ -39,7 +39,9 @@ html:root .page-head>.row .btn{min-height:38px;font-size:.88rem;white-space:nowr
 .pl-menu .imp-wrap{display:flex}
 
 /* ===== شريط الفلاتر ===== */
-html:root .toolbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;align-items:center}
+html:root .toolbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:8px;align-items:center}
+html:root .toolbar>*{min-width:0;max-width:100%}
+input[type=file]{max-width:100%}
 html:root .toolbar>input[type=search],html:root .toolbar>input[type=text]:first-child,html:root .toolbar>input:not([type]):first-child{grid-column:span 2;min-width:0}
 html:root .toolbar>.btn{justify-self:start}
 html:root .toolbar>select,html:root .toolbar>input:not([type=checkbox]):not([type=radio]){width:100%;min-height:40px}
@@ -96,7 +98,21 @@ tr.ee-picked{background:color-mix(in srgb,var(--accent) 14%,transparent)!importa
   html:root .topbar #backBtn::before{content:"→";font-size:16px;line-height:1}
   .pl-menu{min-width:0;width:min(250px,calc(100vw - 24px));inset-inline-end:auto;inset-inline-start:0}
 }
+/* جوال: «تم الحفظ» علامة صغيرة بدل نص يوسّع الشريط، وبطاقات الدفعات تتقلص */
+@media (max-width:640px){
+  html:root .topbar #savePill{font-size:0!important;padding-inline:10px!important;max-width:36px;overflow:hidden;white-space:nowrap}
+  html:root .topbar #savePill::before{content:"✓";font-size:14px;line-height:1}
+  html:root .topbar #savePill[data-s="saving"]::before{content:"…"}
+  html:root .topbar #savePill[data-s="error"]::before,html:root .topbar #savePill[data-s="conflict"]::before{content:"!"}
+  html:root .topbar #savePill[data-s="ro"]::before{content:"👁"}
+  .ux-pay-sum{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  .ux-pay-sum div{min-width:0;padding:8px!important}
+  .ux-pay-sum b{font-size:13.5px!important;white-space:nowrap}
+  .ux-pay-sum small{font-size:11.5px}
+}
 @media (max-width:420px){html:root .topbar .ux-top-mark{display:none}}
-@media (max-width:340px){html:root .topbar .ux-skin{display:none}}
+@media (max-width:380px){html:root .topbar .ux-skin{display:none}}
 @media print{.ee-bar,.ee-overlay,.ee-pen,.ee-paste,.ee-dq{display:none!important}}
 .pl-update{position:fixed;top:14px;inset-inline:0;margin-inline:auto;width:max-content;max-width:calc(100vw - 24px);z-index:400;display:flex;gap:12px;align-items:center;padding:10px 16px;border-radius:999px;background:var(--surface);color:var(--ink);border:1px solid var(--accent);box-shadow:0 18px 50px -12px rgba(0,0,0,.55);font-weight:600}
+/* نموذج الدفعة: الخانات تبدأ من نفس الخط حتى لو تحت التاريخ سطر هجري */
+.ux-pay-form{align-items:start!important}
