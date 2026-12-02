@@ -180,7 +180,7 @@ function loginVerificationInput(value,email,authOrigin){
   window.__CLOUD={
     wholesale:async(action,payload)=>{const{data,error}=await sb.rpc('tl_wholesale',{action,payload});if(error)throw Error(error.code==='PGRST202'?'setup_required':error.message);return data},
     wholesaleSign:async(payload)=>{const{data:{session}}=await sb.auth.getSession();if(!session)throw Error('wholesale_forbidden');const res=await fetch(SB_URL+'/functions/v1/wholesale-sign',{method:'POST',headers:{authorization:'Bearer '+session.access_token,apikey:SB_KEY,'content-type':'application/json'},body:JSON.stringify(payload)});const result=await res.json().catch(()=>({}));if(!res.ok)throw Error(result.error||(res.status===404?'setup_required':'sign_unavailable'));return result},
-    mailSessionToken:async()=>{const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error("unauthorized");return session.access_token},role:()=>role,accessLog:async(n)=>{const{data,error}=await sb.rpc('access_log_list',{lim:n||100});if(error)throw error;return data},
+    mailSessionToken:async()=>{const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error("unauthorized");return session.access_token},role:()=>role,inboxList:async()=>{const{data,error}=await sb.rpc('tl_inbox_list');if(error)throw error;return data||[]},inboxSet:async(id,st,ref)=>{const{error}=await sb.rpc('tl_inbox_set',{p_id:id,p_status:st,p_ref:ref||null});if(error)throw error},inboxFiles:async(id)=>{const{data,error}=await sb.rpc('tl_inbox_files',{p_task:id});if(error)throw error;return data||[]},accessLog:async(n)=>{const{data,error}=await sb.rpc('access_log_list',{lim:n||100});if(error)throw error;return data},
   members:async()=>{const{data,error}=await sb.from('members').select('email,role,name').order('added_at');if(error)throw error;return data},
   addMember:async(e,r,n)=>{const{error}=await sb.from('members').upsert({email:e.trim().toLowerCase(),role:r,name:n||null});if(error)throw error},
   removeMember:async e=>{const{error}=await sb.from('members').delete().eq('email',e);if(error)throw error},
@@ -2080,7 +2080,7 @@ pages:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8
 list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
 pin:'<path d="M12 22s7-7.5 7-13a7 7 0 0 0-14 0c0 5.5 7 13 7 13z"/><circle cx="12" cy="9" r="2.5"/>',
 };
-const META={taradi:['calendar','#30b0a0'],bankrupt:['alert','#ff453a'],devreqs:['gear','#bf5af2'],attest:['stamp','#64d2ff'],team:['sparkles','#ffd60a'],assistants:['sparkles','#af52de'],home:['home','#5e5ce6'],requests:['inbox','#0a84ff'],consults:['message','#bf5af2'],cases:['gavel','#ff375f'],hearings:['calendar','#ff9f0a'],executions:['list','#ff6b35'],contracts:['contract','#30d158'],bonds:['banknote','#e6a800'],claims:['wallet','#ff9500'],violations:['alert','#ff453a'],poa:['stamp','#32ade6'],lawyers:['briefcase','#32ade6'],forms:['pages','#ff375f'],investigations:['shield','#bf5af2'],library:['book','#ff9500'],docs:['folder','#0a84ff'],reports:['chart','#af52de'],trash:['trash','#8e8e93'],prefs:['gear','#5e5ce6'],search:['search','#5e5ce6'],sources:['book','#ff9500'],articles:['book','#ff9500']};
+const META={inbox:['inbox','#0a84ff'],taradi:['calendar','#30b0a0'],bankrupt:['alert','#ff453a'],devreqs:['gear','#bf5af2'],attest:['stamp','#64d2ff'],team:['sparkles','#ffd60a'],assistants:['sparkles','#af52de'],home:['home','#5e5ce6'],requests:['inbox','#0a84ff'],consults:['message','#bf5af2'],cases:['gavel','#ff375f'],hearings:['calendar','#ff9f0a'],executions:['list','#ff6b35'],contracts:['contract','#30d158'],bonds:['banknote','#e6a800'],claims:['wallet','#ff9500'],violations:['alert','#ff453a'],poa:['stamp','#32ade6'],lawyers:['briefcase','#32ade6'],forms:['pages','#ff375f'],investigations:['shield','#bf5af2'],library:['book','#ff9500'],docs:['folder','#0a84ff'],reports:['chart','#af52de'],trash:['trash','#8e8e93'],prefs:['gear','#5e5ce6'],search:['search','#5e5ce6'],sources:['book','#ff9500'],articles:['book','#ff9500']};
 function icon(n){const sp=document.createElement('span');sp.className='ico';sp.setAttribute('aria-hidden','true');sp.innerHTML=`<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${IC[n]||IC.list}</svg>`;return sp}
 {const IOS={home:'#0a84ff',requests:'#5e5ce6',consults:'#bf5af2',cases:'#ff375f',hearings:'#ff9f0a',contracts:'#30d158',bonds:'#e6a800',violations:'#ff453a',poa:'#32ade6',lawyers:'#a2845e',investigations:'#8e8e93',library:'#ff9500',docs:'#0a84ff',reports:'#af52de',trash:'#8e8e93',prefs:'#8e8e93',search:'#0a84ff',sources:'#ff9500',articles:'#ff9500'};for(const[k,c]of Object.entries(IOS))if(META[k])META[k][1]=c}
 function chip(nameOrMod,size,color){const m=META[nameOrMod];const n=m?m[0]:nameOrMod;const c=color||(m?m[1]:'#5e5ce6');return h('span',{class:'chip'+(size?' '+size:''),style:`--c:${c}`},icon(n))}
@@ -2222,7 +2222,7 @@ const MODS={
 };
 const NAV=[
   {grp:null,items:[['home','الرئيسية']]},
-  {grp:'العمل اليومي',items:[['team','فريق تمكين'],['requests'],['consults']]},
+  {grp:'العمل اليومي',items:[['inbox','مهامي'],['team','فريق تمكين'],['requests'],['consults']]},
   {grp:'التقاضي',items:[['cases'],['hearings'],['taradi'],['executions']]},
   {grp:'العقود والسندات',items:[['contracts'],['attest'],['bonds']]},
   {grp:'الامتثال',items:[['violations'],['poa'],['lawyers'],['investigations']]},
@@ -2349,7 +2349,7 @@ function renderNav(){
   const cur=(location.hash.slice(1)||'home').split('-')[0].split('~')[0];const c=counts();
   const nav=h('nav',{class:'nav'});
   for(const g of NAV){if(g.grp)nav.append(h('div',{class:'nav-group'},g.grp));
-    for(const[k,l]of g.items){if(MODS[k]&&!canSee(k))continue;
+    for(const[k,l]of g.items){if(MODS[k]&&!canSee(k))continue;if(k==='inbox'&&!(S.me.isOwner&&window.__CLOUD&&window.__CLOUD.active&&window.__CLOUD.active()))continue;
       if(k==='contracts'){
         const hash=location.hash;
         for(const [metric,label] of [['ct_whole','عقود الجملة'],['ct_inst','عقود التركيب']]){
@@ -2360,7 +2360,7 @@ function renderNav(){
         }
         continue;
       }
-      const label=l||MODS[k].t;const n=c[k];
+      const label=l||MODS[k].t;const n=k==='inbox'?(window.__inboxNew||0):c[k];
       nav.append(h('a',{href:'#'+k,'aria-current':cur===k?'page':null,onclick:()=>toggleRail(false)},h('span',{class:'nav-l'},chip(k,'sm'),h('span',null,label)),n?h('span',{class:'count'+(ALERT_NAV.has(k)?' alert':''),title:METRICS[NAV_METRIC[k]].l+' — '+METRICS[NAV_METRIC[k]].p},String(n)):null))}}
   $('#rail').replaceChildren(
     h('div',{class:'brand-sub rail-title'},'المساعد القانوني — الشؤون القانونية'),
@@ -2385,6 +2385,7 @@ function route(){
   else if(a==='docs'&&b)v=viewDoc(b);
   else if(a==='library'&&!b)v=viewLibrary();
   else if(a==='source'&&b)v=viewSource(b);
+  else if(a==='inbox'&&window.viewInbox)v=window.viewInbox();
   else if(a==='assistants')v=viewAssistants();
   else if(a==='reports')v=viewReports();
   else if(a==='trash')v=viewTrash();
@@ -3765,6 +3766,7 @@ function hearingNoticePanel(mod='hearings'){
 function viewNew(mod){
   const M=MODS[mod];const d={status:M.st[0]};for(const f of M.fields){if(f.k==='currency')d.currency='ريال سعودي';if(f.k==='priority')d.priority='عادية';if(mod==='bonds'&&f.k==='kind')d.kind='سند لأمر'}if(mod==='contracts'){d.fileKind=(()=>{const k=LS.get('ctKind','');return k==='تركيب'?'تركيب':'جملة'})();d.activity='البيع بالتجزئة للأجهزة المنزلية';d.date={orig:'g',g:todayISO(),h:g2h(todayISO()),verified:true};d.e1_nat='';const y=todayISO().slice(0,4);d.ref_no=uxNextRef(d.fileKind,y)}
   if(mod==='hearings'&&S.prefill?.caseId){d.caseId=S.prefill.caseId}
+  if(S.prefill?.data&&S.prefill.mod===mod)Object.assign(d,S.prefill.data);const fromInbox=S.prefill?.inboxId||null;
   const linkTo=S.prefill?.link||null;S.prefill=null;
   const err=h('div');
   const form=splitForm(mod,d,null,false,false);
@@ -3788,6 +3790,7 @@ function viewNew(mod){
     if(res.exists){err.append(h('div',{class:'banner bad'},'سجل بالمعرف نفسه موجود (سند مكرر).'));return}
     if(res.ok){audit('إنشاء',mod,id,titleOf(mod,d));if(mod==='contracts')uxRefRemember(d);
       if(mod==='attest'&&assets){for(const[c,fs]of Object.entries(attPend)){if(fs&&fs.length){btn.disabled=true;await uploadFiles(fs,['attest:'+id],(m,cl)=>{if(cl==='bad')toast(typeof m==='string'?m:'تعذر رفع ملف')},c)}}btn.disabled=false}
+      if(fromInbox&&window.__CLOUD?.inboxSet)window.__CLOUD.inboxSet(fromInbox,'converted',mod+'/'+id).catch(()=>{});
       location.hash=`${mod}-${id}`}
     else err.append(h('div',{class:'banner bad'},'لم يُحفظ السجل. '+(res.e?errMsg(res.e):'')));
   }
@@ -6692,4 +6695,5 @@ boot().then(()=>{if(db)try{sessionStorage.removeItem('tl_boot_retry')}catch(e){}
 <link rel="stylesheet" href="polish.css?v=9"><script src="polish.js?v=4"></script>
 <script src="easy-entry.js?v=2"></script>
 <script src="wholesale-reception.js?v=1"></script>
+<script src="inbox.js?v=1"></script>
 </html>
