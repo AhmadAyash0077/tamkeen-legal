@@ -102,12 +102,26 @@
   }
   // العنوان المختصر: 4 حروف + 4 أرقام، حتى لو جاء في مربعات منفصلة «F H G H 4 2 7 5» أو معكوسًا «5 7 2 4 H G H F»
   function shortAddr(text){
-    const t = String(text || '').toUpperCase();
-    let m = /(?<![A-Z0-9])([A-Z])[\s|]*([A-Z])[\s|]*([A-Z])[\s|]*([A-Z])[\s|]*(\d)[\s|]*(\d)[\s|]*(\d)[\s|]*(\d)(?![A-Z0-9])/.exec(t);
-    if (m) return m.slice(1, 9).join('');
-    m = /(?<![A-Z0-9])(\d)[\s|]*(\d)[\s|]*(\d)[\s|]*(\d)[\s|]*([A-Z])[\s|]*([A-Z])[\s|]*([A-Z])[\s|]*([A-Z])(?![A-Z0-9])/.exec(t);
-    if (m && /العنوان\s*المختصر|Short\s*Address|National\s*Address|العنوان\s*الوطني/i.test(text)) return m.slice(1, 9).reverse().join('');
-    return '';
+    const raw = String(text || ''), t = raw.toUpperCase(), cands = [];
+    // الحروف الأربعة يجب أن تكون منفصلة (مربعات) أو كلمة من 4 حروف بالضبط؛ لا تُلتقط من داخل كلمة مثل «KHALIL»
+    const re1 = /(?<![A-Z0-9])([A-Z])[\s|]*([A-Z])[\s|]*([A-Z])[\s|]*([A-Z])[\s|]*(\d)[\s|]*(\d)[\s|]*(\d)[\s|]*(\d)(?![A-Z0-9])/g;
+    for (const m of t.matchAll(re1)) {
+      const toks = m[0].replace(/\d[\s\S]*$/, '').split(/[\s|]+/).filter(Boolean);
+      if (!(toks.every(x => x.length === 1) || (toks.length === 1 && toks[0].length === 4))) continue;
+      cands.push({ v: m.slice(1, 9).join(''), i: m.index });
+    }
+    const labeled = /العنوان\s*المختصر|Short\s*Address|National\s*Address|العنوان\s*الوطني/i.test(raw);
+    if (labeled) {
+      const re2 = /(?<![A-Z0-9])(\d)[\s|]*(\d)[\s|]*(\d)[\s|]*(\d)[\s|]*([A-Z])[\s|]*([A-Z])[\s|]*([A-Z])[\s|]*([A-Z])(?![A-Z0-9])/g;
+      for (const m of t.matchAll(re2)) cands.push({ v: m.slice(1, 9).reverse().join(''), i: m.index });
+    }
+    if (!cands.length) return '';
+    // الأرقام الأربعة في العنوان المختصر هي رقم المبنى: إذا وُجد رقم المبنى نختار المرشح المطابق له
+    const bm = /(?:رقم\s*المبن[ىي]|BUILDING\s*NO\.?)[^\d]{0,40}((?:\d[\s|]*){4})/.exec(t);
+    if (bm) { const bn = bm[1].replace(/\D/g, ''), rv = bn.split('').reverse().join(''); const hit = cands.find(c => c.v.slice(4) === bn || c.v.slice(4) === rv); return hit ? hit.v : ''; }
+    const li = t.search(/العنوان\s*المختصر|SHORT\s*ADDRESS/);
+    if (li >= 0) { const near = cands.filter(c => c.i >= li && c.i - li < 260).sort((x, y) => x.i - y.i)[0]; if (near) return near.v; }
+    return cands.length === 1 ? cands[0].v : '';
   }
   // يشيل البادئات مثل «للمؤسسة :» والرموز الشاذة من الاسم التجاري
   function cleanName(v){ return String(v || '').replace(/^\s*(?:لل(?:مؤسسة|شركة|منشأة|منشاة)|للمنشأة)\s*[:：]?\s*/, '').replace(/^[\s:：\-–|]+/, '').replace(/[^ء-ي0-9A-Za-z ()\-&.]/g, ' ').replace(/\s+/g, ' ').trim(); }
