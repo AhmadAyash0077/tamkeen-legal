@@ -2361,7 +2361,7 @@ function renderNav(){
         continue;
       }
       const label=l||MODS[k].t;const n=k==='inbox'?(window.__inboxNew||0):c[k];
-      nav.append(h('a',{href:'#'+k,'aria-current':cur===k?'page':null,onclick:()=>toggleRail(false)},h('span',{class:'nav-l'},chip(k,'sm'),h('span',null,label)),n?h('span',{class:'count'+(ALERT_NAV.has(k)?' alert':''),title:METRICS[NAV_METRIC[k]].l+' — '+METRICS[NAV_METRIC[k]].p},String(n)):null))}}
+      nav.append(h('a',{href:'#'+k,'aria-current':cur===k?'page':null,onclick:()=>toggleRail(false)},h('span',{class:'nav-l'},chip(k,'sm'),h('span',null,label)),n?h('span',{class:'count'+(ALERT_NAV.has(k)?' alert':''),title:(METRICS[NAV_METRIC[k]]?METRICS[NAV_METRIC[k]].l+' — '+METRICS[NAV_METRIC[k]].p:'طلبات جديدة في مهامي')},String(n)):null))}}
   $('#rail').replaceChildren(
     h('div',{class:'brand-sub rail-title'},'المساعد القانوني — الشؤون القانونية'),
     nav,
@@ -3766,7 +3766,7 @@ function hearingNoticePanel(mod='hearings'){
 function viewNew(mod){
   const M=MODS[mod];const d={status:M.st[0]};for(const f of M.fields){if(f.k==='currency')d.currency='ريال سعودي';if(f.k==='priority')d.priority='عادية';if(mod==='bonds'&&f.k==='kind')d.kind='سند لأمر'}if(mod==='contracts'){d.fileKind=(()=>{const k=LS.get('ctKind','');return k==='تركيب'?'تركيب':'جملة'})();d.activity='البيع بالتجزئة للأجهزة المنزلية';d.date={orig:'g',g:todayISO(),h:g2h(todayISO()),verified:true};d.e1_nat='';const y=todayISO().slice(0,4);d.ref_no=uxNextRef(d.fileKind,y)}
   if(mod==='hearings'&&S.prefill?.caseId){d.caseId=S.prefill.caseId}
-  if(S.prefill?.data&&S.prefill.mod===mod)Object.assign(d,S.prefill.data);const fromInbox=S.prefill?.inboxId||null;
+  if(S.prefill?.data&&S.prefill.mod===mod)Object.assign(d,S.prefill.data);const fromInbox=S.prefill?.inboxId||(S.inboxPending&&S.inboxPending.mod===mod?S.inboxPending.id:null);if(fromInbox)S.inboxPending={mod,id:fromInbox};
   const linkTo=S.prefill?.link||null;S.prefill=null;
   const err=h('div');
   const form=splitForm(mod,d,null,false,false);
@@ -3790,7 +3790,7 @@ function viewNew(mod){
     if(res.exists){err.append(h('div',{class:'banner bad'},'سجل بالمعرف نفسه موجود (سند مكرر).'));return}
     if(res.ok){audit('إنشاء',mod,id,titleOf(mod,d));if(mod==='contracts')uxRefRemember(d);
       if(mod==='attest'&&assets){for(const[c,fs]of Object.entries(attPend)){if(fs&&fs.length){btn.disabled=true;await uploadFiles(fs,['attest:'+id],(m,cl)=>{if(cl==='bad')toast(typeof m==='string'?m:'تعذر رفع ملف')},c)}}btn.disabled=false}
-      if(fromInbox&&window.__CLOUD?.inboxSet)window.__CLOUD.inboxSet(fromInbox,'converted',mod+'/'+id).catch(()=>{});
+      if(fromInbox){S.inboxPending=null;if(window.__inboxLink)await window.__inboxLink(fromInbox,mod+'/'+id)}
       location.hash=`${mod}-${id}`}
     else err.append(h('div',{class:'banner bad'},'لم يُحفظ السجل. '+(res.e?errMsg(res.e):'')));
   }
