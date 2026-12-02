@@ -5727,6 +5727,9 @@ function uxCrParse(raw){const t=normDigits(String(raw||'')).replace(/\r/g,'');co
   const TAM=n=>/^(4030049348|7011006009)$/.test(n)||/^70110060/.test(n);
   const unis=[...t.matchAll(/الرقم\s*الوطني\s*الموحد\s*[:：]?\s*(7\d{9})/g)].map(m=>m[1]).filter(n=>!TAM(n));const uni2=(t.match(/(?<!\d)70\d{8}(?!\d)/g)||[]).filter(n=>!TAM(n));if(unis[0]||uni2[0])o.unified=unis[0]||uni2[0];
   let nm=after(/الاسم\s*التجاري\s*[:：]?\s*(.*)$/);if(!nm){const i=lines.findIndex(l=>A(l).includes('البيانات الاساسيه للسجل'));if(i>=0)nm=(lines.slice(i+1).find(l=>/[ء-ي]{2,}/.test(l)&&!/الرقم|تاريخ|نوع|حالة/.test(l))||'')}
+  /* السطر التالي للوسم قد يكون عبارة ليست اسمًا («تجديد الاشتراك لدى الغرفة»): نرفضه ونبحث عن سطر يبدأ بكلمة منشأة */
+  const BADN=/تجديد|[اأإ]شتراك|الغرف[هة]|السجل|البيانات|[اأ]ساس|تاريخ|رقم|حال[هة]|نوع|الكيان|النشاط|المدين[هة]|[اإ]صدار/,ENTN=/^(?:مؤسس[هة]|شرك[هة]|محل|مركز|فرع|ورش[هة]|معرض|مكتب|متجر)\s+\S/;
+  if(nm&&BADN.test(A(nm)))nm='';if(!nm)nm=lines.find(l=>ENTN.test(A(l))&&!BADN.test(A(l)))||'';
   if(nm)o.name=nm.replace(/^[^ء-ي]+/,'').replace(/[^ء-ي0-9()]+$/,'').trim();
   const iss=after(/تاريخ\s*الإصدار\s*[:：]?\s*(.*)$/);const dm=normDigits(iss).match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})|(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/);if(dm){const[y,mo,d]=dm[1]?[+dm[3],+dm[2],+dm[1]]:[+dm[4],+dm[5],+dm[6]];if(y>1900&&y<2100)o.issue=`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`}
   const ent=after(/نوع\s*الكيان\s*[:：]?\s*(.*)$/);if(ent){const e=ent.replace(/[^ء-ي ()]/g,' ').replace(/\s+/g,' ').trim();const K=['شركة ذات مسؤولية محدودة','مؤسسة فردية','شركة شخص واحد','شركة مساهمة مبسطة','شركة مساهمة','شركة تضامن','شركة توصية بسيطة','فرع شركة'];const tk=x=>new Set(A(x).split(' ').filter(w=>w.length>1));const et=tk(e);let best=null,bs=0;for(const k of K){const kt=tk(k);let n=0;kt.forEach(w=>{if(et.has(w))n++});const sc=n/kt.size;if(sc>bs){bs=sc;best=k}}o.entity=bs>=0.5?best:e}
@@ -6627,7 +6630,7 @@ boot().then(()=>{if(db)try{sessionStorage.removeItem('tl_boot_retry')}catch(e){}
 <script src="ocr-boost.js?v=4"></script>
 <script src="entry-ux.js?v=1"></script>
 <script src="whatsapp-intake.js?v=11"></script>
-<script src="contract-reader.js?v=9"></script>
+<script src="contract-reader.js?v=10"></script>
 <script src="ai-employees.js?v=5"></script>
 <link rel="stylesheet" href="polish.css?v=8"><script src="polish.js?v=4"></script>
 <script src="easy-entry.js?v=2"></script>
