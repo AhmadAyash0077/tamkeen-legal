@@ -5151,7 +5151,7 @@ function uxReadPage(raw){const t=normDigits(raw);const a=uxAr(raw);let type='oth
   if(!best&&a.replace(/\s+/g,'').length<40)type='shop_photo';
   const nums=[...t.matchAll(/\d[\d\s]{8,16}\d/g)].map(m=>m[0].replace(/\s+/g,''));const pick=re=>nums.find(n=>re.test(n))||null;
   const f={};const x={type,fields:f,note:'قراءة محلية — راجعها مقابل الصفحة'};const ds=uxDates(t);
-  const mob=(t.replace(/\s+/g,'').match(/(?:\+?966|0)5\d{8}/)||[])[0];const shortAddr=(t.match(/\b[A-Z]{4}\s?\d{4}\b/)||[])[0];
+  const mob=(t.replace(/\s+/g,'').match(/(?:\+?966|0)5\d{8}/)||[])[0];const shortAddr=(window.TamkeenContractReader&&window.TamkeenContractReader.shortAddr(raw))||(t.match(/\b[A-Z]{4}\s?\d{4}\b/)||[])[0];
   const tn=uxAfter(raw,['الاسم التجاري','اسم المنشاه','اسم المنشأة','الاسم']);
   if(type==='cr'){x.number=pick(/^(70\d{8}|[1-5]\d{9})$/);f.cr_no=x.number;if(tn)f.trade_name=tn;x.expiry=uxLatest(ds)}
   else if(type==='vat'){x.number=pick(/^3\d{13}3$/);f.vat_no=x.number;if(tn)f.trade_name=tn}
@@ -6630,7 +6630,7 @@ boot().then(()=>{if(db)try{sessionStorage.removeItem('tl_boot_retry')}catch(e){}
 <script src="ocr-boost.js?v=4"></script>
 <script src="entry-ux.js?v=1"></script>
 <script src="whatsapp-intake.js?v=11"></script>
-<script src="contract-reader.js?v=10"></script>
+<script src="contract-reader.js?v=11"></script>
 <script src="ai-employees.js?v=5"></script>
 <link rel="stylesheet" href="polish.css?v=8"><script src="polish.js?v=4"></script>
 <script src="easy-entry.js?v=2"></script>
