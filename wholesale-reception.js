@@ -88,6 +88,9 @@
         put(ck, it.v, TYPE_LABEL[r.type] + ': ' + label, true);
       }
     }
+    // إثبات العنوان هو المرجع للعنوان الوطني: يغلب ما قُرئ من الرسالة أو السجل
+    const addrDoc = typed.find(r => r.type === 'address');
+    if (addrDoc && root.TamkeenContractReader) { const v = root.TamkeenContractReader.shortAddr((addrDoc.pages || []).join('\n')); if (v) { F.national_address = v; src.national_address = 'العنوان الوطني: ' + addrDoc.file.name; } }
     if (typeof uxOcrClean === 'function') { const c = uxOcrClean({ fields: F }); for (const k of Object.keys(F)) if (!(k in c.fields)) { delete F[k]; delete src[k]; } else F[k] = c.fields[k]; }
     let firstId = true;
     for (const r of typed) {
