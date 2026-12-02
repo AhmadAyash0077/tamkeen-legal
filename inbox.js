@@ -89,6 +89,9 @@
     } else {
       act.push(h('button', { class: 'btn sm ghost', onclick: async ev => { ev.target.disabled = true; try { await cloud().inboxSet(r.id, 'new'); await load(); redraw(); } catch (e) { msg.textContent = 'تعذر الحفظ'; ev.target.disabled = false; } } }, 'إعادة فتح'));
     }
+    if (r.folder_id && /^\d+$/.test(String(r.folder_id)) && /^\d+$/.test(String(r.id))) {
+      act.unshift(h('a', { class: 'btn sm', target: '_blank', rel: 'noopener noreferrer', href: 'https://mail.zoho.com/zm/#mail/folder/' + r.folder_id + '/' + r.id }, '📧 فتح الإيميل (تحميل الملفات)'));
+    }
     act.push(h('button', { class: 'btn sm ghost', title: 'ينسخ عنوان الرسالة لتبحث عنه في بريدك', onclick: async () => { try { await navigator.clipboard.writeText(r.subject); msg.textContent = 'نُسخ عنوان الإيميل، الصقه في بحث بريدك'; } catch (e) { msg.textContent = r.subject; } } }, 'نسخ عنوان الإيميل'));
     const filesBox = h('div', { class: 'small' });
     if (r.kind === 'execution' && window.__CLOUD && window.__CLOUD.inboxFiles) {
@@ -96,7 +99,7 @@
         if (!fs || !fs.length) return;
         filesBox.replaceChildren(h('b', null, 'المرفقات في الإيميل: '),
           ...fs.map(f => h('div', { class: 'muted' }, '📎 ' + f.name + (f.size_bytes ? ' — ' + kb(f.size_bytes) : ''))),
-          h('div', { class: 'muted' }, 'حمّلها من الإيميل (انسخ العنوان وابحث به) وارفعها مع السجل بعد الحفظ.'));
+          h('div', { class: 'muted' }, 'اضغط «فتح الإيميل» لتحميلها، وارفعها مع السجل بعد الحفظ.'));
       };
       if (filesCache[r.id]) paint(filesCache[r.id]);
       else window.__CLOUD.inboxFiles(r.id).then(fs => { filesCache[r.id] = fs || []; paint(filesCache[r.id]); }).catch(() => {});
