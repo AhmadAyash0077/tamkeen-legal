@@ -3786,10 +3786,10 @@ function viewNew(mod){
     if(linkTo)d.links=[linkTo];delete d._lastA;
     btn.disabled=true;
     const res=await writeDoc(mod,id,{...d,source:'إدخال يدوي'},null,{create:true});
-    btn.disabled=false;
+    btn.disabled=!!res.ok;
     if(res.exists){err.append(h('div',{class:'banner bad'},'سجل بالمعرف نفسه موجود (سند مكرر).'));return}
     if(res.ok){audit('إنشاء',mod,id,titleOf(mod,d));if(mod==='contracts')uxRefRemember(d);
-      if(mod==='attest'&&assets){for(const[c,fs]of Object.entries(attPend)){if(fs&&fs.length){btn.disabled=true;await uploadFiles(fs,['attest:'+id],(m,cl)=>{if(cl==='bad')toast(typeof m==='string'?m:'تعذر رفع ملف')},c)}}btn.disabled=false}
+      if(mod==='attest'&&assets){for(const[c,fs]of Object.entries(attPend)){if(fs&&fs.length){btn.disabled=true;await uploadFiles(fs,['attest:'+id],(m,cl)=>{if(cl==='bad')toast(typeof m==='string'?m:'تعذر رفع ملف')},c)}}}
       if(fromInbox){S.inboxPending=null;if(window.__inboxLink)await window.__inboxLink(fromInbox,mod+'/'+id)}
       location.hash=`${mod}-${id}`}
     else err.append(h('div',{class:'banner bad'},'لم يُحفظ السجل. '+(res.e?errMsg(res.e):'')));
