@@ -2512,7 +2512,7 @@ h('div',{class:'grid-dash'},
 
 function greet(){const hr=Number(new Date().toLocaleString('en-US',{timeZone:'Asia/Riyadh',hour:'numeric',hour12:false}))%24;return hr<12?'صباح الخير':'مساء الخير'}
 function heroBox(t,over,week,appr){
-  const qa=[['new-requests','requests','طلب قانوني'],['new-cases','cases','قضية'],['new-hearings','hearings','جلسة'],['new-contracts','contracts','عقد'],['new-bonds','bonds','سند'],['docs','docs','رفع مستند']];
+  const qa=[['new-requests','requests','طلب قانوني'],['new-cases','cases','قضية'],['new-hearings','hearings','جلسة'],['new-contracts','contracts','عقد'],['new-bonds','bonds','سند'],['reception','contracts','استقبال طلب جملة'],['docs','docs','رفع مستند']];
   const parts=[];if(week)parts.push(`${week} جلسة خلال 7 أيام`);if(over)parts.push(`${over} مهمة متأخرة`);if(appr)parts.push(`${appr} بانتظار الموافقة`);
   return h('section',{class:'hero','aria-label':'الترحيب'},
     h('div',{class:'dates'},h('span',null,fmtH(g2h(t))),h('span',null,fmtG(t)),h('span',null,roleName())),
@@ -6634,4 +6634,5 @@ boot().then(()=>{if(db)try{sessionStorage.removeItem('tl_boot_retry')}catch(e){}
 <script src="ai-employees.js?v=5"></script>
 <link rel="stylesheet" href="polish.css?v=8"><script src="polish.js?v=4"></script>
 <script src="easy-entry.js?v=2"></script>
+<script src="wholesale-reception.js?v=1"></script>
 </html>
