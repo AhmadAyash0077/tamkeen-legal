@@ -5138,11 +5138,11 @@ function uxH2cColorFix(doc){const w=doc.defaultView;const cv=v=>v.replace(/color
   for(const el of doc.querySelectorAll('*')){const cs=w.getComputedStyle(el);for(let i=0;i<cs.length;i++){const k=cs[i];const v=cs.getPropertyValue(k);if(v.includes('color('))el.style.setProperty(k,k==='scrollbar-color'?'auto':cv(v),'important')}}}
 /* PDF عقد التركيبات: docx-preview يعرض العقد صفحة طويلة وورقة تمكين مرة واحدة، فيُبنى الـPDF صفحات A4 حقيقية:
    نص العقد يُصوَّر مرة واحدة ويُقطَّع عند أنظف فراغ بين الأسطر، وتُرسم ورقة تمكين (الشعار والتذييل) خلف كل صفحة. */
-async function uxInstPdfBlob(r,shown){await libLoad(LIB.h2c);await libLoad(LIB.jspdf);let host=shown,tmp=null;
-  if(!host){const blob=await uxBuildInst(r);await libLoad(LIB.docxp);tmp=h('div',{class:'ux-inst-host',dir:'rtl',style:'position:fixed;left:-30000px;top:0'});document.body.append(tmp);await window.docx.renderAsync(blob,tmp,null,{inWrapper:true,ignoreLastRenderedPageBreak:false,className:'docx'});host=tmp}
+async function uxInstPages(r){await libLoad(LIB.h2c);let host,tmp=null;
+  {const blob=await uxBuildInst(r);await libLoad(LIB.docxp);tmp=h('div',{class:'ux-inst-host',dir:'rtl',style:'position:fixed;left:-30000px;top:0'});document.body.append(tmp);await window.docx.renderAsync(blob,tmp,null,{inWrapper:true,ignoreLastRenderedPageBreak:false,className:'docx'});host=tmp}
   try{await Promise.all([...host.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));try{await document.fonts.ready}catch(e){}
     const secs=[...host.querySelectorAll('section.docx')];if(!secs.length)throw new Error('لم تظهر صفحات العقد');
-    const{jsPDF}=window.jspdf;const pdf=new jsPDF({orientation:'p',unit:'pt',format:'a4',compress:true});const pw=pdf.internal.pageSize.getWidth(),ph2=pdf.internal.pageSize.getHeight();
+    const pw=595.28,ph2=841.89;
     const K=2,PPT=K*4/3,W=Math.round(pw*PPT),H=Math.round(ph2*PPT),TOP2=Math.round(104*PPT),BOT=Math.round(78*PPT);let first=true;const plan=[];
     for(const sec of secs){const art=sec.querySelector('article');if(!art)continue;
       const bg=[...sec.querySelectorAll('header img')].find(im=>im.naturalWidth>400&&im.naturalHeight>400)||null;
@@ -5167,22 +5167,26 @@ async function uxInstPdfBlob(r,shown){await libLoad(LIB.h2c);await libLoad(LIB.j
         plan.push({cv,bg,x0,top,pos,end});
         pos=end;page++;if(page>60)break}}
     if(!plan.length)throw new Error('لم تظهر صفحات العقد');
-    plan.forEach((pg,i)=>{const pc=document.createElement('canvas');pc.width=W;pc.height=H;const g=pc.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);
+    const out=[];plan.forEach((pg,i)=>{const pc=document.createElement('canvas');pc.width=W;pc.height=H;const g=pc.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);
       if(pg.bg)g.drawImage(pg.bg,0,0,W,H);
       g.drawImage(pg.cv,0,pg.pos,pg.cv.width,pg.end-pg.pos,pg.x0,pg.top,pg.cv.width,pg.end-pg.pos);
       g.fillStyle='#000';g.font=`${Math.round(10*PPT)}px Arial, sans-serif`;g.textAlign='center';g.textBaseline='alphabetic';g.fillText(`Page ${i+1} of ${plan.length}`,W/2,Math.round(786*PPT));
-      if(i)pdf.addPage();pdf.addImage(pc.toDataURL('image/jpeg',0.92),'JPEG',0,0,pw,ph2)});
-
-    pdf.setProperties({title:'عقد تركيبات — '+(r.trade_name||''),creator:'المساعد القانوني — تمكين'});return pdf.output('blob')}finally{tmp&&tmp.remove()}}
+      out.push(pc)});
+    return out}finally{tmp&&tmp.remove()}}
+async function uxInstPdfBlob(r,pages){await libLoad(LIB.jspdf);pages=pages||await uxInstPages(r);const{jsPDF}=window.jspdf;const pdf=new jsPDF({orientation:'p',unit:'pt',format:'a4',compress:true});const pw=pdf.internal.pageSize.getWidth(),ph2=pdf.internal.pageSize.getHeight();
+  pages.forEach((pc,i)=>{if(i)pdf.addPage();pdf.addImage(pc.toDataURL('image/jpeg',0.92),'JPEG',0,0,pw,ph2)});
+  pdf.setProperties({title:'عقد تركيبات — '+(r.trade_name||''),creator:'المساعد القانوني — تمكين'});return pdf.output('blob')}
 const uxInstPdfName=r=>uxInstName(r).replace(/\.docx$/,'.pdf');
-async function uxInstPdf(r,shown){toast('جارٍ تجهيز ملف PDF…',2000);await saveFile(uxInstPdfName(r),await uxInstPdfBlob(r,shown));audit('تحميل عقد التركيبات PDF','contracts',r.id,r.trade_name||'')}
-const uxInstPdfBtn=(get,shown,cls)=>h('button',{class:cls||'btn sm primary',onclick:async ev=>{const b=ev.currentTarget;b.disabled=true;try{await uxInstPdf(get(),shown&&shown())}catch(e){toast('تعذر إنشاء PDF: '+(e.message||e.code))}finally{b.disabled=false}}},ibtn('download','حفظ PDF'));
-async function uxOpenInstView(r){const body=h('div',{class:'doc-ov-body ux-inst-body'},h('div',{class:'ux-loading'},h('i'),'جارٍ تجهيز العقد…'));const ov=h('div',{class:'doc-ov',role:'dialog','aria-modal':'true','aria-label':'عرض عقد التركيبات'});const prev=document.activeElement;
+async function uxInstPdf(r,pages){toast('جارٍ تجهيز ملف PDF…',2000);await saveFile(uxInstPdfName(r),await uxInstPdfBlob(r,pages));audit('تحميل عقد التركيبات PDF','contracts',r.id,r.trade_name||'')}
+const uxInstPdfBtn=(get,pagesGet,cls)=>h('button',{class:cls||'btn sm primary',onclick:async ev=>{const b=ev.currentTarget;b.disabled=true;try{await uxInstPdf(get(),pagesGet&&pagesGet())}catch(e){toast('تعذر إنشاء PDF: '+(e.message||e.code))}finally{b.disabled=false}}},ibtn('download','حفظ PDF'));
+async function uxOpenInstView(r){let viewPages=null;const body=h('div',{class:'doc-ov-body ux-inst-body'},h('div',{class:'ux-loading'},h('i'),'جارٍ تجهيز العقد…'));const ov=h('div',{class:'doc-ov',role:'dialog','aria-modal':'true','aria-label':'عرض عقد التركيبات'});const prev=document.activeElement;
   const close=()=>{ov.remove();document.removeEventListener('keydown',esc);window.removeEventListener('hashchange',close);prev?.focus?.()};const esc=e=>{if(e.key==='Escape')close()};
   const closeBtn=h('button',{class:'btn sm primary',onclick:close},'إغلاق');
-  ov.append(h('div',{class:'doc-ov-bar'},h('b',null,'عقد اتفاقية تركيبات تكييف — '+(r.trade_name||'')),h('div',{class:'row'},uxInstPdfBtn(()=>r,()=>body.querySelector('.ux-inst-host section.docx')?body.querySelector('.ux-inst-host'):null),h('button',{class:'btn sm',onclick:async()=>{try{await saveFile(uxInstName(r),await uxBuildInst(r));audit('تحميل عقد التركيبات','contracts',r.id,r.trade_name||'')}catch(e){toast('تعذر إنشاء الملف: '+(e.message||e.code))}}},ibtn('download','تحميل Word')),closeBtn)),body);
+  ov.append(h('div',{class:'doc-ov-bar'},h('b',null,'عقد اتفاقية تركيبات تكييف — '+(r.trade_name||'')),h('div',{class:'row'},uxInstPdfBtn(()=>r,()=>viewPages),h('button',{class:'btn sm',onclick:async()=>{try{await saveFile(uxInstName(r),await uxBuildInst(r));audit('تحميل عقد التركيبات','contracts',r.id,r.trade_name||'')}catch(e){toast('تعذر إنشاء الملف: '+(e.message||e.code))}}},ibtn('download','تحميل Word')),closeBtn)),body);
   document.body.append(ov);document.addEventListener('keydown',esc);window.addEventListener('hashchange',close);closeBtn.focus();
-  try{const blob=await uxBuildInst(r);await libLoad(LIB.docxp);const host=h('div',{class:'ux-inst-host',dir:'rtl'});body.replaceChildren(host);await window.docx.renderAsync(blob,host,null,{inWrapper:true,ignoreLastRenderedPageBreak:false,className:'docx'});audit('فتح عقد التركيبات للعرض','contracts',r.id,r.trade_name||'')}catch(e){body.replaceChildren(h('div',{class:'banner warn'},'تعذر عرض المعاينة داخل البرنامج. حمّل ملف Word لمراجعته. ('+(e.message||e)+')'))}}
+  /* العرض = نفس صفحات الـPDF (A4 وورقة تمكين وترقيم)؛ إن تعذّر يُستخدم العرض القديم */
+  let ok=false;try{const pages=await uxInstPages(r);viewPages=pages;const host=h('div',{class:'ux-inst-host ux-inst-pages',dir:'ltr'});for(const c of pages){c.style.cssText='display:block;width:min(794px,calc(100% - 16px));height:auto;margin:0 auto 18px;background:#fff;box-shadow:0 8px 30px rgb(0 0 0 / .35)';host.append(c)}body.replaceChildren(host);audit('فتح عقد التركيبات للعرض','contracts',r.id,r.trade_name||'');ok=true}catch(e){}
+  if(!ok)try{const blob=await uxBuildInst(r);await libLoad(LIB.docxp);const host=h('div',{class:'ux-inst-host',dir:'rtl'});body.replaceChildren(host);await window.docx.renderAsync(blob,host,null,{inWrapper:true,ignoreLastRenderedPageBreak:false,className:'docx'});audit('فتح عقد التركيبات للعرض','contracts',r.id,r.trade_name||'')}catch(e){body.replaceChildren(h('div',{class:'banner warn'},'تعذر عرض المعاينة داخل البرنامج. حمّل ملف Word لمراجعته. ('+(e.message||e)+')'))}}
 function uxInstPanel(r,live){const cur=()=>(live&&live())||rec('contracts',r.id)||r;const v=cur();const miss=uxInstMissing(v);const{d,s,e}=uxInstDates(v);const out=h('div');
   const kv=[['الرقم',v.ref_no],['تاريخ العقد',fmtG(d)+' — '+fmtH(g2h(d))],['الطرف الثاني',v.trade_name],['السجل التجاري',v.cr_no],['يمثلها',[v.manager_name,v.manager_nat].filter(Boolean).join(' — ')],['منطقة التركيب',v.inst_region],['مدة العقد',`من ${uxDMY(s)} إلى ${uxDMY(e)}`],['ينتهي عند عدم التجديد',uxDMY(dateG(v.inst_final)||e)]];
   return h('div',{class:'panel'},ph('عقد اتفاقية تركيبات تكييف','pages','#ff9f0a'),h('dl',{class:'kv'},kv.map(([k,x])=>[h('dt',null,k),h('dd',null,x||'—')])),
