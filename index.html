@@ -1080,7 +1080,7 @@ a.li:active{background:var(--fill)!important}
 .f{gap:6px}
 .f label{font-weight:500;padding-inline:4px}
 .f input,.f select,.f textarea,.toolbar input,.toolbar select,.page-head select{min-height:44px;border:1px solid transparent!important;background-color:var(--fill)!important;border-radius:10px!important;padding-block:9px;font-size:1rem;color:var(--ink);transition:box-shadow .15s,background-color .15s}
-.f input,.f textarea,.toolbar input{padding-inline:14px!important}
+.f input,.f textarea,.toolbar input{padding-inline:14px!important}.f .ux-cw input,.ux-cw input{padding-left:54px!important;padding-right:14px!important}
 /* ——— محاذاة الخانات: لا تداخل بين الحقول في كل البرنامج ——— */
 .form{grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr))!important;align-items:start}
 .f{min-width:0}
@@ -3416,6 +3416,13 @@ function checkAlerts(){if(!S.loaded.hearings)return;const now=Date.now();
     for(const off of alertOffsets()){const at=ts-off*6e4;const key=r.id+':'+off;if(now>=at&&now<ts&&!shownAlerts.has(key)){shownAlerts.add(key);toast(`تنبيه: ${titleOf('hearings',r)} ${relTime(ts)}`,9000)}}}}
 
 /* ============ مدخلات الحقول ============ */
+/* كود العميل: البادئة CW- ثابتة والمستخدم يكتب الرقم فقط. القيم القديمة بصيغة أخرى تبقى خانة نص عادية حتى لا تضيع */
+function uxCwOk(v){const s=String(v??'').trim();return !s||/^(cw-?)?\d+$/i.test(normDigits(s))}
+function uxCwDigits(v){return normDigits(String(v??'')).trim().replace(/^cw-?/i,'').replace(/\D/g,'')}
+function uxCwInput(val,onCh,attrs){const inp=h('input',Object.assign({type:'text',dir:'ltr',class:'ltr',inputmode:'numeric',maxlength:'10',autocomplete:'off',value:uxCwDigits(val),placeholder:'000000',style:'padding-left:54px!important'},attrs||{}));
+  inp.addEventListener('input',()=>{const d=uxCwDigits(inp.value);if(inp.value!==d)inp.value=d;onCh&&onCh(d?'CW-'+d:'')});
+  inp.cwValue=()=>{const d=uxCwDigits(inp.value);return d?'CW-'+d:''};
+  return h('div',{class:'ux-cw',style:'position:relative;direction:ltr'},h('span',{'aria-hidden':'true',style:'position:absolute;left:14px;top:50%;transform:translateY(-50%);pointer-events:none;font-weight:700;opacity:.8;font-family:inherit'},'CW-'),inp)}
 function fieldInput(f,val,onCh,ro,data){
   const id='f_'+f.k;
   const lab=h('label',{for:id},f.l,f.req?h('span',{class:'req'},' *'):null);
@@ -3426,6 +3433,7 @@ function fieldInput(f,val,onCh,ro,data){
   else if(f.t==='time')inp=h('input',{id,type:'time',class:'num',value:val||'',oninput:e=>onCh(e.target.value),readonly:ro});
   else if(f.t==='date')return dateField(f,val,onCh,ro);
   else if(f.t==='ref'){inp=h('select',{id,onchange:e=>onCh(e.target.value),disabled:ro},h('option',{value:''},'— اختر —'),recs(f.ref).map(r=>h('option',{value:r.id},titleOf(f.ref,r))));inp.value=val||''}
+  else if(f.k==='customer_code'&&uxCwOk(val))inp=uxCwInput(val,onCh,{id,readonly:ro});
   else inp=h('input',{id,type:'text',dir:f.t==='ltr'?'ltr':'auto',class:f.t==='ltr'?'ltr':null,value:val||'',oninput:e=>onCh(e.target.value),readonly:ro});
   const wrap=h('div',{class:'f'+(f.w?' wide':'')},lab,inp,f.hint?h('span',{class:'hint'},f.hint):null);
   if(!ro&&(f.chk||f.list))smartize(f,wrap,inp,data||{},onCh);
@@ -5618,7 +5626,7 @@ function uxBondDlg(c0,after){const c=rec('contracts',c0.id)||c0;const g=c.bondGu
   else if(cur.n===1)act.append(h('span',{class:'small'},'الخطوة التالية:'),h('button',{class:'btn primary',onclick:()=>uxBondDlg(r,re)},uxNeedsGuarantor(r)?'إدخال بيانات الكفيل الضامن (المبلغ فوق 150 ألف)':'إدخال بيانات السند'));
   else if(cur.n===2){act.append(h('span',{class:'small'},'الخطوة التالية:'),h('button',{class:'btn '+(st.chamberAt?'ghost':'primary'),onclick:()=>uxSgDate(r,'chamberAt','تصديق الغرفة التجارية',re)},(st.chamberAt?'✓ ':'')+'تم تصديق الغرفة'+(st.chamberAt?' — '+st.chamberAt:'')),h('button',{class:'btn '+(st.bondSignedAt?'ghost':'primary'),onclick:()=>uxSgDate(r,'bondSignedAt','توقيع السند الإلكتروني',re)},(st.bondSignedAt?'✓ ':'')+'تم توقيع السند'+(st.bondSignedAt?' — '+st.bondSignedAt:'')))}
   else if(cur.n===3){act.append(h('span',{class:'small'},'الخطوة التالية:'));if(!sg.hasSigned)act.append(h('span',{class:'chip'},'ارفع العقد الموقّع في المستندات (التصنيف: العقد الموقّع)'));
-    if(!sg.code){const ci=h('input',{dir:'ltr',placeholder:'كود العميل',id:'uxSgCode'});const cm=h('span',{class:'small',role:'status'});act.append(ci,h('button',{class:'btn primary',onclick:async()=>{const v2=ci.value.trim();if(!v2){cm.textContent='أدخل الكود.';return}if(recs('contracts').some(x=>x.id!==r.id&&String(x.customer_code||'').trim().toLowerCase()===v2.toLowerCase())){cm.textContent='الكود مستخدم في عميل آخر.';return}const f=rec('contracts',r.id)||r;const rr=await writeDoc('contracts',r.id,{customer_code:v2},f.rev,{force:true});if(rr&&rr.ok){audit('إضافة كود عميل','contracts',r.id,v2);re()}else cm.textContent='تعذر الحفظ.'}},'حفظ الكود'),cm)}}
+    if(!sg.code){const ci0=uxCwInput('',null,{id:'uxSgCode','aria-label':'كود العميل'});const ci={get value(){return ci0.querySelector('input').cwValue()}};const cm=h('span',{class:'small',role:'status'});act.append(ci0,h('button',{class:'btn primary',onclick:async()=>{const v2=ci.value.trim();if(!v2){cm.textContent='أدخل الكود.';return}if(recs('contracts').some(x=>x.id!==r.id&&String(x.customer_code||'').trim().toLowerCase()===v2.toLowerCase())){cm.textContent='الكود مستخدم في عميل آخر.';return}const f=rec('contracts',r.id)||r;const rr=await writeDoc('contracts',r.id,{customer_code:v2},f.rev,{force:true});if(rr&&rr.ok){audit('إضافة كود عميل','contracts',r.id,v2);re()}else cm.textContent='تعذر الحفظ.'}},'حفظ الكود'),cm)}}
   else if(cur.n===4)act.append(h('span',{class:'small'},'الخطوة التالية:'),h('button',{class:'btn primary',onclick:async()=>{const f=rec('contracts',r.id)||r;const rr=await writeDoc('contracts',r.id,{status:'ساري'},f.rev,{force:true});if(rr&&rr.ok){audit('اعتماد ملف جملة (ساري)','contracts',r.id,'');toast('اعتُمد الملف وصار ساريًا');re()}else toast('تعذر الاعتماد')}},'اعتماد الملف (ساري)'));
   const g=r.bondGuarantor,nBond=UXSG_NUM(r.bond_amount);const bd=typeof r.bond_date==='object'&&r.bond_date?r.bond_date.g:r.bond_date;
   const info=h('div',{class:'uxsg-bond'},nBond||r.bond_type?`السند الحالي: ${r.bond_type||'—'}${nBond?' — '+nBond.toLocaleString('en-US')+' ر.س':''}${r.bond_no?' — رقم '+r.bond_no:''}${bd?' — '+bd:''}`:'لا يوجد سند مسجل.',g&&(g.name||g.id)?` — كفيل ضامن: ${g.name||''}${g.nat?' / '+g.nat:''}${g.id?' / '+g.id:''}`:'',(r.bondLog||[]).length?` — تحديثات سابقة: ${(r.bondLog||[]).length}`:'',uxNeedsGuarantor(r)?' — ⚠ ينقص كفيل ضامن (المبلغ فوق '+UXSG_G_LIMIT.toLocaleString('en-US')+')':'');
