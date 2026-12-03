@@ -5143,23 +5143,36 @@ async function uxInstPdfBlob(r,shown){await libLoad(LIB.h2c);await libLoad(LIB.j
   try{await Promise.all([...host.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));try{await document.fonts.ready}catch(e){}
     const secs=[...host.querySelectorAll('section.docx')];if(!secs.length)throw new Error('لم تظهر صفحات العقد');
     const{jsPDF}=window.jspdf;const pdf=new jsPDF({orientation:'p',unit:'pt',format:'a4',compress:true});const pw=pdf.internal.pageSize.getWidth(),ph2=pdf.internal.pageSize.getHeight();
-    const K=2,PPT=K*4/3,W=Math.round(pw*PPT),H=Math.round(ph2*PPT),TOP2=Math.round(104*PPT),BOT=Math.round(92*PPT);let first=true;
+    const K=2,PPT=K*4/3,W=Math.round(pw*PPT),H=Math.round(ph2*PPT),TOP2=Math.round(104*PPT),BOT=Math.round(78*PPT);let first=true;const plan=[];
     for(const sec of secs){const art=sec.querySelector('article');if(!art)continue;
       const bg=[...sec.querySelectorAll('header img')].find(im=>im.naturalWidth>400&&im.naturalHeight>400)||null;
       const sr=sec.getBoundingClientRect(),ar=art.getBoundingClientRect();const x0=Math.round((ar.left-sr.left)*K),y0=Math.round((ar.top-sr.top)*K);
       const sh=art.style.getPropertyValue('box-shadow');
-      const cv=await window.html2canvas(art,{scale:K,backgroundColor:null,useCORS:true,onclone:uxH2cColorFix});
+      const cv=await window.html2canvas(art,{scale:K,backgroundColor:null,useCORS:true,onclone:d=>{uxH2cColorFix(d);const w=d.defaultView;for(const el of d.querySelectorAll('article, article *')){const b=w.getComputedStyle(el).backgroundColor;if(/^rgba?\(255, 255, 255(, 1)?\)$/.test(b)||b==='#ffffff')el.style.setProperty('background-color','transparent','important')}
+        /* جداول القالب: صفوف مضغوطة وخطوط كاملة كما في Word (docx-preview يُسقط حدود الخلايا المدموجة ويزيد هوامش الفقرات داخل الخلايا) */
+        for(const t of d.querySelectorAll('article table')){const cells=[...t.querySelectorAll('td,th')];const bordered=cells.filter(c=>parseFloat(w.getComputedStyle(c).borderLeftWidth)>0).length;
+          for(const q of t.querySelectorAll('td p,th p'))q.style.setProperty('margin','0','important');
+          if(cells.length&&bordered>=cells.length*0.5){const rows=[...t.rows];for(let i=rows.length-1;i>0&&!rows[i].textContent.trim();i--)rows[i].remove();t.style.setProperty('border-collapse','collapse','important');for(const c of cells)c.style.setProperty('border','1px solid #000','important')}}}});
       const cx=cv.getContext('2d',{willReadFrequently:true});const dark=new Uint32Array(cv.height);
       {const d=cx.getImageData(0,0,cv.width,cv.height).data;for(let y=0;y<cv.height;y++){let n=0,o=y*cv.width*4;for(let x=0;x<cv.width;x+=2,o+=8)if(d[o+3]>128&&d[o]+d[o+1]+d[o+2]<480)n++;dark[y]=n}}
-      let pos=0,page=0;
-      while(pos<cv.height-6){const top=page?TOP2:y0,win=H-top-BOT;let end=Math.min(cv.height,pos+win);
-        if(end<cv.height){let best=end,bn=Infinity;for(let y=end;y>pos+win*0.72;y--){if(dark[y]<bn||(dark[y]===bn&&y>best)){bn=dark[y];best=y}if(bn===0)break}end=best}
-        const pc=document.createElement('canvas');pc.width=W;pc.height=H;const g=pc.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);
-        if(bg)g.drawImage(bg,0,0,W,H);
-        g.drawImage(cv,0,pos,cv.width,end-pos,x0,top,cv.width,end-pos);
-        if(!first)pdf.addPage();first=false;pdf.addImage(pc.toDataURL('image/jpeg',0.92),'JPEG',0,0,pw,ph2);
+      let pos=0,page=0;let last=cv.height-1;while(last>0&&dark[last]===0)last--;/* لا صفحة لفراغ بعد آخر سطر */
+      while(pos<last-2){const top=page?TOP2:y0,win=H-top-BOT;let end=Math.min(cv.height,pos+win);
+        if(end<cv.height){let best=end,bn=Infinity;for(let y=end;y>pos+win*0.72;y--){if(dark[y]<bn||(dark[y]===bn&&y>best)){bn=dark[y];best=y}if(bn===0)break}end=best
+          /* لا يُترك في آخر الصفحة سطر واحد منفصل (عنوان بلا محتواه): يُنقل مع ما بعده للصفحة التالية */
+          {let y=end;while(y>pos&&dark[y]===0)y--;const bottom=y;let gap=0;while(y>pos&&gap<10){if(dark[y]===0)gap++;else gap=0;y--}
+            const bt=y+gap;
+            /* يُنقل فقط ما كان عنوانًا قصيرًا (عرض حبره أقل من نصف الصفحة)، أما سطر عادي من قائمة فيبقى */
+            let narrow=false;if(gap>=10&&bottom-bt<70){const dd=cx.getImageData(0,bt,cv.width,Math.max(1,bottom-bt+1)).data;let mn=cv.width,mx=0;for(let k=0,n=dd.length;k<n;k+=4){if(dd[k+3]>128&&dd[k]+dd[k+1]+dd[k+2]<480){const x=(k/4)%cv.width;if(x<mn)mn=x;if(x>mx)mx=x}}narrow=mx>mn&&(mx-mn)<cv.width*0.5}
+            if(narrow&&y-pos>win*0.35)end=y+1}}
+        plan.push({cv,bg,x0,top,pos,end});
         pos=end;page++;if(page>60)break}}
-    if(first)throw new Error('لم تظهر صفحات العقد');
+    if(!plan.length)throw new Error('لم تظهر صفحات العقد');
+    plan.forEach((pg,i)=>{const pc=document.createElement('canvas');pc.width=W;pc.height=H;const g=pc.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);
+      if(pg.bg)g.drawImage(pg.bg,0,0,W,H);
+      g.drawImage(pg.cv,0,pg.pos,pg.cv.width,pg.end-pg.pos,pg.x0,pg.top,pg.cv.width,pg.end-pg.pos);
+      g.fillStyle='#000';g.font=`${Math.round(10*PPT)}px Arial, sans-serif`;g.textAlign='center';g.textBaseline='alphabetic';g.fillText(`Page ${i+1} of ${plan.length}`,W/2,Math.round(786*PPT));
+      if(i)pdf.addPage();pdf.addImage(pc.toDataURL('image/jpeg',0.92),'JPEG',0,0,pw,ph2)});
+
     pdf.setProperties({title:'عقد تركيبات — '+(r.trade_name||''),creator:'المساعد القانوني — تمكين'});return pdf.output('blob')}finally{tmp&&tmp.remove()}}
 const uxInstPdfName=r=>uxInstName(r).replace(/\.docx$/,'.pdf');
 async function uxInstPdf(r,shown){toast('جارٍ تجهيز ملف PDF…',2000);await saveFile(uxInstPdfName(r),await uxInstPdfBlob(r,shown));audit('تحميل عقد التركيبات PDF','contracts',r.id,r.trade_name||'')}
