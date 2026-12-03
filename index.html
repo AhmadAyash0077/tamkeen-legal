@@ -5148,11 +5148,13 @@ async function uxInstPages(r){await libLoad(LIB.h2c);let host,tmp=null;
       const bg=[...sec.querySelectorAll('header img')].find(im=>im.naturalWidth>400&&im.naturalHeight>400)||null;
       const sr=sec.getBoundingClientRect(),ar=art.getBoundingClientRect();const x0=Math.round((ar.left-sr.left)*K),y0=Math.round((ar.top-sr.top)*K);
       const sh=art.style.getPropertyValue('box-shadow');
+      const tbl=[];
       const cv=await window.html2canvas(art,{scale:K,backgroundColor:null,useCORS:true,onclone:d=>{uxH2cColorFix(d);const w=d.defaultView;for(const el of d.querySelectorAll('article, article *')){const b=w.getComputedStyle(el).backgroundColor;if(/^rgba?\(255, 255, 255(, 1)?\)$/.test(b)||b==='#ffffff')el.style.setProperty('background-color','transparent','important')}
         /* جداول القالب: صفوف مضغوطة وخطوط كاملة كما في Word (docx-preview يُسقط حدود الخلايا المدموجة ويزيد هوامش الفقرات داخل الخلايا) */
         for(const t of d.querySelectorAll('article table')){const cells=[...t.querySelectorAll('td,th')];const bordered=cells.filter(c=>parseFloat(w.getComputedStyle(c).borderLeftWidth)>0).length;
           for(const q of t.querySelectorAll('td p,th p'))q.style.setProperty('margin','0','important');
-          if(cells.length&&bordered>=cells.length*0.5){const rows=[...t.rows];for(let i=rows.length-1;i>0&&!rows[i].textContent.trim();i--)rows[i].remove();t.style.setProperty('border-collapse','collapse','important');for(const c of cells)c.style.setProperty('border','1px solid #000','important')}}}});
+          if(cells.length&&bordered>=cells.length*0.5){const rows=[...t.rows];for(let i=rows.length-1;i>0&&!rows[i].textContent.trim();i--)rows[i].remove();t.style.setProperty('border-collapse','collapse','important');for(const c of cells)c.style.setProperty('border','1px solid #000','important')}}
+        {const ar2=d.querySelector('article').getBoundingClientRect();for(const t of d.querySelectorAll('article table')){const r=t.getBoundingClientRect();tbl.push([(r.top-ar2.top)*K,(r.bottom-ar2.top)*K])}}}});
       const cx=cv.getContext('2d',{willReadFrequently:true});const dark=new Uint32Array(cv.height);
       {const d=cx.getImageData(0,0,cv.width,cv.height).data;for(let y=0;y<cv.height;y++){let n=0,o=y*cv.width*4;for(let x=0;x<cv.width;x+=2,o+=8)if(d[o+3]>128&&d[o]+d[o+1]+d[o+2]<480)n++;dark[y]=n}}
       let pos=0,page=0;let last=cv.height-1;while(last>0&&dark[last]===0)last--;/* لا صفحة لفراغ بعد آخر سطر */
@@ -5164,6 +5166,12 @@ async function uxInstPages(r){await libLoad(LIB.h2c);let host,tmp=null;
             /* يُنقل فقط ما كان عنوانًا قصيرًا (عرض حبره أقل من نصف الصفحة)، أما سطر عادي من قائمة فيبقى */
             let narrow=false;if(gap>=10&&bottom-bt<70){const dd=cx.getImageData(0,bt,cv.width,Math.max(1,bottom-bt+1)).data;let mn=cv.width,mx=0;for(let k=0,n=dd.length;k<n;k+=4){if(dd[k+3]>128&&dd[k]+dd[k+1]+dd[k+2]<480){const x=(k/4)%cv.width;if(x<mn)mn=x;if(x>mx)mx=x}}narrow=mx>mn&&(mx-mn)<cv.width*0.5}
             if(narrow&&y-pos>win*0.35)end=y+1}}
+        /* الجدول لا يُقطع بين صفحتين إن كان يتّسع لصفحة: يُنقل كاملًا مع عنوانه القصير الذي فوقه */
+        for(const [t0r,t1r] of tbl){const t0=Math.round(t0r),t1=Math.round(t1r);
+          if(t0>pos+win*0.12&&t0<end&&t1>end&&t1-t0<=win){let y=t0;while(y>pos&&dark[y]===0)y--;const bot=y;let gp=0;while(y>pos&&gp<10){if(dark[y]===0)gp++;else gp=0;y--}
+            const bt=y+gp;let cut=t0-1;
+            if(gp>=10&&bot-bt<70){const dd=cx.getImageData(0,bt,cv.width,Math.max(1,bot-bt+1)).data;let mn=cv.width,mx=0;for(let k=0,n=dd.length;k<n;k+=4){if(dd[k+3]>128&&dd[k]+dd[k+1]+dd[k+2]<480){const x=(k/4)%cv.width;if(x<mn)mn=x;if(x>mx)mx=x}}if(mx>mn&&(mx-mn)<cv.width*0.5)cut=y+1}
+            if(cut>pos+win*0.1)end=cut;break}}
         plan.push({cv,bg,x0,top,pos,end});
         pos=end;page++;if(page>60)break}}
     if(!plan.length)throw new Error('لم تظهر صفحات العقد');
