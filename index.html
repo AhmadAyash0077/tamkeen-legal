@@ -6133,7 +6133,7 @@ th .rp-x{display:none;position:absolute;top:2px;inset-inline-end:2px;width:16px;
 }catch(e){console.warn('rp',e)}}
 
 /* مشاركة التقرير كملف PDF: يطابق ما يظهر في التقرير (الأقسام المطوية والأعمدة المخفية لا تدخل) */
-async function uxRepPdfBlob(w){
+async function uxRepPdfBlob(w,btn){
   await libLoad(LIB.h2c);await libLoad(LIB.jspdf);
   const src=w.document,page0=src.querySelector('.page');if(!page0)throw Error('no page');
   /* نسخة للطباعة داخل iframe مخفي: نفس تنسيق التقرير وبحالته الحالية (المطوي والمخفي لا يدخل) */
@@ -6148,14 +6148,18 @@ async function uxRepPdfBlob(w){
     const page=D.querySelector('.page'),K=2,cand=new Set(),base=page.getBoundingClientRect().top,add=y=>{if(y>20)cand.add(Math.round(y*K))};
     page.querySelectorAll('tbody tr').forEach(tr=>{const r=tr.getBoundingClientRect();if(r.height>0)add(r.bottom-base)});
     page.querySelectorAll('section.blk,.charts,.kpis').forEach(el=>{const r=el.getBoundingClientRect();if(r.height>0){add(r.top-base-4);add(r.bottom-base)}});
-    try{uxH2cColorFix}catch(e){}
-    const canvas=await window.html2canvas(page,{scale:K,backgroundColor:'#ffffff',useCORS:true,logging:false,onclone:doc=>{try{uxH2cColorFix(doc)}catch(e){}}});
-  const{jsPDF}=window.jspdf,pdf=new jsPDF({orientation:'p',unit:'pt',format:'a4',compress:true}),M=26,PW=pdf.internal.pageSize.getWidth(),PH=pdf.internal.pageSize.getHeight(),FOOT=24;
-  const ratio=(PW-2*M)/canvas.width,pageH=Math.floor((PH-2*M-FOOT)/ratio),sorted=[...cand].filter(y=>y<canvas.height).sort((a,b)=>a-b);
-  const cuts=[0];let pos=0;while(canvas.height-pos>pageH+4){const lim=pos+pageH;let best=0;for(const y of sorted){if(y<=pos+pageH*.45)continue;if(y>lim)break;best=y}pos=best||lim;cuts.push(pos)}cuts.push(canvas.height);
-  const n=cuts.length-1;
-  for(let i=0;i<n;i++){const hgt=cuts[i+1]-cuts[i],c=document.createElement('canvas');c.width=canvas.width;c.height=hgt;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,hgt);g.drawImage(canvas,0,cuts[i],canvas.width,hgt,0,0,canvas.width,hgt);
-    if(i)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.92),'JPEG',M,M,canvas.width*ratio,hgt*ratio);pdf.setFontSize(9);pdf.setTextColor(120);pdf.text(`${i+1} / ${n}`,PW/2,PH-M/2,{align:'center'})}
+    const pr=page.getBoundingClientRect(),CW=Math.ceil(pr.width*K),CH=Math.ceil(pr.height*K);
+    const{jsPDF}=window.jspdf,pdf=new jsPDF({orientation:'p',unit:'pt',format:'a4',compress:true}),M=26,PW=pdf.internal.pageSize.getWidth(),PH=pdf.internal.pageSize.getHeight(),FOOT=24;
+    const ratio=(PW-2*M)/CW,pageH=Math.floor((PH-2*M-FOOT)/ratio),sorted=[...cand].filter(y=>y<CH).sort((a,b)=>a-b);
+    const cuts=[0];let pos=0;while(CH-pos>pageH+4){const lim=pos+pageH;let best=0;for(const y of sorted){if(y<=pos+pageH*.45)continue;if(y>lim)break;best=y}pos=best||lim;cuts.push(pos)}cuts.push(CH);
+    const n=cuts.length-1,SEG=12000;/* المتصفح يرفض لوحة رسم أطول من ~32 ألف بكسل: التصوير على دفعات */
+    let i=0;
+    while(i<n){let j=i+1;while(j<n&&cuts[j+1]-cuts[i]<=SEG)j++;
+      const top=cuts[i],bot=cuts[j];if(btn)btn.textContent=`جارٍ تجهيز الملف… ${i+1}/${n}`;await new Promise(r=>setTimeout(r,30));
+      const seg=await window.html2canvas(page,{scale:K,backgroundColor:'#ffffff',useCORS:true,logging:false,x:0,y:top/K,width:Math.ceil(pr.width),height:Math.ceil((bot-top)/K),onclone:doc=>{try{uxH2cColorFix(doc)}catch(e){}}});
+      for(let k=i;k<j;k++){const hgt=cuts[k+1]-cuts[k],c=document.createElement('canvas');c.width=seg.width;c.height=hgt;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,hgt);g.drawImage(seg,0,cuts[k]-top,seg.width,hgt,0,0,seg.width,hgt);
+        if(k)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.92),'JPEG',M,M,seg.width*ratio,hgt*ratio);pdf.setFontSize(9);pdf.setTextColor(120);pdf.text(`${k+1} / ${n}`,PW/2,PH-M/2,{align:'center'})}
+      i=j}
   pdf.setProperties({title:(w.document.title||'تقرير'),creator:'المساعد القانوني — تمكين'});
   return pdf.output('blob');
   }finally{fr.remove()}
@@ -6165,7 +6169,7 @@ async function uxRepSharePdf(w,btn){
   const sig=()=>{const d=w.document;return [...d.querySelectorAll('.rp-off,.rp-hide,.rp-nomatch')].length+'|'+d.querySelectorAll('tbody tr').length};
   if(btn._ready&&btn._sig===sig()){const f=btn._ready;btn._ready=null;btn.classList.remove('on');btn.textContent='↗ مشاركة';try{await w.navigator.share({files:[f]});audit('مشاركة تقرير','report','',f.name)}catch(e){if(e&&e.name!=='AbortError')btn.textContent='تعذرت المشاركة'}return}
   btn._ready=null;btn.classList.remove('on');btn.dataset.busy='1';const old='↗ مشاركة';btn.textContent='جارٍ تجهيز الملف…';
-  try{const blob=await uxRepPdfBlob(w),title=(w.document.title||'تقرير').replace(/[\\/:*?"<>|]/g,' ').replace(/\s+/g,' ').trim(),name=title+'.pdf',f=new File([blob],name,{type:'application/pdf'});
+  try{const blob=await uxRepPdfBlob(w,btn),title=(w.document.title||'تقرير').replace(/[\\/:*?"<>|]/g,' ').replace(/\s+/g,' ').trim(),name=title+'.pdf',f=new File([blob],name,{type:'application/pdf'});
     if(w.navigator.canShare&&w.navigator.canShare({files:[f]})){btn._ready=f;btn._sig=sig();btn.classList.add('on');btn.textContent='✓ الملف جاهز — اضغط للإرسال'}
     else{await saveFile(name,blob);btn.textContent='نُزّل الملف — أرفقه في الواتساب';setTimeout(()=>{btn.textContent=old},5000)}}
   catch(e){console.warn('report share',e);btn.textContent='تعذر تجهيز الملف';setTimeout(()=>{btn.textContent=old},4000)}
