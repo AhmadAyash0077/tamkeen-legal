@@ -6165,13 +6165,15 @@ async function uxRepPdfBlob(w,btn){
   return pdf.output('blob');
   }finally{fr.remove()}
 }
+/* اسم الملف بالإنجليزي حتى لا يتخرب في الواتساب والإيميل */
+function uxRepFileName(title){const T=[[/تصديق/,'Attestations'],[/العقود/,'Contracts'],[/التنفيذ/,'Executions'],[/المخالفات/,'Violations'],[/تحويل السندات|تجديد السندات/,'Bonds'],[/القضايا/,'Cases'],[/المطالبات/,'Claims']];const k=(T.find(([r])=>r.test(title))||[0,''])[1],d=new Date(),p=n=>String(n).padStart(2,'0');return`Tamkeen-${k?k+'-':''}Report-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.pdf`}
 async function uxRepSharePdf(w,btn){
   if(btn.dataset.busy)return;
   const sig=()=>{const d=w.document;return [...d.querySelectorAll('.rp-off,.rp-hide,.rp-nomatch')].length+'|'+d.querySelectorAll('tbody tr').length};
   if(btn._wa){const t=btn._wa;btn._wa=null;btn.classList.remove('on');btn.textContent='↗ مشاركة';try{w.open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener')}catch(e){}return}
   if(btn._ready&&btn._sig===sig()){const f=btn._ready;btn._ready=null;btn.classList.remove('on');btn.textContent='↗ مشاركة';try{await w.navigator.share({files:[f]});audit('مشاركة تقرير','report','',f.name)}catch(e){if(e&&e.name!=='AbortError')btn.textContent='تعذرت المشاركة'}return}
   btn._ready=null;btn.classList.remove('on');btn.dataset.busy='1';const old='↗ مشاركة';btn.textContent='جارٍ تجهيز الملف…';
-  try{const blob=await uxRepPdfBlob(w,btn),title=(w.document.title||'تقرير').replace(/[\\/:*?"<>|]/g,' ').replace(/\s+/g,' ').trim(),name=title+'.pdf',f=new File([blob],name,{type:'application/pdf'});
+  try{const blob=await uxRepPdfBlob(w,btn),title=(w.document.title||'تقرير').replace(/[\\/:*?"<>|]/g,' ').replace(/\s+/g,' ').trim(),name=uxRepFileName(title),f=new File([blob],name,{type:'application/pdf'});
     if(w.navigator.canShare&&w.navigator.canShare({files:[f]})){btn._ready=f;btn._sig=sig();btn.classList.add('on');btn.textContent='✓ الملف جاهز — اضغط للإرسال'}
     else{await saveFile(name,blob);audit('مشاركة تقرير','report','',name);btn._wa=title;btn.classList.add('on');btn.textContent='✓ نُزّل الملف — اضغط لفتح الواتساب وأرفقه';setTimeout(()=>{if(btn._wa){btn._wa=null;btn.classList.remove('on');btn.textContent=old}},60000)}}
   catch(e){console.warn('report share',e);btn.textContent='تعذر تجهيز الملف';setTimeout(()=>{btn.textContent=old},4000)}
