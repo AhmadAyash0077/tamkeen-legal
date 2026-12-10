@@ -6168,11 +6168,12 @@ async function uxRepPdfBlob(w,btn){
 async function uxRepSharePdf(w,btn){
   if(btn.dataset.busy)return;
   const sig=()=>{const d=w.document;return [...d.querySelectorAll('.rp-off,.rp-hide,.rp-nomatch')].length+'|'+d.querySelectorAll('tbody tr').length};
+  if(btn._wa){const t=btn._wa;btn._wa=null;btn.classList.remove('on');btn.textContent='↗ مشاركة';try{w.open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener')}catch(e){}return}
   if(btn._ready&&btn._sig===sig()){const f=btn._ready;btn._ready=null;btn.classList.remove('on');btn.textContent='↗ مشاركة';try{await w.navigator.share({files:[f]});audit('مشاركة تقرير','report','',f.name)}catch(e){if(e&&e.name!=='AbortError')btn.textContent='تعذرت المشاركة'}return}
   btn._ready=null;btn.classList.remove('on');btn.dataset.busy='1';const old='↗ مشاركة';btn.textContent='جارٍ تجهيز الملف…';
   try{const blob=await uxRepPdfBlob(w,btn),title=(w.document.title||'تقرير').replace(/[\\/:*?"<>|]/g,' ').replace(/\s+/g,' ').trim(),name=title+'.pdf',f=new File([blob],name,{type:'application/pdf'});
     if(w.navigator.canShare&&w.navigator.canShare({files:[f]})){btn._ready=f;btn._sig=sig();btn.classList.add('on');btn.textContent='✓ الملف جاهز — اضغط للإرسال'}
-    else{await saveFile(name,blob);btn.textContent='نُزّل الملف — أرفقه في الواتساب';setTimeout(()=>{btn.textContent=old},5000)}}
+    else{await saveFile(name,blob);audit('مشاركة تقرير','report','',name);btn._wa=title;btn.classList.add('on');btn.textContent='✓ نُزّل الملف — اضغط لفتح الواتساب وأرفقه';setTimeout(()=>{if(btn._wa){btn._wa=null;btn.classList.remove('on');btn.textContent=old}},60000)}}
   catch(e){console.warn('report share',e);btn.textContent='تعذر تجهيز الملف';setTimeout(()=>{btn.textContent=old},4000)}
   finally{delete btn.dataset.busy}}
 {const _wo=window.open;window.open=function(...a){const w=_wo.apply(this,a);try{if(w&&(!a[0]||a[0]==='about:blank'||a[0]==='')){const tryEnh=n=>{try{const d=w.document;if(d&&d.readyState==='complete'&&d.querySelector('.page'))uxRepEnhance(w);else if(n<80)setTimeout(()=>tryEnh(n+1),150)}catch(e){}};setTimeout(()=>tryEnh(0),200)}}catch(e){}return w}}
