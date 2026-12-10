@@ -6161,7 +6161,7 @@ async function uxRepPdfBlob(w,btn){
       for(let k=i;k<j;k++){const hgt=cuts[k+1]-cuts[k],c=document.createElement('canvas');c.width=seg.width;c.height=hgt;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,hgt);g.drawImage(seg,0,cuts[k]-top,seg.width,hgt,0,0,seg.width,hgt);
         if(k&&!single)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.92),'JPEG',M+((PW-2*M)-seg.width*ratio)/2,single?M+cuts[k]*ratio:M,seg.width*ratio,hgt*ratio);if(!single){pdf.setFontSize(9);pdf.setTextColor(120);pdf.text(`${k+1} / ${n}`,PW/2,PH-M/2,{align:'center'})}}
       i=j}
-  pdf.setProperties({title:(w.document.title||'تقرير'),creator:'المساعد القانوني — تمكين'});
+  pdf.setProperties({creator:'Tamkeen Legal Assistant'});/* بدون عنوان عربي: جافاسكربت PDF يخزنه بترميز غير صحيح فيظهر مشوّه في Acrobat، وبدونه يظهر اسم الملف */
   return pdf.output('blob');
   }finally{fr.remove()}
 }
