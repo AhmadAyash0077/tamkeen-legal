@@ -3791,6 +3791,7 @@ function viewNew(mod){
     let id=uid();
     if(mod==='bonds'){const n=normBondNo(d.bondNo);if(n){id='b'+hex(n);const dup=rec('bonds',id)||recs('bonds',true).find(x=>normBondNo(x.bondNo)===n);if(dup){err.append(h('div',{class:'banner bad'},'هذا السند مسجل مسبقًا: ',h('a',{href:'#bonds-'+id},titleOf('bonds',dup))));return}}
       if(d.amount==null&&!d.readStatus)d.readStatus='غير مقروء — يحتاج مراجعة'}
+    if(mod==='contracts'&&uxCtKind(d)==='جملة'){const nm=uxDupName(d.trade_name),other=nm&&recs('contracts').find(x=>!x.deleted&&uxCtKind(x)==='جملة'&&uxDupName(x.trade_name)===nm);if(other){err.append(h('div',{class:'banner bad'},'يوجد ملف جملة بنفس الاسم التجاري (اسم واحد = ملف واحد). افتح الملف الموجود وعدّله بدل إنشاء ملف جديد: ',h('a',{href:'#contracts-'+other.id},other.trade_name||'فتح الملف')));return}}
     if(linkTo)d.links=[linkTo];delete d._lastA;
     btn.disabled=true;
     const res=await writeDoc(mod,id,{...d,source:'إدخال يدوي'},null,{create:true});
@@ -3835,7 +3836,7 @@ function viewDetail(mod,id){
   const M=MODS[mod];const el=h('div',{style:'display:flex;flex-direction:column;gap:14px'});
   let base=null,draft=null,lastRev=null;
   const conflictBox=h('div');
-  const doSave=debounce(async()=>{if(mod==='bonds'){const nb=normBondNo(draft.bondNo);if(nb&&recs('bonds').some(x=>x.id!==id&&normBondNo(x.bondNo)===nb)){setSave('error','رقم سند مكرر — لم يُحفظ');return}}const patch={};for(const f of M.fields)patch[f.k]=draft[f.k]??null;if(mod!=='requests')patch.status=draft.status;if(mod==='bonds'){patch.amount=draft.amount;patch.amountWords=draft.amountWords||'';patch.wordsValue=draft.wordsValue??null;patch.readStatus=draft.readStatus}
+  const doSave=debounce(async()=>{if(mod==='contracts'&&uxCtKind(draft)==='جملة'){const nm=uxDupName(draft.trade_name),prev=rec('contracts',id);if(nm&&!(prev&&uxDupName(prev.trade_name)===nm)){const other=recs('contracts').find(x=>x.id!==id&&!x.deleted&&uxCtKind(x)==='جملة'&&uxDupName(x.trade_name)===nm);if(other){setSave('error','الاسم موجود في ملف آخر — لم يُحفظ');conflictBox.replaceChildren(h('div',{class:'banner bad'},h('span',null,'يوجد ملف جملة بنفس الاسم التجاري (اسم واحد = ملف واحد). افتح الملف الموجود وعدّله بدل إنشاء ملف جديد.'),h('a',{class:'btn sm',href:'#contracts-'+other.id},'فتح الملف الموجود')));return}else conflictBox.replaceChildren()}}if(mod==='bonds'){const nb=normBondNo(draft.bondNo);if(nb&&recs('bonds').some(x=>x.id!==id&&normBondNo(x.bondNo)===nb)){setSave('error','رقم سند مكرر — لم يُحفظ');return}}const patch={};for(const f of M.fields)patch[f.k]=draft[f.k]??null;if(mod!=='requests')patch.status=draft.status;if(mod==='bonds'){patch.amount=draft.amount;patch.amountWords=draft.amountWords||'';patch.wordsValue=draft.wordsValue??null;patch.readStatus=draft.readStatus}
     const res=await writeDoc(mod,id,patch,lastRev);if(res.ok){lastRev=res.rev;S.dirty=false;audit('تعديل',mod,id,titleOf(mod,draft))}else if(res.conflict)showConflict(res.conflict)},1200);
   function showConflict(cur){conflictBox.replaceChildren(h('div',{class:'banner bad'},h('span',null,'عدّل مستخدم آخر هذا السجل بعد فتحك له. لم يُحفظ تعديلك حتى لا يُكتب فوق التعديل الأحدث.'),h('span',{class:'row'},h('button',{class:'btn sm',onclick:()=>{S.dirty=false;conflictBox.replaceChildren();refresh(true)}},'عرض النسخة الأحدث وتجاهل تعديلي'),h('button',{class:'btn sm danger',onclick:async()=>{const res=await writeDoc(mod,id,draft,null,{force:true});if(res.ok){lastRev=res.rev;S.dirty=false;conflictBox.replaceChildren();audit('استبدال بعد تعارض',mod,id,titleOf(mod,draft))}}},'استبدالها بتعديلي بعد المراجعة'))))}
   function onField(){S.dirty=true;setSave('saving','تعديلات غير محفوظة…');doSave()}
@@ -6492,6 +6493,18 @@ function uxMergeBulkPlan(records){
   }
   return{ready,review};
 }
+/* قاعدة «اسم واحد = ملف واحد»: تجمع الملفات بالاسم فقط وتبقي الاختلاف في سجل الدمج. تستثني الحجز القانوني واختلاف الكود الصحيح أو السجل التجاري. */
+function uxMergeNamePlan(records){
+  const rows=records.filter(r=>!r.deleted),ready=[],review=[];
+  for(const group of uxDupScan(rows).name){let reason='';const distinct=f=>new Set(group.map(f).filter(v=>v!==''&&v!=null));
+    if(group.some(r=>r.legalHold))reason='حجز قانوني';
+    else if(distinct(r=>uxCodeValidityMatch(r.customer_code,'valid')?String(r.customer_code).trim():'').size>1)reason='أكواد صحيحة مختلفة (قد يكونان عميلين)';
+    else if(distinct(r=>normDigits(r.cr_no||'').replace(/\s/g,'')).size>1)reason='أرقام سجلات تجارية مختلفة (قد يكونان عميلين)';
+    if(reason){review.push({rows:group,reason});continue}
+    const target=uxMergePreferred(group);ready.push({rows:group,targetId:target.id,revisions:Object.fromEntries(group.map(r=>[r.id,r.rev||0]))});
+  }
+  return{ready,review};
+}
 async function uxMergeBulkExecute(plan,progress,stopped){
   const result={done:0,removed:0,fields:0,failed:[],stopped:false};
   for(const item of plan.ready){if(stopped()){result.stopped=true;break}const r=await uxMergeCommit(item.rows.map(x=>x.id),item.targetId,item.revisions);
@@ -6503,14 +6516,17 @@ async function uxMergeBulkExecute(plan,progress,stopped){
 function uxMergeBulkPanel(rows,kind){
   if(S.readOnly)return null;const plan=uxMergeBulkPlan(rows),box=h('div',{class:'banner',style:'display:block;margin:12px 0'}),status=h('div',{role:'status',style:'margin:10px 0'});let running=false,stop=false;
   const cancel=h('button',{class:'btn',style:'display:none',onclick:()=>{stop=true;cancel.disabled=true;cancel.textContent='سيُوقف بعد المجموعة الحالية'}},'إيقاف');
-  const run=h('button',{class:'btn primary',disabled:!plan.ready.length,onclick:async()=>{
+  const exec=async(plan,run)=>{
     if(running)return;running=true;stop=false;run.disabled=true;cancel.style.display='';const dlg=box.closest('dialog');const controls=[...dlg.querySelectorAll('button,input,select')].filter(e=>e!==cancel);const old=controls.map(e=>e.disabled);controls.forEach(e=>e.disabled=true);const onClose=()=>{stop=true};dlg.addEventListener('close',onClose,{once:true});
     status.textContent='جارٍ البدء… أبقِ الصفحة مفتوحة حتى تنتهي العملية.';
     let res;try{res=await uxMergeBulkExecute(plan,r=>{status.textContent=`عُولج ${r.processed} من ${r.total} · دُمجت ${r.done} مجموعة · نُقل ${r.removed} ملف للمحذوفات · تعذر ${r.failed.length}`},()=>stop)}catch(e){res={done:0,removed:0,fields:0,failed:[{name:'العملية',error:'توقفت العملية بشكل غير متوقع. أعد الفحص لعرض الحالة الحالية.'}],stopped:true}}
     controls.forEach((e,i)=>e.disabled=old[i]);run.disabled=true;cancel.style.display='none';running=false;dlg.removeEventListener('close',onClose);
     status.replaceChildren(h('p',null,`${res.stopped?'توقفت العملية':'اكتملت العملية'}: دُمجت ${res.done} مجموعة، وعُبئت ${res.fields} خانة، ونُقل ${res.removed} ملف زائد إلى المحذوفات.`),res.failed.length?h('details',null,h('summary',null,`${res.failed.length} مجموعة تحتاج متابعة`),res.failed.map(x=>h('p',null,x.name+' — '+x.error))):null,h('button',{class:'btn',onclick:()=>{dlg.close();uxDupOpen(kind)}},'عرض النتائج المتبقية'));run.textContent='انتهت هذه الدفعة';
-  }},'دمج جميع المجموعات المتطابقة ('+plan.ready.length+')');
-  box.append(h('b',null,'الدمج الكامل بضغطة واحدة'),h('p',null,`${plan.ready.length} مجموعة جاهزة · ${plan.ready.reduce((n,g)=>n+g.rows.length-1,0)} ملف زائد سينتقل للمحذوفات · ${plan.review.length} مجموعة تحتاج مراجعة`),h('p',{class:'small'},'يشمل جميع المجموعات في نوع الملفات المختار، وليس البحث النصي. يحتفظ بالملف ذي الكود الصحيح ثم الأكثر اكتمالًا، ويعبئ الفراغات ويربط المرفقات قبل نقل الزائد للمحذوفات. القيم الموجودة لا تُستبدل.'),run,cancel,status,plan.review.length?h('details',null,h('summary',{style:'cursor:pointer'},'المجموعات المستبعدة من الدمج التلقائي'),plan.review.map(x=>h('p',{class:'small'},(x.rows[0].trade_name||'بدون اسم')+' — '+x.reason))):null);return box;
+  };
+  const run=h('button',{class:'btn primary',disabled:!plan.ready.length,onclick:()=>exec(plan,run).then(()=>{run.disabled=true;runName.disabled=true})},'دمج جميع المجموعات المتطابقة ('+plan.ready.length+')');
+  const namePlan=uxMergeNamePlan(rows),extra=namePlan.ready.reduce((n,g)=>n+g.rows.length-1,0);
+  const runName=h('button',{class:'btn primary',disabled:!namePlan.ready.length,onclick:()=>{if(!confirm('سيُدمج كل اسم مكرر في ملف واحد ('+namePlan.ready.length+' اسم، و'+extra+' ملف زائد للمحذوفات). القيم المختلفة تبقى على الملف الأساسي وتُحفظ الأخرى في سجل الدمج. المتابعة؟'))return;exec(namePlan,runName).then(()=>{run.disabled=true;runName.disabled=true})}},'اسم واحد = ملف واحد: دمج كل المكرر ('+namePlan.ready.length+')');
+  box.append(h('b',null,'الدمج الكامل بضغطة واحدة'),h('p',null,`${plan.ready.length} مجموعة جاهزة · ${plan.ready.reduce((n,g)=>n+g.rows.length-1,0)} ملف زائد سينتقل للمحذوفات · ${plan.review.length} مجموعة تحتاج مراجعة`),h('p',{class:'small'},'يشمل جميع المجموعات في نوع الملفات المختار، وليس البحث النصي. يحتفظ بالملف ذي الكود الصحيح ثم الأكثر اكتمالًا، ويعبئ الفراغات ويربط المرفقات قبل نقل الزائد للمحذوفات. القيم الموجودة لا تُستبدل.'),run,h('hr'),h('b',null,'اسم واحد = ملف واحد'),h('p',null,`${namePlan.ready.length} اسم مكرر · ${extra} ملف زائد سينتقل للمحذوفات · ${namePlan.review.length} اسم مستبعد للمراجعة`),h('p',{class:'small'},'يدمج حسب الاسم التجاري فقط حتى لو اختلف المبلغ أو التاريخ أو رقم السند: يبقى الملف ذو الكود الصحيح الأكثر اكتمالًا بقيمه، وتُحفظ القيم المختلفة في سجل الدمج داخل الملف، وتُعبأ الخانات الفارغة وتُربط المرفقات، وتُنقل النسخ الزائدة للمحذوفات ويمكن استعادتها.'),runName,namePlan.review.length?h('details',null,h('summary',{style:'cursor:pointer'},'أسماء مستبعدة'),namePlan.review.map(x=>h('p',{class:'small'},(x.rows[0].trade_name||'بدون اسم')+' — '+x.reason))):null,cancel,status,plan.review.length?h('details',null,h('summary',{style:'cursor:pointer'},'المجموعات المستبعدة من الدمج التلقائي'),plan.review.map(x=>h('p',{class:'small'},(x.rows[0].trade_name||'بدون اسم')+' — '+x.reason))):null);return box;
 }
 
 function uxMergePreferred(rows){const fields=MODS.contracts.fields,score=r=>fields.filter(f=>!uxMergeEmpty(r[f.k],f)).length;return [...rows].sort((a,b)=>Number(uxCodeValidityMatch(b.customer_code,'valid'))-Number(uxCodeValidityMatch(a.customer_code,'valid'))||score(b)-score(a))[0]}
