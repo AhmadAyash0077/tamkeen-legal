@@ -6150,7 +6150,7 @@ async function uxRepPdfBlob(w,btn){
     page.querySelectorAll('section.blk,.charts,.kpis').forEach(el=>{const r=el.getBoundingClientRect();if(r.height>0){add(r.top-base-4);add(r.bottom-base)}});
     const pr=page.getBoundingClientRect(),CW=Math.ceil(pr.width*K),CH=Math.ceil(pr.height*K);
     const{jsPDF}=window.jspdf,pdf=new jsPDF({orientation:'p',unit:'pt',format:'a4',compress:true}),M=26,PW=pdf.internal.pageSize.getWidth(),PH=pdf.internal.pageSize.getHeight(),FOOT=24;
-    const ratio=(PW-2*M)/CW,pageH=Math.floor((PH-2*M-FOOT)/ratio),sorted=[...cand].filter(y=>y<CH).sort((a,b)=>a-b);
+    const ratio0=(PW-2*M)/CW,nat=CH*ratio0/(PH-2*M-FOOT),ratio=ratio0*(nat>2?Math.max(.6,2/nat*.94):1),pageH=Math.floor((PH-2*M-FOOT)/ratio),sorted=[...cand].filter(y=>y<CH).sort((a,b)=>a-b);
     const cuts=[0];let pos=0;while(CH-pos>pageH+4){const lim=pos+pageH;let best=0;for(const y of sorted){if(y<=pos+pageH*.45)continue;if(y>lim)break;best=y}pos=best||lim;cuts.push(pos)}cuts.push(CH);
     const n=cuts.length-1;let SEG=Math.max(1200,Math.min(12000,Math.floor(8e6/CW)));/* المتصفح (خصوصًا الجوال) يرفض لوحة رسم كبيرة المساحة: التصوير على دفعات صغيرة، وإذا طلعت دفعة بيضاء نصغّرها ونعيد */
     let i=0;
@@ -6159,7 +6159,7 @@ async function uxRepPdfBlob(w,btn){
       const seg=await window.html2canvas(page,{scale:K,backgroundColor:'#ffffff',useCORS:true,logging:false,x:0,y:top/K,width:Math.ceil(pr.width),height:Math.ceil((bot-top)/K),onclone:doc=>{try{const st=doc.createElement('style');st.textContent='*,*::before,*::after{animation:none!important;transition:none!important}.page,[data-rp],[data-rp].rp-wait,.rp-wait{opacity:1!important;transform:none!important;visibility:visible!important}';doc.head.appendChild(st)}catch(e){}try{uxH2cColorFix(doc)}catch(e){}}});
       if(SEG>1200&&bot-top>900){const t=document.createElement('canvas');t.width=t.height=200;const tg=t.getContext('2d');tg.fillStyle='#fff';tg.fillRect(0,0,200,200);tg.drawImage(seg,0,0,200,200);const d=tg.getImageData(0,0,200,200).data;let ink=false;for(let q=0;q<d.length;q+=4)if(d[q]<254||d[q+1]<254||d[q+2]<254){ink=true;break}if(!ink){SEG=Math.max(1200,Math.floor(SEG/2));continue}}
       for(let k=i;k<j;k++){const hgt=cuts[k+1]-cuts[k],c=document.createElement('canvas');c.width=seg.width;c.height=hgt;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,hgt);g.drawImage(seg,0,cuts[k]-top,seg.width,hgt,0,0,seg.width,hgt);
-        if(k)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.92),'JPEG',M,M,seg.width*ratio,hgt*ratio);pdf.setFontSize(9);pdf.setTextColor(120);pdf.text(`${k+1} / ${n}`,PW/2,PH-M/2,{align:'center'})}
+        if(k)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.92),'JPEG',M+((PW-2*M)-seg.width*ratio)/2,M,seg.width*ratio,hgt*ratio);pdf.setFontSize(9);pdf.setTextColor(120);pdf.text(`${k+1} / ${n}`,PW/2,PH-M/2,{align:'center'})}
       i=j}
   pdf.setProperties({title:(w.document.title||'تقرير'),creator:'المساعد القانوني — تمكين'});
   return pdf.output('blob');
