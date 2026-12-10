@@ -6129,9 +6129,47 @@ th .rp-x{display:none;position:absolute;top:2px;inset-inline-end:2px;width:16px;
   dock.appendChild(E('span','sep'));const q=E('input');q.type='search';q.placeholder='ابحث باسم أو رقم…';
   B('🔍','',()=>{dock.classList.toggle('q');if(dock.classList.contains('q'))q.focus();else{q.value='';q.dispatchEvent(new w.Event('input'))}},'بحث');dock.appendChild(q);
   q.addEventListener('input',()=>{const v=q.value.trim();d.querySelectorAll('tbody tr').forEach(r=>r.classList.toggle('rp-nomatch',!!v&&!r.textContent.includes(v)))});
-  B('🖨 طباعة','rp-pr',()=>w.print(),'طباعة أو حفظ PDF — الأقسام المطوية والأعمدة المخفية ما تنطبع');B('✕','',()=>w.close(),'إغلاق');d.body.appendChild(dock);
+  const shBtn=B('↗ مشاركة','',()=>uxRepSharePdf(w,shBtn),'مشاركة التقرير كملف PDF — مثل ما تشوفه الحين: الأقسام المطوية والأعمدة المخفية ما تُشارَك');B('🖨 طباعة','rp-pr',()=>w.print(),'طباعة أو حفظ PDF — الأقسام المطوية والأعمدة المخفية ما تنطبع');B('✕','',()=>w.close(),'إغلاق');d.body.appendChild(dock);
 }catch(e){console.warn('rp',e)}}
 
+/* مشاركة التقرير كملف PDF: يطابق ما يظهر في التقرير (الأقسام المطوية والأعمدة المخفية لا تدخل) */
+async function uxRepPdfBlob(w){
+  await libLoad(LIB.h2c);await libLoad(LIB.jspdf);
+  const src=w.document,page0=src.querySelector('.page');if(!page0)throw Error('no page');
+  /* نسخة للطباعة داخل iframe مخفي: نفس تنسيق التقرير وبحالته الحالية (المطوي والمخفي لا يدخل) */
+  const fr=h('iframe',{'aria-hidden':'true',style:`position:fixed;left:-30000px;top:0;width:${Math.max(700,Math.min(1200,w.innerWidth||1000))}px;height:900px;border:0`});document.body.append(fr);
+  try{
+    const D=fr.contentDocument,body=src.body.cloneNode(true);body.querySelectorAll('.rp-dock,script').forEach(x=>x.remove());
+    D.open();D.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">${src.head.innerHTML}<style>.rp-dock,.rp-ch,.rp-x,.rp-rest,.rp-sd{display:none!important}.rp-off{display:none!important}.rp-body{display:block!important;opacity:1!important;transition:none!important}.rp-body>.rp-in{overflow:visible!important}body{background:#fff!important}*,*::before,*::after{animation-duration:.001s!important;animation-delay:0s!important;animation-fill-mode:both!important;transition:none!important}</style></head><body class="${body.className}">${body.innerHTML}</body></html>`);D.close();
+    await new Promise(r=>{if(D.readyState==='complete')r();else fr.onload=r;setTimeout(r,2500)});
+    try{await Promise.race([D.fonts.ready,new Promise(r=>setTimeout(r,3000))])}catch(e){}
+    await new Promise(r=>setTimeout(r,350));
+    await Promise.all([...D.images].map(i=>i.decode().catch(()=>{})));
+    const page=D.querySelector('.page'),K=2,cand=new Set(),base=page.getBoundingClientRect().top,add=y=>{if(y>20)cand.add(Math.round(y*K))};
+    page.querySelectorAll('tbody tr').forEach(tr=>{const r=tr.getBoundingClientRect();if(r.height>0)add(r.bottom-base)});
+    page.querySelectorAll('section.blk,.charts,.kpis').forEach(el=>{const r=el.getBoundingClientRect();if(r.height>0){add(r.top-base-4);add(r.bottom-base)}});
+    try{uxH2cColorFix}catch(e){}
+    const canvas=await window.html2canvas(page,{scale:K,backgroundColor:'#ffffff',useCORS:true,logging:false,onclone:doc=>{try{uxH2cColorFix(doc)}catch(e){}}});
+  const{jsPDF}=window.jspdf,pdf=new jsPDF({orientation:'p',unit:'pt',format:'a4',compress:true}),M=26,PW=pdf.internal.pageSize.getWidth(),PH=pdf.internal.pageSize.getHeight(),FOOT=24;
+  const ratio=(PW-2*M)/canvas.width,pageH=Math.floor((PH-2*M-FOOT)/ratio),sorted=[...cand].filter(y=>y<canvas.height).sort((a,b)=>a-b);
+  const cuts=[0];let pos=0;while(canvas.height-pos>pageH+4){const lim=pos+pageH;let best=0;for(const y of sorted){if(y<=pos+pageH*.45)continue;if(y>lim)break;best=y}pos=best||lim;cuts.push(pos)}cuts.push(canvas.height);
+  const n=cuts.length-1;
+  for(let i=0;i<n;i++){const hgt=cuts[i+1]-cuts[i],c=document.createElement('canvas');c.width=canvas.width;c.height=hgt;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,hgt);g.drawImage(canvas,0,cuts[i],canvas.width,hgt,0,0,canvas.width,hgt);
+    if(i)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.92),'JPEG',M,M,canvas.width*ratio,hgt*ratio);pdf.setFontSize(9);pdf.setTextColor(120);pdf.text(`${i+1} / ${n}`,PW/2,PH-M/2,{align:'center'})}
+  pdf.setProperties({title:(w.document.title||'تقرير'),creator:'المساعد القانوني — تمكين'});
+  return pdf.output('blob');
+  }finally{fr.remove()}
+}
+async function uxRepSharePdf(w,btn){
+  if(btn.dataset.busy)return;
+  const sig=()=>{const d=w.document;return [...d.querySelectorAll('.rp-off,.rp-hide,.rp-nomatch')].length+'|'+d.querySelectorAll('tbody tr').length};
+  if(btn._ready&&btn._sig===sig()){const f=btn._ready;btn._ready=null;btn.classList.remove('on');btn.textContent='↗ مشاركة';try{await w.navigator.share({files:[f]});audit('مشاركة تقرير','report','',f.name)}catch(e){if(e&&e.name!=='AbortError')btn.textContent='تعذرت المشاركة'}return}
+  btn._ready=null;btn.classList.remove('on');btn.dataset.busy='1';const old='↗ مشاركة';btn.textContent='جارٍ تجهيز الملف…';
+  try{const blob=await uxRepPdfBlob(w),title=(w.document.title||'تقرير').replace(/[\\/:*?"<>|]/g,' ').replace(/\s+/g,' ').trim(),name=title+'.pdf',f=new File([blob],name,{type:'application/pdf'});
+    if(w.navigator.canShare&&w.navigator.canShare({files:[f]})){btn._ready=f;btn._sig=sig();btn.classList.add('on');btn.textContent='✓ الملف جاهز — اضغط للإرسال'}
+    else{await saveFile(name,blob);btn.textContent='نُزّل الملف — أرفقه في الواتساب';setTimeout(()=>{btn.textContent=old},5000)}}
+  catch(e){console.warn('report share',e);btn.textContent='تعذر تجهيز الملف';setTimeout(()=>{btn.textContent=old},4000)}
+  finally{delete btn.dataset.busy}}
 {const _wo=window.open;window.open=function(...a){const w=_wo.apply(this,a);try{if(w&&(!a[0]||a[0]==='about:blank'||a[0]==='')){const tryEnh=n=>{try{const d=w.document;if(d&&d.readyState==='complete'&&d.querySelector('.page'))uxRepEnhance(w);else if(n<80)setTimeout(()=>tryEnh(n+1),150)}catch(e){}};setTimeout(()=>tryEnh(0),200)}}catch(e){}return w}}
 
 /* ========== 18) محرك قارئ الملفات (OCR داخل البرنامج) ========== */
