@@ -6524,7 +6524,7 @@ function uxMergeQuickPanel(group){
     if(!res.ok){msg.replaceChildren(h('div',{class:'banner bad'},res.error));busy=false;btn.disabled=false;btn.textContent='دمج وحذف الزائد ('+sources.length+')';return}
     box.replaceChildren(h('div',{class:'banner'},`تم حفظ ${res.count} خانة ناقصة في الملف ${target.customer_code||target.trade_name}. نُقل ${res.removed} ملف زائد إلى المحذوفات ويمكن استعادته.`),h('a',{class:'btn',href:'#contracts-'+target.id,onclick:()=>box.closest('dialog')?.close()},'فتح الملف المكتمل'));
   }},'دمج وحذف الزائد ('+sources.length+')');
-  box.append(h('p',{class:'small'},'الملف الذي سيُستكمل: '+(target.customer_code||'بدون كود')+' — '+(target.trade_name||'بدون اسم')),p.fills.length?h('p',{class:'small muted'},'ستُعبأ: '+p.fills.map(x=>x.field.l).join('، ')):h('p',{class:'small muted'},'الملف الأساسي مكتمل بالنسبة لهذه البيانات؛ يمكن دمج المرفقات ونقل النسخ الزائدة إلى المحذوفات.'),p.conflicts.length?h('p',{class:'small muted'},'القيم المختلفة في الملف الأساسي لا تُستبدل؛ تبقى قيم النسخ الأخرى محفوظة في المحذوفات.'):null,rows.some(r=>r.legalHold)?h('p',{class:'small'},'الدمج متوقف لوجود حجز قانوني.'):null,h('p',{class:'small'},'بعد نجاح الدمج ستُنقل '+sources.length+' نسخة زائدة إلى المحذوفات؛ لن تظهر في العقود ويمكن استعادتها.'),btn,h('button',{class:'btn ghost',onclick:()=>{box.closest('dialog')?.close();uxMergeOpen(rows,()=>uxDupOpen(uxCtKind(target)))}},'تغيير الملف الأساسي'),msg);
+  box.append(h('p',{class:'small'},'الملف الذي سيُستكمل: '+(target.customer_code||'بدون كود')+' — '+(target.trade_name||'بدون اسم')),p.fills.length?h('p',{class:'small muted'},'ستُعبأ: '+p.fills.map(x=>x.field.l).join('، ')):h('p',{class:'small muted'},'الملف الأساسي مكتمل بالنسبة لهذه البيانات؛ يمكن دمج المرفقات ونقل النسخ الزائدة إلى المحذوفات.'),p.conflicts.length?h('p',{class:'small muted'},'القيم المختلفة ('+p.conflicts.map(x=>x.field.l).join('، ')+') تبقى على قيمة الملف الأساسي، والقيم الأخرى تُحفظ في سجل الدمج. لاختيار قيمة غير الأساسية اضغط «تغيير الملف الأساسي / اختيار القيم».'):null,rows.some(r=>r.legalHold)?h('p',{class:'small'},'الدمج متوقف لوجود حجز قانوني.'):null,h('p',{class:'small'},'بعد نجاح الدمج ستُنقل '+sources.length+' نسخة زائدة إلى المحذوفات؛ لن تظهر في العقود ويمكن استعادتها.'),btn,h('button',{class:'btn ghost',onclick:()=>{box.closest('dialog')?.close();uxMergeOpen(rows,()=>uxDupOpen(uxCtKind(target)))}},'تغيير الملف الأساسي / اختيار القيم'),msg);
   return box;
 }
 
@@ -6541,7 +6541,7 @@ function uxMergePlan(target,sources,fields){
   }
   return{fills,conflicts};
 }
-async function uxMergeCommit(ids,targetId,revisions){
+async function uxMergeCommit(ids,targetId,revisions,choices){
   if(S.readOnly||!canSee('contracts'))return{error:'صلاحيتك لا تسمح بالتعديل.'};
   let saved=false,removed=0,filled=0;
   try{
@@ -6552,6 +6552,8 @@ async function uxMergeCommit(ids,targetId,revisions){
     const incoming=snapshot.filter(x=>!x.data.deleted&&Array.isArray(x.data.links)&&x.data.links.some(l=>sourceRefs.has(l))&&x.path!=='contracts/'+targetId&&!sources.some(r=>x.path==='contracts/'+r.id));
     if(incoming.some(x=>x.data.legalHold))return{error:'يوجد مستند مرتبط تحت حجز قانوني. لم يُنفذ الدمج.'};
     const plan=uxMergePlan(target,sources,MODS.contracts.fields),patch=Object.fromEntries(plan.fills.map(x=>[x.field.k,x.value]));
+    const kept=[];for(const c of plan.conflicts){const i=choices&&choices[c.field.k],o=Number.isInteger(i)?c.options[i]:null;if(o)patch[c.field.k]=o.value;const fin=o?o.value:c.current;kept.push({k:c.field.k,l:c.field.l,kept:fin==null?'':fin,others:[c.current,...c.options.map(x=>x.value)].filter(v=>!uxMergeEmpty(v,c.field)&&uxMergeValueKey(v,c.field)!==uxMergeValueKey(fin,c.field))})}
+    if(kept.length)patch.mergeConflicts=[...(target.mergeConflicts||[]),{at:new Date().toISOString(),by:S.me.id||null,sources:sources.map(r=>r.id),items:kept}];
     patch.links=[...new Set([...(target.links||[]),...sources.flatMap(r=>r.links||[])])].filter(l=>l!==targetRef&&!sourceRefs.has(l));
     patch.mergeFills=[...(target.mergeFills||[]),{at:new Date().toISOString(),by:S.me.id||null,sources:sources.map(r=>r.id),fields:plan.fills.map(x=>x.field.k),archiveSources:true}];
     const result=await writeDoc('contracts',targetId,patch,target.rev||0);if(!result?.ok)return{error:'لم ينجح حفظ الملف الأساسي أو تغير أثناء الحفظ. لم يُحذف أي ملف.'};saved=true;filled=plan.fills.length;
@@ -6564,7 +6566,7 @@ async function uxMergeCommit(ids,targetId,revisions){
     if(fresh.some(x=>!x.data.deleted&&x.path!=='contracts/'+targetId&&!sources.some(r=>x.path==='contracts/'+r.id)&&Array.isArray(x.data.links)&&x.data.links.some(l=>sourceRefs.has(l))&&!x.data.links.includes(targetRef)))throw Error('unlinked attachment');
     for(const r of sources){const res=await writeDoc('contracts',r.id,{deleted:true,deletedAt:new Date().toISOString(),deletedBy:S.me.id||null,mergedInto:targetId},r.rev||0);if(!res?.ok)throw Error('archive failed');removed++;if(S.data.contracts)S.data.contracts.set(r.id,{...res.data,id:r.id})}
     audit('دمج البيانات ونقل الزائد للمحذوفات','contracts',targetId,`${plan.fills.length} حقل · ${removed} ملف`);
-    return{ok:true,count:plan.fills.length,removed,id:targetId};
+    return{ok:true,count:plan.fills.length+Object.keys(choices||{}).length,removed,id:targetId};
   }catch(e){return{removed,count:filled,error:saved?`حُفظت البيانات في الملف الأساسي. نُقل ${removed} ملف إلى المحذوفات؛ بقيت بقية الملفات بسبب تعذر الربط أو تغير البيانات. أعد الفحص لإكمال العملية.`:'تعذر التحقق من البيانات الحالية. لم يُحذف أي ملف. أعد المحاولة بعد استعادة الاتصال.'}}
 }
 
@@ -6573,23 +6575,23 @@ function uxMergeOpen(group,onDone){
   const ids=group.map(r=>r.id),rows=ids.map(id=>rec('contracts',id)).filter(Boolean);
   if(rows.length!==ids.length||rows.some(r=>r.deleted)){toast('تغيرت الملفات. أعد الفحص.');return}
   const fields=MODS.contracts.fields,score=r=>fields.filter(f=>!uxMergeEmpty(r[f.k],f)).length;
-  let targetId=uxMergePreferred(rows).id,dlg,busy=false;const body=h('div');
+  let targetId=uxMergePreferred(rows).id,dlg,busy=false,choices={};const body=h('div');
   const label=r=>`${r.trade_name||'بدون اسم'} — كود ${r.customer_code||'غير مسجل'} — ${r.id}`;
   const value=(v,f)=>uxMergeEmpty(v,f)?'فارغ':f.t==='date'?fmtG(dateG(v)):typeof v==='object'?JSON.stringify(v):String(v);
   const paint=()=>{const target=rows.find(r=>r.id===targetId),sources=rows.filter(r=>r.id!==targetId),p=uxMergePlan(target,sources,fields),revisions=Object.fromEntries(rows.map(r=>[r.id,r.rev||0]));
     const message=h('div',{role:'status'}),go=h('button',{class:'btn primary',disabled:rows.some(r=>r.legalHold),onclick:async()=>{
       if(busy)return;busy=true;go.disabled=true;pick.disabled=true;go.textContent='جارٍ حفظ البيانات…';
-      const result=await uxMergeCommit(ids,targetId,revisions);busy=false;
+      const result=await uxMergeCommit(ids,targetId,revisions,choices);busy=false;
       if(!result.ok){message.replaceChildren(h('div',{class:'banner bad'},result.error));go.disabled=false;pick.disabled=false;go.textContent='اعتماد الدمج ونقل الزائد للمحذوفات';return}
-      body.replaceChildren(h('div',{class:'banner'},`تم حفظ ${result.count} خانة ناقصة في الملف الأساسي. لم تُستبدل أي قيمة موجودة، ونُقل ${result.removed} ملف زائد إلى المحذوفات ويمكن استعادته.`),h('a',{class:'btn primary',href:'#contracts-'+result.id,onclick:()=>dlg.close()},'فتح الملف بعد الدمج'),h('button',{class:'btn',onclick:()=>{dlg.close();onDone?.()}},'العودة إلى نتائج التكرار'));toast('تمت تعبئة البيانات الناقصة');
+      body.replaceChildren(h('div',{class:'banner'},`تم حفظ ${result.count} خانة في الملف الأساسي. لم تُستبدل أي قيمة إلا بما اخترته، ونُقل ${result.removed} ملف زائد إلى المحذوفات ويمكن استعادته.`),h('a',{class:'btn primary',href:'#contracts-'+result.id,onclick:()=>dlg.close()},'فتح الملف بعد الدمج'),h('button',{class:'btn',onclick:()=>{dlg.close();onDone?.()}},'العودة إلى نتائج التكرار'));toast('تمت تعبئة البيانات الناقصة');
     }},'اعتماد الدمج ونقل الزائد للمحذوفات');
-    const pick=h('select',{'aria-label':'الملف الأساسي للدمج',onchange:e=>{targetId=e.target.value;paint()}},rows.map(r=>h('option',{value:r.id,selected:r.id===targetId},label(r))));
+    const pick=h('select',{'aria-label':'الملف الأساسي للدمج',onchange:e=>{targetId=e.target.value;choices={};paint()}},rows.map(r=>h('option',{value:r.id,selected:r.id===targetId},label(r))));
     const table=(heads,data)=>h('div',{class:'table-wrap'},h('table',null,h('thead',null,h('tr',null,heads.map(x=>h('th',null,x)))),h('tbody',null,data.map(row=>h('tr',null,row.map(x=>h('td',null,x)))))));
     const fillTable=table(['البيان','القيمة المنقولة','من ملف'],p.fills.map(x=>[x.field.l,value(x.value,x.field),x.from.map(id=>label(rows.find(r=>r.id===id))).join(' / ')]));
-    const conflictTable=table(['البيان','في الملف الأساسي','في الملفات الأخرى'],p.conflicts.map(x=>[x.field.l,value(x.current,x.field),x.options.map(o=>value(o.value,x.field)).join(' / ')]));
+    const conflictTable=table(['البيان','في الملف الأساسي','في الملفات الأخرى','القيمة المعتمدة'],p.conflicts.map(x=>{const k=x.field.k,sel=h('select',{'aria-label':'القيمة المعتمدة: '+x.field.l,onchange:e=>{const v=e.target.value;if(v==='')delete choices[k];else choices[k]=Number(v)}},h('option',{value:''},x.empty?'ترك فارغًا':'إبقاء قيمة الملف الأساسي'),x.options.map((o,i)=>h('option',{value:i,selected:choices[k]===i},'اعتماد: '+value(o.value,x.field))));return[x.field.l,value(x.current,x.field),x.options.map(o=>value(o.value,x.field)).join(' / '),sel]}));
     body.replaceChildren(h('p',null,'تأكد أن الملفات تخص العقد نفسه. اختر الملف الأساسي؛ ستُعبأ خاناته الفارغة تلقائيًا من بقية الملفات بعد اعتمادك.'),h('label',null,h('span',null,'الملف الأساسي — المقترح هو الأكثر اكتمالًا'),pick),h('p',{class:'small muted'},'تُعبأ الخانات الفارغة وتُربط المرفقات والسجلات بالملف الأساسي. بعد نجاح الحفظ تُنقل الملفات الأخرى إلى المحذوفات ويمكن استعادتها.'),rows.some(r=>r.legalHold)?h('div',{class:'banner bad'},'أحد الملفات تحت حجز قانوني؛ الدمج متوقف.'):null,
       h('h3',null,'الخانات التي ستُعبأ ('+p.fills.length+')'),p.fills.length?fillTable:h('p',null,'لا توجد بيانات ناقصة قابلة للتعبئة من هذه الملفات.'),
-      p.conflicts.length?h('details',null,h('summary',{style:'cursor:pointer'},'قيم مختلفة لن تُستبدل تلقائيًا ('+p.conflicts.length+')'),conflictTable,h('p',{class:'small muted'},'إذا كانت الخانة الأساسية فارغة واختلفت القيم في المصادر، تبقى فارغة حتى تختار القيمة الصحيحة من شاشة الملف.')):null,message,go);
+      p.conflicts.length?h('details',{open:true},h('summary',{style:'cursor:pointer'},'قيم مختلفة — اختر ما يُعتمد ('+p.conflicts.length+')'),conflictTable,h('p',{class:'small muted'},'الافتراضي إبقاء قيمة الملف الأساسي. القيم غير المعتمدة لا تضيع: تُحفظ داخل الملف الأساسي في سجل الدمج وفي النسخة الزائدة بالمحذوفات.')):null,message,go);
   };
   paint();dlg=uxModal('دمج البيانات الناقصة',body);dlg.style.width='min(1050px,96vw)';dlg.style.maxWidth='1050px';
 }
