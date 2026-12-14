@@ -48,11 +48,11 @@ th{text-align:start;font-weight:500;color:#fff;background:var(--navy);padding:6p
 th:first-child{border-start-start-radius:8px}th:last-child{border-start-end-radius:8px}
 td{padding:6px 8px;border-bottom:1px solid #e8ebf3}
 tr:nth-child(even) td{background:#f7f8fc}
-td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+td.nm{font-variant-numeric:tabular-nums;white-space:nowrap}
 .tag{display:inline-block;padding:0 8px;border-radius:99px;font-size:10.5px;border:1px solid}
 .tag.bad{color:#c2334f;border-color:#f3b5c2;background:#fff1f4}.tag.warn{color:#9a6a0a;border-color:#f1d79c;background:#fff9ec}.tag.info{color:#1f6f8b;border-color:#b5e3ef;background:#effafd}
-.rf{display:flex;justify-content:space-between;gap:10px;margin-top:16px;padding-top:8px;border-top:1px solid #e3e7f2;font-size:10px;color:var(--ink2)}
-.stamp{position:absolute!important;left:15mm;bottom:20mm;width:30mm;height:30mm;border-radius:50%;border:1.5px dashed color-mix(in srgb,var(--a2) 55%,#fff);display:grid;place-items:center;text-align:center;font-size:8.5px;color:var(--a2);transform:rotate(-12deg);opacity:.8}
+.rf{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;padding-top:8px;border-top:1px solid #e3e7f2;font-size:10px;color:var(--ink2)}
+.stamp{flex:none;width:22mm;height:22mm;border-radius:50%;border:1.5px dashed color-mix(in srgb,var(--a2) 55%,#fff);display:grid;place-items:center;text-align:center;font-size:8.5px;color:var(--a2);transform:rotate(-12deg);opacity:.8}
 @media print{.sky,.tools-r,.demo-bar{display:none}body{background:#fff}.desk{padding:0}.paper{box-shadow:none;border-radius:0}}
 </style>
 </head>
@@ -99,14 +99,13 @@ td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
   </div>
   <h2>أهم المواعيد القادمة</h2>
   <table><thead><tr><th>البند</th><th>النوع</th><th>التاريخ</th><th>الحالة</th></tr></thead><tbody>
-  ${pr.map(x => `<tr><td>${esc(x.title)}<br><span style="color:#56607e;font-size:10.5px">${esc(x.sub)}</span></td><td>${esc(E.MODS[x.mod].one)}</td><td class="n">${x.due ? d(x.due) : '—'}</td><td><span class="tag ${x.days < 0 ? 'bad' : x.days <= 2 ? 'warn' : 'info'}">${x.days == null ? '—' : x.days < 0 ? 'متأخر ' + (-x.days) + ' يوم' : x.days === 0 ? 'اليوم' : 'بعد ' + x.days + ' يوم'}</span></td></tr>`).join('')}
+  ${pr.map(x => `<tr><td>${esc(x.title)}<br><span style="color:#56607e;font-size:10.5px">${esc(x.sub)}</span></td><td>${esc(E.MODS[x.mod].one)}</td><td class="nm">${x.due ? d(x.due) : '—'}</td><td><span class="tag ${x.days < 0 ? 'bad' : x.days <= 2 ? 'warn' : 'info'}">${x.days == null ? '—' : x.days < 0 ? 'متأخر ' + (-x.days) + ' يوم' : x.days === 0 ? 'اليوم' : 'بعد ' + x.days + ' يوم'}</span></td></tr>`).join('')}
   </tbody></table>
   <h2>القضايا المفتوحة</h2>
   <table><thead><tr><th>القضية</th><th>المحكمة</th><th>الحالة</th><th>قيمة المطالبة</th></tr></thead><tbody>
-  ${openCases.map(r => `<tr><td>${esc(E.title('cases', r, D))}</td><td>${esc(r.court || '—')}</td><td>${esc(r.status || '—')}</td><td class="n">${E.num(r.claimAmount) ? nf(E.num(r.claimAmount)) + ' ر.س' : '—'}</td></tr>`).join('')}
+  ${openCases.map(r => `<tr><td>${esc(E.title('cases', r, D))}</td><td>${esc(r.court || '—')}</td><td>${esc(r.status || '—')}</td><td class="nm">${E.num(r.claimAmount) ? nf(E.num(r.claimAmount)) + ' ر.س' : '—'}</td></tr>`).join('')}
   </tbody></table>
-  <div class="stamp">أُعدّ آليًا<br>من سجلات<br>البرنامج</div>
-  <footer class="rf"><span>كل رقم في هذا التقرير محسوب من سجلات البرنامج، ويمكن الرجوع لمصدره داخل البرنامج.</span><span>صفحة 1 من 1</span></footer>`;
+  <footer class="rf"><span>كل رقم في هذا التقرير محسوب من سجلات البرنامج، ويمكن الرجوع لمصدره داخل البرنامج.</span><span style="display:flex;align-items:center;gap:12px">صفحة 1 من 1<span class="stamp">أُعدّ آليًا<br>من سجلات<br>البرنامج</span></span></footer>`;
 })();
 </script>
 </body>
