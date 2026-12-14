@@ -126,7 +126,7 @@
   function route() {
     const [, a, b, c] = (location.hash || '#/today').split('/');
     const v = $('#view'); if (!v) return;
-    $('#side')?.classList.remove('open');
+    $('#side')?.classList.remove('open'); document.querySelector('.pal-w')?.remove(); closeDrawer();
     let el;
     if (!ST.loaded) el = loading();
     else if (a === 'money') el = viewMoney();
@@ -155,7 +155,7 @@
     const P = [];
     if (late) P.push(late === 1 ? 'أمر متأخر' : late + ' أمور متأخرة');
     if (tod) P.push(tod === 1 ? 'أمر موعده اليوم' : tod + ' مواعيد اليوم');
-    if (wk) P.push(wk + ' خلال الأسبوع');
+    if (wk) P.push(wk + ' قريبة');
     const top = list[0];
     return (P.length ? 'عندك ' + P.join('، و') + '. ' : '') + 'ابدأ بـ«' + top.title + '» — ' + (top.sub || '').slice(0, 80) + '.';
   }
@@ -190,7 +190,7 @@
         h('nav', { class: 'areas' }, AREAS.map(([k, l, mods]) => { const n = mods ? vis.filter(x => mods.includes(x.mod)).length : vis.length; return (n || k === 'all' || ST.area === k) ? h('button', { type: 'button', class: ST.area === k ? 'on' : '', onclick: () => { ST.area = k; paint(); } }, l, h('span', null, String(n))) : null; })),
         list.length ? null : h('div', { class: 'empty' }, h('div', { class: 'big' }, '🌿'), h('b', null, 'ما فيه شي يحتاجك هنا'), h('small', null, 'أول ما يقرب موعد أو يتأخر شي بيظهر هنا تلقائيًا.')),
         sec('now', '🔴 الآن', 'متأخر أو موعده اليوم أو خطير', list.filter(x => x.bucket === 'now'), paint),
-        sec('week', '🟠 هذا الأسبوع', 'مواعيد قريبة وأمور تحتاج قرار', list.filter(x => x.bucket === 'week'), paint),
+        sec('week', '🟠 قريبًا', 'مواعيد خلال الأسابيع القادمة وأمور تحتاج قرارك', list.filter(x => x.bucket === 'week'), paint),
         sec('follow', '🔵 للمتابعة', 'أمور راكدة تحتاج نظرة', list.filter(x => x.bucket === 'follow'), paint),
         h('footer', { class: 'foot' },
           hidden.length ? h('button', { class: 'chip-btn', type: 'button', onclick: () => showHidden(hidden, paint) }, '🙈 المخفية والمؤجلة (' + hidden.length + ')') : null,
