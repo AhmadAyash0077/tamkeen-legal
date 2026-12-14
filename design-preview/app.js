@@ -84,6 +84,7 @@
   const pill = (mod, st) => st ? h('span', { class: 'st ' + (E.isOpen(mod, { status: st }) ? 'open' : 'closed') }, st) : null;
   const emo = (mod, cls) => h('span', { class: 'emo ' + (cls || ''), style: '--c:' + ((M[mod] || {}).c || '#8b5cf6') }, (M[mod] || {}).e || '✨');
 
+  document.documentElement.dataset.theme = (location.search.match(/theme=(\w+)/) || [])[1] || 'ice';
   /* ---------- الهيكل ---------- */
   const sky = () => h('div', { class: 'sky', 'aria-hidden': 'true' }, h('i', { class: 'b1' }), h('i', { class: 'b2' }), h('i', { class: 'b3' }), h('div', { class: 'floor' }));
   function shell() {
@@ -183,7 +184,7 @@
       const d0 = new Date(t + 'T00:00:00Z');
       rc(el,
         h('section', { class: 'hero' },
-          h('div', { class: 'core ' + mood, role: 'img', 'aria-label': vis.length + ' بند يحتاجك' }, h('i', { class: 'r3' }), h('i', { class: 'r1' }), h('i', { class: 'r2' }),
+          h('div', { class: 'core ' + mood, role: 'img', 'aria-label': vis.length + ' بند يحتاجك' }, h('i', { class: 'r3' }), h('i', { class: 'r1' }), h('i', { class: 'r2' }), h('i', { class: 'o' }), h('i', { class: 'o o2' }), h('i', { class: 'o o3' }),
             h('div', { class: 'nucleus' }, h('b', null, String(vis.length)), h('small', null, vis.length ? 'بند يحتاجك' : 'كل شي تمام'))),
           h('div', { class: 'kick' }, h('span', { class: 'live' }), fW.format(d0), h('span', { class: 'dot' }), fH.format(d0), h('span', { class: 'dot' }), dt(t)),
           h('h1', null, (hr < 12 ? 'صباح الخير' : 'مساء الخير') + (first ? '، ' + first : '')),
