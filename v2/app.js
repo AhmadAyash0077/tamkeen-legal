@@ -8,7 +8,7 @@
   const DEMO = /[?&]demo\b/.test(location.search);
   const KP = DEMO ? 'tl2demo.' : 'tl2.';
   const LS = { get(k, d) { try { const v = localStorage.getItem(KP + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(KP + k, JSON.stringify(v)); } catch (e) { } } };
-  const ST = { data: {}, me: null, role: null, admin: false, loaded: false, sync: { ok: false, at: null, err: null }, state: LS.get('state', { done: {}, snooze: {} }), area: 'all', cursor: '' };
+  const ST = { data: {}, me: null, role: null, admin: false, loaded: false, sync: { ok: false, at: null, err: null }, state: LS.get('state', { done: {}, snooze: {} }), area: 'all', cursor: '', more: LS.get('more', false), showAll: false };
   let sb = null;
 
   /* ---------- أدوات ---------- */
@@ -85,6 +85,7 @@
   const emo = (mod, cls) => h('span', { class: 'emo ' + (cls || ''), style: '--c:' + ((M[mod] || {}).c || '#8b5cf6') }, (M[mod] || {}).e || '✨');
 
   /* ---------- الهيكل ---------- */
+  const MAIN_MODS = ['cases', 'hearings', 'executions', 'violations'];
   const NAV_TOP = [['today', '✨', 'اليوم', '#8b5cf6'], ['money', '💹', 'الموقف المالي', '#22d3ee']];
   function shell() {
     rc(document.body, 
@@ -110,7 +111,10 @@
     rc(nav, 
       ...NAV_TOP.map(([k, e, t, c]) => h('a', { href: '#/' + k, class: cur === k ? 'on' : '' }, h('span', { class: 'emo sm', style: '--c:' + c }, e), t, k === 'today' && ST.loaded ? h('em', null, String(E.visible(E.priorities(ST.data, { today: today(), admin: ST.admin }), ST.state, today()).length)) : null)),
       h('div', { class: 'nav-h' }, 'الأقسام'),
-      ...visMods().filter(m => m !== 'bankrupt' || rows(m).length).map(m => h('a', { href: '#/m/' + m, class: (cur === 'm' || cur === 'r') && curMod === m ? 'on' : '' }, emo(m, 'sm'), M[m].t, ST.loaded ? h('em', null, String(open(m))) : null)));
+      ...navMods(MAIN_MODS),
+      h('button', { type: 'button', class: 'nav-more', onclick: () => { ST.more = !ST.more; LS.set('more', ST.more); renderNav(); } }, h('span', { class: 'emo sm', style: '--c:#94a3b8' }, '📂'), ST.more ? 'إخفاء باقي الأقسام' : 'باقي الأقسام', h('em', null, ST.more ? '▲' : '▼')),
+      ...(ST.more || (!MAIN_MODS.includes(curMod) && curMod) ? navMods(visMods().filter(m => !MAIN_MODS.includes(m) && (m !== 'bankrupt' || rows(m).length))) : []));
+    function navMods(list) { return list.filter(m => M[m] && (!M[m].admin || ST.admin)).map(m => h('a', { href: '#/m/' + m, class: (cur === 'm' || cur === 'r') && curMod === m ? 'on' : '' }, emo(m, 'sm'), M[m].t, ST.loaded ? h('em', null, String(open(m))) : null)); }
     const me = $('#me'); if (me && ST.me) rc(me, h('div', { class: 'av' }, (ST.me.name || '?').slice(0, 1)), h('div', null, h('b', null, ST.me.name), h('small', null, ({ owner: 'مسؤول البرنامج', editor: 'محرر', viewer: 'اطلاع فقط' })[ST.role] || ST.role || '')), DEMO ? null : h('button', { class: 'ghost-btn', type: 'button', title: 'تسجيل الخروج', onclick: async () => { await sb.auth.signOut(); location.reload(); } }, '⎋'));
   }
   function renderSync() {
@@ -148,16 +152,13 @@
     LS.set('state', ST.state);
   }
   function brief(list) {
-    if (!list.length) return 'ما فيه شي يحتاجك الآن. كل المهل والجلسات والطلبات تحت السيطرة.';
+    if (!list.length) return 'ما فيه شي يحتاجك الآن. كل المهل والجلسات تحت السيطرة.';
     const late = list.filter(x => x.days != null && x.days < 0).length;
     const tod = list.filter(x => x.days === 0).length;
-    const wk = list.filter(x => x.bucket === 'week').length;
     const P = [];
-    if (late) P.push(late === 1 ? 'أمر متأخر' : late + ' أمور متأخرة');
-    if (tod) P.push(tod === 1 ? 'أمر موعده اليوم' : tod + ' مواعيد اليوم');
-    if (wk) P.push(wk + ' قريبة');
-    const top = list[0];
-    return (P.length ? 'عندك ' + P.join('، و') + '. ' : '') + 'ابدأ بـ«' + top.title + '» — ' + (top.sub || '').slice(0, 80) + '.';
+    if (late) P.push(late === 1 ? 'شي واحد متأخر' : late + ' أشياء متأخرة');
+    if (tod) P.push(tod === 1 ? 'شي واحد اليوم' : tod + ' أشياء اليوم');
+    return (P.length ? 'عندك ' + P.join(' و') + '. ' : '') + 'رتبتها لك من الأهم، وخلّصها وحدة وحدة.';
   }
   function viewToday() {
     const el = h('div', { class: 'today' });
@@ -166,35 +167,29 @@
       const all = E.priorities(ST.data, { today: t, admin: ST.admin });
       const vis = E.visible(all, ST.state, t);
       const hidden = all.filter(x => !vis.includes(x));
-      const A = AREAS.find(a => a[0] === ST.area) || AREAS[0];
-      const list = A[2] ? vis.filter(x => A[2].includes(x.mod)) : vis;
       const F = E.finance(ST.data);
-      const bad = vis.filter(x => x.sev === 'bad').length;
-      const risk = bad >= 5 ? ['مرتفع', 'bad'] : bad || vis.length > 12 ? ['متوسط', 'warn'] : ['منخفض', 'ok'];
-      const hNow = vis.filter(x => (x.kind === 'h_soon' || x.kind === 't_soon') && x.days === 0).length;
-      rc(el, 
-        h('section', { class: 'hero' },
+      const late = vis.filter(x => x.days != null && x.days < 0).length;
+      const tod = vis.filter(x => x.days === 0).length;
+      const top = vis.slice(0, 5), rest = vis.slice(5);
+      rc(el,
+        h('section', { class: 'hero calm' },
           h('div', { class: 'hero-l' },
             h('div', { class: 'kick' }, h('span', { class: 'live' }), fW.format(new Date(t + 'T00:00:00Z')), ' · ', fH.format(new Date(t + 'T00:00:00Z')), ' · ', dt(t)),
-            h('h1', null, 'ماذا يحتاج اهتمامي اليوم؟'),
-            h('p', { class: 'brief' }, h('span', { class: 'who' }, '🧠 مدير المكتب'), brief(vis))),
-          h('div', { class: 'hero-r' },
-            ring(vis.length, Math.min(1, vis.length / 30), risk[1]),
-            h('div', { class: 'risk ' + risk[1] }, 'مستوى المخاطر ', h('b', null, risk[0])))),
-        h('section', { class: 'kpis' },
-          kpi('⏰', 'متأخر', vis.filter(x => x.days != null && x.days < 0).length, 'bad', () => { ST.area = 'all'; setTimeout(() => $('.sec.now')?.scrollIntoView({ behavior: 'smooth' }), 0); }),
-          kpi('📅', 'جلسات اليوم', hNow, 'warn', () => palette('جلسات اليوم')),
-          kpi('💰', 'المتبقي للتحصيل', short(F.execRemain.v), 'cyan', () => sources('المتبقي للتحصيل', F.execRemain)),
-          kpi('🚨', 'مخالفات غير مسددة', short(F.violUnpaid.v), 'red', () => sources('مخالفات غير مسددة', F.violUnpaid)),
-          kpi('🛡️', 'وفّرتها الاعتراضات', short(F.violSaved.v), 'ok', () => sources('مخالفات أُلغيت (وفّرت على الشركة)', F.violSaved))),
-        h('nav', { class: 'areas' }, AREAS.map(([k, l, mods]) => { const n = mods ? vis.filter(x => mods.includes(x.mod)).length : vis.length; return (n || k === 'all' || ST.area === k) ? h('button', { type: 'button', class: ST.area === k ? 'on' : '', onclick: () => { ST.area = k; paint(); } }, l, h('span', null, String(n))) : null; })),
-        list.length ? null : h('div', { class: 'empty' }, h('div', { class: 'big' }, '🌿'), h('b', null, 'ما فيه شي يحتاجك هنا'), h('small', null, 'أول ما يقرب موعد أو يتأخر شي بيظهر هنا تلقائيًا.')),
-        sec('now', '🔴 الآن', 'متأخر أو موعده اليوم أو خطير', list.filter(x => x.bucket === 'now'), paint),
-        sec('week', '🟠 قريبًا', 'مواعيد خلال الأسابيع القادمة وأمور تحتاج قرارك', list.filter(x => x.bucket === 'week'), paint),
-        sec('follow', '🔵 للمتابعة', 'أمور راكدة تحتاج نظرة', list.filter(x => x.bucket === 'follow'), paint),
+            h('h1', null, vis.length ? 'ابدأ بهذي ' + Math.min(5, vis.length) + (vis.length === 1 ? '' : '') : 'يومك هادي 🌿'),
+            h('p', { class: 'brief' }, brief(vis)))),
+        h('section', { class: 'kpis three' },
+          kpi('⏰', 'متأخر', late, 'bad', () => { ST.showAll = true; paint(); }),
+          kpi('📅', 'موعده اليوم', tod, 'warn', () => palette('جلسات اليوم')),
+          kpi('💰', 'المتبقي للتحصيل', short(F.execRemain.v), 'cyan', () => sources('المتبقي للتحصيل', F.execRemain))),
+        vis.length ? h('div', { class: 'items top5' }, top.map((it, i) => item(it, i, paint))) : h('div', { class: 'empty' }, h('div', { class: 'big' }, '🌿'), h('b', null, 'ما فيه شي يحتاجك الآن'), h('small', null, 'أول ما يقرب موعد أو يتأخر شي بيظهر هنا تلقائيًا.')),
+        rest.length ? h('button', { type: 'button', class: 'more-btn', onclick: () => { ST.showAll = !ST.showAll; paint(); } }, ST.showAll ? '▲ إخفاء الباقي' : '▼ عرض الباقي (' + rest.length + ')') : null,
+        ST.showAll && rest.length ? [
+          sec('now', '🔴 الآن', 'متأخر أو موعده اليوم', rest.filter(x => x.bucket === 'now'), paint),
+          sec('week', '🟠 قريبًا', 'مواعيد الأسابيع القادمة', rest.filter(x => x.bucket === 'week'), paint),
+          sec('follow', '🔵 للمتابعة', 'أمور راكدة', rest.filter(x => x.bucket === 'follow'), paint)] : null,
         h('footer', { class: 'foot' },
-          hidden.length ? h('button', { class: 'chip-btn', type: 'button', onclick: () => showHidden(hidden, paint) }, '🙈 المخفية والمؤجلة (' + hidden.length + ')') : null,
-          h('span', null, 'الترتيب حسب الموعد والخطورة والمبلغ · القرار النهائي لك')));
+          hidden.length ? h('button', { class: 'chip-btn', type: 'button', onclick: () => showHidden(hidden, paint) }, '🙈 اللي أخفيتها (' + hidden.length + ')') : h('span'),
+          h('span', null, '✓ يخفي البند · ⏳ يأجله · اضغط البند لفتحه')));
     };
     paint(); el._paint = paint; return el;
   }
@@ -222,7 +217,6 @@
           it.also.length ? h('em', null, '➕ وأيضًا: ' + [...new Set(it.also)].join(' · ')) : null)),
       h('div', { class: 'it-side' }, when, it.amount ? h('span', { class: 'amt' }, money(it.amount)) : null,
         h('div', { class: 'acts' },
-          h('a', { class: 'act', href: '#/r/' + it.mod + '/' + encodeURIComponent(it.id), title: 'فتح', 'aria-label': 'فتح' }, '👁️'),
           h('button', { class: 'act ok', type: 'button', title: 'تم — يختفي إلى أن يتغير السجل', 'aria-label': 'تم', onclick: () => { ST.state.done[it.key] = { sig: it.sig, at: new Date().toISOString() }; saveState(); toast('✅ تم. يرجع لو تغيّر السجل أو موعده'); paint(); renderNav(); } }, '✓'),
           h('button', { class: 'act', type: 'button', title: 'تأجيل', 'aria-label': 'تأجيل', onclick: e => { e.stopPropagation(); document.querySelectorAll('.snz').forEach(x => { if (x !== sn) x.hidden = true; }); sn.hidden = !sn.hidden; } }, '⏳'),
           sn)));
