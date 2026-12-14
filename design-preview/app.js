@@ -86,13 +86,13 @@
 
   document.documentElement.dataset.theme = (location.search.match(/theme=(\w+)/) || [])[1] || 'ice';
   /* ---------- الهيكل ---------- */
-  const sky = () => h('div', { class: 'sky', 'aria-hidden': 'true' }, h('i', { class: 'b1' }), h('i', { class: 'b2' }), h('i', { class: 'b3' }), h('div', { class: 'floor' }));
+  const sky = () => h('div', { class: 'sky', 'aria-hidden': 'true' }, h('i', { class: 'b1' }), h('i', { class: 'b2' }), h('i', { class: 'b3' }), h('div', { class: 'wm-text' }), h('div', { class: 'wm-mark' }), h('div', { class: 'wm-scales', html: '<svg viewBox="0 0 400 400" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="200" cy="200" r="190" stroke-dasharray="2 10"/><circle cx="200" cy="200" r="172" stroke-width="1.5"/><path d="M200 70v250M120 110h160M200 70l-10 -18 10 -18 10 18z"/><path d="M120 110l-40 90M120 110l40 90M70 200h100a50 34 0 0 1-100 0zM280 110l-40 90M280 110l40 90M230 200h100a50 34 0 0 1-100 0z"/><path d="M150 330h100l-12 -18h-76z"/></svg>' }), h('div', { class: 'floor' }));
   function shell() {
     rc(document.body, sky(),
       DEMO ? h('div', { class: 'demo-bar' }, '🧪 معاينة التصميم الجديد · بيانات وهمية · لا يتصل بأي بيانات حقيقية') : null,
       h('header', { class: 'top' },
         h('a', { class: 'brand', href: '#/today' }, h('span', { class: 'mark' }), h('span', null, h('b', null, 'تمكين القانوني'), h('small', null, 'LEGAL · OS'))),
-        h('div', { class: 'top-l' }, h('div', { class: 'sync', id: 'sync' }), h('div', { class: 'me', id: 'me' }))),
+        h('div', { class: 'top-l' }, h('div', { class: 'sync', id: 'sync' }), h('div', { class: 'me', id: 'me' }), h('img', { class: 'co-logo', src: 'tamkeen-logo.png', alt: 'شركة تمكين الدولية للأجهزة المنزلية' }))),
       h('main', { id: 'view', class: 'view' }),
       h('nav', { class: 'dock', id: 'nav', 'aria-label': 'التنقل' }));
     renderNav(); renderSync();
@@ -120,7 +120,7 @@
     const w = h('div', { class: 'grid-w' }, h('div', { class: 'scrim', onclick: close }),
       h('div', { class: 'grid-p', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'كل الأقسام' },
         h('header', null, h('h2', null, 'كل الأقسام'), h('button', { class: 'ghost-btn', type: 'button', 'aria-label': 'إغلاق', onclick: close }, '✕')),
-        h('div', { class: 'gt-grid' }, tile('#/today', '✨', '#8a5cff', 'اليوم'), tile('#/money', '💹', '#00f0ff', 'الموقف المالي'),
+        h('div', { class: 'gt-grid' }, tile('#/today', '✨', '', 'اليوم'), tile('#/money', '💹', '', 'الموقف المالي'),
           visMods().filter(m => m !== 'bankrupt' || rows(m).length).map(m => tile('#/m/' + m, M[m].e, M[m].c, M[m].t, ST.loaded ? open(m) : null)))));
     document.body.append(w);
   }
@@ -413,7 +413,7 @@
         p.value = ''; btn.disabled = false;
         if (error || !data || !data.session) { m.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة.'; return; }
         resolve(data.session);
-      } }, h('img', { src: '../icons/icon-192-v3.png', alt: '', class: 'login-logo' }), h('h1', null, 'تمكين القانوني'), h('p', { class: 'login-sub' }, 'الإصدار الجديد · نفس حسابك في البرنامج الحالي'), u, p, h('label', { class: 'rem' }, rem, ' تذكرني على هذا الجهاز'), btn, m);
+      } }, h('img', { src: 'tamkeen-logo.png', alt: 'تمكين', class: 'login-logo' }), h('h1', null, 'تمكين القانوني'), h('p', { class: 'login-sub' }, 'الإصدار الجديد · نفس حسابك في البرنامج الحالي'), u, p, h('label', { class: 'rem' }, rem, ' تذكرني على هذا الجهاز'), btn, m);
       rc(document.body, sky(), h('div', { class: 'login-w' }, f));
       u.focus();
     });
