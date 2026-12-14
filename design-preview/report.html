@@ -75,7 +75,7 @@ td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
   const fM = new Intl.DateTimeFormat('ar-u-nu-latn', { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const d = iso => fD.format(new Date(iso + 'T00:00:00Z'));
   const openCases = rows('cases').filter(r => E.isOpen('cases', r));
-  const in30 = rows('hearings').filter(r => { const g = E.g(r.date); return g && g >= t && E.diff(t, g) <= 30 && E.isOpen('hearings', r); });
+  const in30 = rows('hearings').filter(r => { const g = E.g(r.date); return g && g >= t && E.diff(g, t) <= 30 && E.isOpen('hearings', r); });
   const pr = E.priorities(D, { today: t, admin: false }).slice(0, 6);
   const max = Math.max(F.execClaim.v, 1), pct = v => Math.max(2, Math.round(v / max * 100));
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
