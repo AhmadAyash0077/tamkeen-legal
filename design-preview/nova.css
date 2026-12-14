@@ -20,6 +20,69 @@
   --s1:#08664c;--s2:#0e5a5a;--s3:#3d6a12;--grid:#5ff5c8;
   --tx:#ecfff8;--tx2:rgba(220,255,242,.68);--tx3:rgba(220,255,242,.42);--line:rgba(120,240,200,.12);--line2:rgba(120,240,200,.24);
 }
+[data-theme=tamkeen]{
+  --bg:#04061a;--bg2:#101a4d;--pn:9,13,38;--pn2:18,26,70;
+  --c1:#e2c27d;--c2:#7f8cff;--c3:#c3cbff;--tint:#b9a6ff;
+  --ok:#7ce6c0;--warn:#ffc98a;--bad:#ff7a90;
+  --s1:#273580;--s2:#18225e;--s3:#6a5420;--grid:#e2c27d;
+  --tx:rgb(232,236,255);--tx2:rgba(232,236,255,.68);--tx3:rgba(232,236,255,.42);--line:color-mix(in srgb,#e2c27d 13%,transparent);--line2:color-mix(in srgb,#e2c27d 26%,transparent);
+}
+[data-theme=aurora]{
+  --bg:#07040f;--bg2:#1d0f33;--pn:16,9,30;--pn2:30,18,52;
+  --c1:#ff9de2;--c2:#b48cff;--c3:#7ee8fa;--tint:#d39bff;
+  --ok:#7ce6c0;--warn:#ffc98a;--bad:#ff7a90;
+  --s1:#7a1f8f;--s2:#2b2a9c;--s3:#0f6f8a;--grid:#ff9de2;
+  --tx:rgb(248,236,255);--tx2:rgba(248,236,255,.68);--tx3:rgba(248,236,255,.42);--line:color-mix(in srgb,#ff9de2 13%,transparent);--line2:color-mix(in srgb,#ff9de2 26%,transparent);
+}
+[data-theme=sunset]{
+  --bg:#0b0505;--bg2:#2a0f12;--pn:24,10,12;--pn2:40,18,20;
+  --c1:#ffb38a;--c2:#ff6f91;--c3:#ffd8a8;--tint:#ff9a8a;
+  --ok:#7ce6c0;--warn:#ffc98a;--bad:#ff7a90;
+  --s1:#8a2c1a;--s2:#6a1a4a;--s3:#7a4a12;--grid:#ffb38a;
+  --tx:rgb(255,238,230);--tx2:rgba(255,238,230,.68);--tx3:rgba(255,238,230,.42);--line:color-mix(in srgb,#ffb38a 13%,transparent);--line2:color-mix(in srgb,#ffb38a 26%,transparent);
+}
+[data-theme=ruby]{
+  --bg:#0a0306;--bg2:#260914;--pn:22,7,13;--pn2:38,12,22;
+  --c1:#ff8fa3;--c2:#d9466b;--c3:#ffd0d8;--tint:#ff7f9a;
+  --ok:#7ce6c0;--warn:#ffc98a;--bad:#ff7a90;
+  --s1:#6e0f2a;--s2:#3a0a1e;--s3:#5a1a4a;--grid:#ff8fa3;
+  --tx:rgb(255,234,240);--tx2:rgba(255,234,240,.68);--tx3:rgba(255,234,240,.42);--line:color-mix(in srgb,#ff8fa3 13%,transparent);--line2:color-mix(in srgb,#ff8fa3 26%,transparent);
+}
+[data-theme=ocean]{
+  --bg:#020814;--bg2:#06204a;--pn:5,14,34;--pn2:10,26,58;
+  --c1:#4fd1ff;--c2:#2f7bff;--c3:#a8f0ff;--tint:#5ab8ff;
+  --ok:#7ce6c0;--warn:#ffc98a;--bad:#ff7a90;
+  --s1:#063a7a;--s2:#0a5a7a;--s3:#12307a;--grid:#4fd1ff;
+  --tx:rgb(230,245,255);--tx2:rgba(230,245,255,.68);--tx3:rgba(230,245,255,.42);--line:color-mix(in srgb,#4fd1ff 13%,transparent);--line2:color-mix(in srgb,#4fd1ff 26%,transparent);
+}
+[data-theme=graphite]{
+  --bg:#050608;--bg2:#15191f;--pn:12,14,18;--pn2:24,28,34;
+  --c1:#e6ebf2;--c2:#9aa6b8;--c3:#ffffff;--tint:#c9d1dd;
+  --ok:#7ce6c0;--warn:#ffc98a;--bad:#ff7a90;
+  --s1:#2c3440;--s2:#1c222b;--s3:#3a4250;--grid:#e6ebf2;
+  --tx:rgb(240,243,248);--tx2:rgba(240,243,248,.68);--tx3:rgba(240,243,248,.42);--line:color-mix(in srgb,#e6ebf2 13%,transparent);--line2:color-mix(in srgb,#e6ebf2 26%,transparent);
+}
+[data-theme=desert]{
+  --bg:#0a0705;--bg2:#241809;--pn:22,16,10;--pn2:38,28,18;
+  --c1:#f2cfa0;--c2:#d69a5c;--c3:#fff3dd;--tint:#e9b67e;
+  --ok:#7ce6c0;--warn:#ffc98a;--bad:#ff7a90;
+  --s1:#6a3f1a;--s2:#4a2f16;--s3:#7a5a2a;--grid:#f2cfa0;
+  --tx:rgb(255,245,230);--tx2:rgba(255,245,230,.68);--tx3:rgba(255,245,230,.42);--line:color-mix(in srgb,#f2cfa0 13%,transparent);--line2:color-mix(in srgb,#f2cfa0 26%,transparent);
+}
+[data-theme=cyber]{
+  --bg:#05030d;--bg2:#170a33;--pn:12,7,30;--pn2:24,14,52;
+  --c1:#c084fc;--c2:#7c5cff;--c3:#22d3ee;--tint:#a78bfa;
+  --ok:#7ce6c0;--warn:#ffc98a;--bad:#ff7a90;
+  --s1:#4c1d95;--s2:#1e1b4b;--s3:#0e7490;--grid:#c084fc;
+  --tx:rgb(242,236,255);--tx2:rgba(242,236,255,.68);--tx3:rgba(242,236,255,.42);--line:color-mix(in srgb,#c084fc 13%,transparent);--line2:color-mix(in srgb,#c084fc 26%,transparent);
+}
+[data-theme=saudi]{
+  --bg:#020a06;--bg2:#062a18;--pn:5,20,12;--pn2:10,34,22;
+  --c1:#9be7b0;--c2:#2fa86a;--c3:#eaffef;--tint:#7fd99a;
+  --ok:#7ce6c0;--warn:#ffc98a;--bad:#ff7a90;
+  --s1:#0b5d36;--s2:#08402a;--s3:#1c5a3a;--grid:#9be7b0;
+  --tx:rgb(232,255,240);--tx2:rgba(232,255,240,.68);--tx3:rgba(232,255,240,.42);--line:color-mix(in srgb,#9be7b0 13%,transparent);--line2:color-mix(in srgb,#9be7b0 26%,transparent);
+}
 :root{
   --glass:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.018));
   --r:24px;
