@@ -120,7 +120,7 @@
     const w = h('div', { class: 'grid-w' }, h('div', { class: 'scrim', onclick: close }),
       h('div', { class: 'grid-p', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'كل الأقسام' },
         h('header', null, h('h2', null, 'كل الأقسام'), h('button', { class: 'ghost-btn', type: 'button', 'aria-label': 'إغلاق', onclick: close }, '✕')),
-        h('div', { class: 'gt-grid' }, tile('#/today', '✨', '', 'اليوم'), tile('#/money', '💹', '', 'الموقف المالي'),
+        h('div', { class: 'gt-grid' }, tile('#/today', '✨', '', 'اليوم'), tile('#/money', '💹', '', 'الموقف المالي'), tile('#/report', '📄', '', 'تقرير الموقف (PDF / Excel)'),
           visMods().filter(m => m !== 'bankrupt' || rows(m).length).map(m => tile('#/m/' + m, M[m].e, M[m].c, M[m].t, ST.loaded ? open(m) : null)))));
     document.body.append(w);
   }
@@ -141,6 +141,7 @@
     let el;
     if (!ST.loaded) el = loading();
     else if (a === 'money') el = viewMoney();
+    else if (a === 'report') el = viewReport();
     else if (a === 'm' && M[b]) el = viewList(b);
     else if (a === 'r' && M[b]) el = viewRecord(b, decodeURIComponent(c || ''));
     else el = viewToday();
@@ -289,12 +290,83 @@
   }
 
   /* ---------- الموقف المالي ---------- */
+
+  /* ---------- التقرير (PDF / Excel) ---------- */
+  function reportData() {
+    const D = ST.data, t = today(), F = E.finance(D);
+    const rws = m => (D[m] || []).filter(r => r && !r.deleted);
+    const openCases = rws('cases').filter(r => E.isOpen('cases', r));
+    const in30 = rws('hearings').filter(r => { const g = E.g(r.date); return g && g >= t && E.diff(g, t) <= 30 && E.isOpen('hearings', r); });
+    const pr = E.visible(E.priorities(D, { today: t, admin: ST.admin }), ST.state, t).slice(0, 8);
+    return { D, t, F, openCases, in30, pr };
+  }
+  const dueTxt = x => x.days == null ? '—' : x.days < 0 ? 'متأخر ' + (-x.days) + ' يوم' : x.days === 0 ? 'اليوم' : 'بعد ' + x.days + ' يوم';
+  function viewReport() {
+    const { D, t, F, openCases, in30, pr } = reportData();
+    const nf = fmtN;
+    const fD = new Intl.DateTimeFormat('ar-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const fM = new Intl.DateTimeFormat('ar-u-nu-latn', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const d = iso => fD.format(new Date(iso + 'T00:00:00Z'));
+    const max = Math.max(F.execClaim.v, 1), pct = v => Math.max(2, Math.round(v / max * 100));
+    const esc = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const scales = '<svg viewBox="0 0 400 400" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="200" cy="200" r="190" stroke-dasharray="2 10"/><circle cx="200" cy="200" r="172" stroke-width="1.5"/><path d="M200 70v250M120 110h160M200 70l-10 -18 10 -18 10 18z"/><path d="M120 110l-40 90M120 110l40 90M70 200h100a50 34 0 0 1-100 0zM280 110l-40 90M280 110l40 90M230 200h100a50 34 0 0 1-100 0z"/><path d="M150 330h100l-12 -18h-76z"/></svg>';
+    const by = ST.me && ST.me.name ? ' · بواسطة ' + esc(ST.me.name) : '';
+    const paper = h('article', { class: 'paper', html: `
+  <div class="wm2"></div><div class="wm1"></div><div class="wm3">${scales}</div>
+  <header class="rh"><div><div class="dept">الإدارة القانونية · شركة تمكين الدولية</div><h1>تقرير الموقف القانوني</h1><div class="per">الفترة: ${fM.format(new Date(t + 'T00:00:00Z'))} · أُعدّ تلقائيًا في ${d(t)}${by}</div></div><div class="logo" role="img" aria-label="شعار تمكين"></div></header>
+  <div class="rule"></div>
+  <div class="sum">عندك <b>${openCases.length}</b> قضايا مفتوحة، و<b>${in30.length}</b> جلسات خلال 30 يوم. المتبقي للتحصيل <b>${nf(F.execRemain.v)} ر.س</b> من مطالبات تنفيذ قيمتها ${nf(F.execClaim.v)} ر.س، والمخالفات غير المسددة ${nf(F.violUnpaid.v)} ر.س.</div>
+  <div class="kp">
+    <div style="--k:var(--a2)"><small>القضايا المفتوحة</small><b>${openCases.length}</b></div>
+    <div style="--k:#e7a417"><small>جلسات خلال 30 يوم</small><b>${in30.length}</b></div>
+    <div style="--k:#e0566f"><small>المتبقي للتحصيل (ر.س)</small><b>${nf(F.execRemain.v)}</b></div>
+    <div style="--k:var(--a1)"><small>مخالفات غير مسددة (ر.س)</small><b>${nf(F.violUnpaid.v)}</b></div>
+  </div>
+  <h2>التنفيذ والتحصيل (كل رقم منفصل، ما يُجمع مع غيره)</h2>
+  <div class="bars">
+    <div class="br"><span>مطالبات التنفيذ</span><span class="t"><i style="width:${pct(F.execClaim.v)}%"></i></span><b>${nf(F.execClaim.v)} SAR</b></div>
+    <div class="br pd"><span>المحصّل</span><span class="t"><i style="width:${pct(F.execPaid.v)}%"></i></span><b>${nf(F.execPaid.v)} SAR</b></div>
+    <div class="br rm"><span>المتبقي</span><span class="t"><i style="width:${pct(F.execRemain.v)}%"></i></span><b>${nf(F.execRemain.v)} SAR</b></div>
+  </div>
+  <h2>أهم المواعيد القادمة</h2>
+  ${pr.length ? `<table><thead><tr><th>البند</th><th>النوع</th><th>التاريخ</th><th>الحالة</th></tr></thead><tbody>
+  ${pr.map(x => `<tr><td>${esc(x.title)}<br><span style="color:#56607e;font-size:10.5px">${esc(x.sub)}</span></td><td>${esc(E.MODS[x.mod].one)}</td><td class="nm">${x.due ? d(x.due) : '—'}</td><td><span class="tag ${x.days < 0 ? 'bad' : x.days <= 2 ? 'warn' : 'info'}">${dueTxt(x)}</span></td></tr>`).join('')}
+  </tbody></table>` : '<div class="sum">ما فيه مواعيد تحتاجك الآن.</div>'}
+  <h2>القضايا المفتوحة (${openCases.length})</h2>
+  ${openCases.length ? `<table><thead><tr><th>القضية</th><th>المحكمة</th><th>الحالة</th><th>قيمة المطالبة</th></tr></thead><tbody>
+  ${openCases.map(r => `<tr><td>${esc(E.title('cases', r, D))}</td><td>${esc(r.court || '—')}</td><td>${esc(r.status || '—')}</td><td class="nm">${E.num(r.claimAmount) ? nf(E.num(r.claimAmount)) + ' ر.س' : '—'}</td></tr>`).join('')}
+  </tbody></table>` : '<div class="sum">ما فيه قضايا مفتوحة.</div>'}
+  <footer class="rf"><span>كل رقم في هذا التقرير محسوب من سجلات البرنامج وقت إعداده، ويمكن الرجوع لمصدره داخل البرنامج. سري · للاستخدام الداخلي.</span><span class="stamp">أُعدّ آليًا<br>من سجلات<br>البرنامج</span></footer>` });
+    return h('div', { class: 'desk' },
+      h('div', { class: 'tools-r' }, h('span', { class: 'lbl' }, '📄 تقرير الموقف القانوني'),
+        h('button', { class: 'chip-btn', type: 'button', onclick: () => { const o = document.title; document.title = 'تقرير الموقف القانوني ' + t; print(); setTimeout(() => { document.title = o; }, 500); } }, '⬇️ PDF'),
+        h('button', { class: 'chip-btn', type: 'button', onclick: reportExcel }, '📊 Excel')),
+      paper);
+  }
+  function reportExcel() {
+    const { D, t, F, openCases, pr } = reportData();
+    const q = v => { const x = String(v == null ? '' : v); return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+    const L = [];
+    const row = (...a) => L.push(a.map(q).join(','));
+    row('تقرير الموقف القانوني — شركة تمكين الدولية'); row('تاريخ الإعداد', t); row('');
+    row('البند', 'القيمة (ر.س)', 'عدد السجلات');
+    [['مطالبات التنفيذ', F.execClaim], ['المحصّل', F.execPaid], ['المتبقي للتحصيل', F.execRemain], ['مطالبات لصالح الشركة', F.claimsFor], ['مطالبات ضد الشركة', F.claimsAgainst], ['أحكام لصالح الشركة', F.awardedFor], ['أحكام ضد الشركة', F.awardedAgainst], ['إجمالي المخالفات', F.violTotal], ['مخالفات غير مسددة', F.violUnpaid], ['مخالفات مسددة', F.violPaid]]
+      .forEach(([l, b]) => b && row(l, Math.round(b.v || 0), b.n || 0));
+    row(''); row('أهم المواعيد'); row('البند', 'التفاصيل', 'النوع', 'التاريخ', 'الحالة');
+    pr.forEach(x => row(x.title, x.sub, E.MODS[x.mod].one, x.due || '', dueTxt(x)));
+    row(''); row('القضايا المفتوحة'); row('القضية', 'المحكمة', 'الحالة', 'قيمة المطالبة (ر.س)');
+    openCases.forEach(r => row(E.title('cases', r, D), r.court || '', r.status || '', E.num(r.claimAmount) || ''));
+    const blob = new Blob(['﻿' + L.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = h('a', { href: URL.createObjectURL(blob), download: 'تقرير-الموقف-القانوني-' + t + '.csv' });
+    document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    toast('📊 نزل ملف Excel');
+  }
   function viewMoney() {
     const F = E.finance(ST.data);
     const card = (e, l, b, c, note) => h('button', { type: 'button', class: 'mcard ' + c, onclick: () => sources(l, b) }, h('div', { class: 'mc-h' }, h('span', { class: 'k-e' }, e), h('small', null, l)), h('b', null, money(b.v)), h('em', null, fmtN(b.n) + ' سجل' + (note ? ' · ' + note : '') + ' · اضغط لمعرفة المصدر'));
     const pct = Math.round(F.collectRate * 100);
     return h('div', { class: 'money' },
-      h('header', { class: 'ph' }, h('span', { class: 'emo lg', style: '--c:#22d3ee' }, '💹'), h('div', null, h('h1', null, 'الموقف المالي'), h('p', null, 'محسوب من السجلات مباشرة. كل رقم يوضح مصدره عند الضغط عليه. المطالبة والحكم والتنفيذ والتحصيل منفصلة ولا تُجمع مع بعض.'))),
+      h('header', { class: 'ph' }, h('span', { class: 'emo lg', style: '--c:#22d3ee' }, '💹'), h('div', null, h('h1', null, 'الموقف المالي'), h('p', null, 'محسوب من السجلات مباشرة. كل رقم يوضح مصدره عند الضغط عليه. المطالبة والحكم والتنفيذ والتحصيل منفصلة ولا تُجمع مع بعض.')), h('a', { class: 'chip-btn', href: '#/report', style: 'margin-inline-start:auto' }, '📄 التقرير PDF / Excel')),
       h('section', { class: 'mgrp' }, h('h2', null, '💰 التنفيذ والتحصيل'), h('div', { class: 'mgrid' }, card('📄', 'مطالبات التنفيذ', F.execClaim, 'cyan', 'بدون الملغى'), card('✅', 'المحصّل', F.execPaid, 'ok'), card('⏳', 'المتبقي للتحصيل', F.execRemain, 'red', 'الطلبات المفتوحة')),
         h('div', { class: 'bar big' }, h('i', { style: 'width:' + pct + '%' }), h('span', null, 'نسبة التحصيل ' + pct + '%'))),
       h('section', { class: 'mgrp' }, h('h2', null, '⚖️ القضايا'), h('div', { class: 'mgrid' }, card('📈', 'مطالبات لصالح الشركة', F.claimsFor, 'cyan'), card('📉', 'مطالبات ضد الشركة', F.claimsAgainst, 'red'), card('🏆', 'أحكام لصالح الشركة', F.awardedFor, 'ok'), card('⚠️', 'أحكام ضد الشركة', F.awardedAgainst, 'warn'))),
@@ -327,7 +399,7 @@
     if (c.type === 'today') out.push({ e: '✨', t: 'أهم ما يحتاجك اليوم', s: 'شاشة اليوم مرتبة بالأولوية', go: () => { location.hash = '#/today'; } });
     if (c.type === 'money') { const F = E.finance(ST.data); const b = c.mod === 'violations' ? F.violUnpaid : F.execRemain; out.push({ e: '💰', t: c.mod === 'violations' ? 'المخالفات غير المسددة' : 'المتبقي للتحصيل', v: money(b.v), s: c.mod === 'violations' ? fmtN(b.n) + ' مخالفة' : 'من ' + fmtN(b.n) + ' طلب · المحصّل ' + money(F.execPaid.v), go: () => sources(c.mod === 'violations' ? 'المخالفات غير المسددة' : 'المتبقي للتحصيل', b) }, { e: '💹', t: 'الموقف المالي الكامل', go: () => { location.hash = '#/money'; } }); }
     if (c.type === 'list') { const L = E.runList(ST.data, c, t); out.push({ e: M[c.mod].e, t: c.label, v: fmtN(L.length), s: L[0] ? 'أولها: ' + E.title(c.mod, L[0], ST.data) : 'لا يوجد', go: listGo(c.mod, L, c.label) }); }
-    if (c.type === 'report') out.push({ e: '📊', t: 'تقرير ' + c.range.label, s: 'التقارير التلقائية (PDF و Excel) في المرحلة القادمة', go: () => toast('📊 التقارير التلقائية جاية في المرحلة القادمة') });
+    if (c.type === 'report') out.push({ e: '📄', t: 'تقرير الموقف القانوني', s: 'محسوب من سجلاتك · PDF و Excel', go: () => { location.hash = '#/report'; } });
     if (c.type === 'add') out.push({ e: c.mod ? M[c.mod].e : '➕', t: 'إضافة ' + (c.mod ? M[c.mod].one : 'سجل'), s: 'الإضافة حاليًا من البرنامج الحالي، والإضافة الذكية جاية هنا', go: () => { if (!DEMO) window.open('../', '_blank', 'noopener'); else toast('➕ الإضافة الذكية جاية في المرحلة القادمة'); } });
     const hits = E.search(ST.data, text, { admin: ST.admin });
     for (const x of hits.slice(0, 8)) out.push({ e: M[x.mod].e, t: E.title(x.mod, x.r, ST.data), s: M[x.mod].one + (subOf(x.mod, x.r) ? ' · ' + subOf(x.mod, x.r) : ''), go: () => { location.hash = '#/r/' + x.mod + '/' + encodeURIComponent(x.r.id); } });
