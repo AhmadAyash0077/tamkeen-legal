@@ -23,6 +23,7 @@
     for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
     return el;
   }
+  const rc = (el, ...k) => el.replaceChildren(...k.flat(Infinity).filter(x => x != null && x !== false));
   const today = () => E.riyadhToday();
   const fmtN = n => new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(Math.round(n || 0));
   const money = n => fmtN(n) + ' ر.س';
@@ -86,7 +87,7 @@
   /* ---------- الهيكل ---------- */
   const NAV_TOP = [['today', '✨', 'اليوم', '#8b5cf6'], ['money', '💹', 'الموقف المالي', '#22d3ee']];
   function shell() {
-    document.body.replaceChildren(
+    rc(document.body, 
       DEMO ? h('div', { class: 'demo-bar' }, '🧪 عرض تجريبي ببيانات وهمية — لا يتصل بقاعدة البيانات ولا يحفظ شيئًا') : null,
       h('div', { class: 'app' },
         h('aside', { class: 'side', id: 'side' },
@@ -106,17 +107,17 @@
     const cur = (location.hash || '#/today').split('/')[1] || 'today';
     const curMod = (location.hash.split('/')[2] || '');
     const open = m => rows(m).filter(r => E.isOpen(m, r)).length;
-    nav.replaceChildren(
+    rc(nav, 
       ...NAV_TOP.map(([k, e, t, c]) => h('a', { href: '#/' + k, class: cur === k ? 'on' : '' }, h('span', { class: 'emo sm', style: '--c:' + c }, e), t, k === 'today' && ST.loaded ? h('em', null, String(E.visible(E.priorities(ST.data, { today: today(), admin: ST.admin }), ST.state, today()).length)) : null)),
       h('div', { class: 'nav-h' }, 'الأقسام'),
       ...visMods().filter(m => m !== 'bankrupt' || rows(m).length).map(m => h('a', { href: '#/m/' + m, class: (cur === 'm' || cur === 'r') && curMod === m ? 'on' : '' }, emo(m, 'sm'), M[m].t, ST.loaded ? h('em', null, String(open(m))) : null)));
-    const me = $('#me'); if (me && ST.me) me.replaceChildren(h('div', { class: 'av' }, (ST.me.name || '?').slice(0, 1)), h('div', null, h('b', null, ST.me.name), h('small', null, ({ owner: 'مسؤول البرنامج', editor: 'محرر', viewer: 'اطلاع فقط' })[ST.role] || ST.role || '')), DEMO ? null : h('button', { class: 'ghost-btn', type: 'button', title: 'تسجيل الخروج', onclick: async () => { await sb.auth.signOut(); location.reload(); } }, '⎋'));
+    const me = $('#me'); if (me && ST.me) rc(me, h('div', { class: 'av' }, (ST.me.name || '?').slice(0, 1)), h('div', null, h('b', null, ST.me.name), h('small', null, ({ owner: 'مسؤول البرنامج', editor: 'محرر', viewer: 'اطلاع فقط' })[ST.role] || ST.role || '')), DEMO ? null : h('button', { class: 'ghost-btn', type: 'button', title: 'تسجيل الخروج', onclick: async () => { await sb.auth.signOut(); location.reload(); } }, '⎋'));
   }
   function renderSync() {
     const el = $('#sync'); if (!el) return;
     const s = ST.sync;
     el.className = 'sync ' + (s.err ? 'bad' : s.ok ? 'ok' : 'wait');
-    el.replaceChildren(h('i'), s.err ? 'تعذر التحديث' : s.ok ? (DEMO ? 'بيانات تجريبية' : 'محدّث ' + ago(s.at)) : 'جارٍ التحميل…');
+    rc(el, h('i'), s.err ? 'تعذر التحديث' : s.ok ? (DEMO ? 'بيانات تجريبية' : 'محدّث ' + ago(s.at)) : 'جارٍ التحميل…');
     el.title = s.err ? String(s.err) : s.ok ? 'آخر تحميل ناجح من قاعدة البيانات: ' + new Date(s.at).toLocaleString('ar-u-nu-latn') : '';
   }
   setInterval(renderSync, 30000);
@@ -132,7 +133,7 @@
     else if (a === 'm' && M[b]) el = viewList(b);
     else if (a === 'r' && M[b]) el = viewRecord(b, decodeURIComponent(c || ''));
     else el = viewToday();
-    v.replaceChildren(el); v.classList.remove('in'); void v.offsetWidth; v.classList.add('in');
+    rc(v, el); v.classList.remove('in'); void v.offsetWidth; v.classList.add('in');
     window.scrollTo(0, 0); renderNav();
   }
   window.addEventListener('hashchange', route);
@@ -171,7 +172,7 @@
       const bad = vis.filter(x => x.sev === 'bad').length;
       const risk = bad >= 5 ? ['مرتفع', 'bad'] : bad || vis.length > 12 ? ['متوسط', 'warn'] : ['منخفض', 'ok'];
       const hNow = vis.filter(x => (x.kind === 'h_soon' || x.kind === 't_soon') && x.days === 0).length;
-      el.replaceChildren(
+      rc(el, 
         h('section', { class: 'hero' },
           h('div', { class: 'hero-l' },
             h('div', { class: 'kick' }, h('span', { class: 'live' }), fW.format(new Date(t + 'T00:00:00Z')), ' · ', fH.format(new Date(t + 'T00:00:00Z')), ' · ', dt(t)),
@@ -243,8 +244,8 @@
       const L = all.filter(r => st === 'all' ? true : st === 'open' ? E.isOpen(mod, r) : r.status === st)
         .filter(r => !q || E.norm(E.title(mod, r, ST.data) + ' ' + subOf(mod, r) + ' ' + Object.values(r).filter(v => typeof v === 'string' && v.length < 200).join(' ')).includes(q))
         .sort((a, b) => String(E.g(b[dateKey]) || b.updatedAt || '').localeCompare(String(E.g(a[dateKey]) || a.updatedAt || '')));
-      chips.replaceChildren(...[['open', 'المفتوحة'], ['all', 'الكل'], ...sts.map(s => [s, s])].map(([k, l]) => h('button', { type: 'button', class: st === k ? 'on' : '', onclick: () => { st = k; paint(); } }, l, h('span', null, String(k === 'all' ? all.length : k === 'open' ? all.filter(r => E.isOpen(mod, r)).length : all.filter(r => r.status === k).length)))));
-      box.replaceChildren(...(L.length ? L.slice(0, 300).map((r, i) => h('a', { class: 'card', href: '#/r/' + mod + '/' + encodeURIComponent(r.id), style: '--c:' + M[mod].c + ';--i:' + Math.min(i, 12) }, h('div', { class: 'card-tx' }, h('b', null, E.title(mod, r, ST.data)), h('small', null, subOf(mod, r) || '—')), pill(mod, r.status))) : [h('div', { class: 'empty' }, h('div', { class: 'big' }, '🔍'), h('b', null, 'ما فيه سجلات بهذا الشرط'))]),
+      rc(chips, ...[['open', 'المفتوحة'], ['all', 'الكل'], ...sts.map(s => [s, s])].map(([k, l]) => h('button', { type: 'button', class: st === k ? 'on' : '', onclick: () => { st = k; paint(); } }, l, h('span', null, String(k === 'all' ? all.length : k === 'open' ? all.filter(r => E.isOpen(mod, r)).length : all.filter(r => r.status === k).length)))));
+      rc(box, ...(L.length ? L.slice(0, 300).map((r, i) => h('a', { class: 'card', href: '#/r/' + mod + '/' + encodeURIComponent(r.id), style: '--c:' + M[mod].c + ';--i:' + Math.min(i, 12) }, h('div', { class: 'card-tx' }, h('b', null, E.title(mod, r, ST.data)), h('small', null, subOf(mod, r) || '—')), pill(mod, r.status))) : [h('div', { class: 'empty' }, h('div', { class: 'big' }, '🔍'), h('b', null, 'ما فيه سجلات بهذا الشرط'))]),
         L.length > 300 ? h('p', { class: 'muted' }, 'يظهر أول 300 من ' + fmtN(L.length) + '. استخدم البحث لتضييق النتائج.') : null);
     }
     paint();
@@ -330,9 +331,9 @@
     let L = [], sel = 0;
     const close = () => w.remove();
     const draw = () => {
-      if (!inp.value.trim()) { res.replaceChildren(h('div', { class: 'pal-hint' }, 'جرّب:'), h('div', { class: 'sugs' }, SUG.map(s => h('button', { type: 'button', onclick: () => { inp.value = s; sel = 0; draw(); inp.focus(); } }, s)))); L = []; return; }
+      if (!inp.value.trim()) { rc(res, h('div', { class: 'pal-hint' }, 'جرّب:'), h('div', { class: 'sugs' }, SUG.map(s => h('button', { type: 'button', onclick: () => { inp.value = s; sel = 0; draw(); inp.focus(); } }, s)))); L = []; return; }
       L = results(inp.value); sel = Math.min(sel, Math.max(0, L.length - 1));
-      res.replaceChildren(...(L.length ? L.map((x, i) => h('button', { type: 'button', class: 'pal-it' + (i === sel ? ' on' : ''), role: 'option', onmouseenter: () => { sel = i; mark(); }, onclick: () => { close(); x.go(); } }, h('span', { class: 'emo sm' }, x.e), h('span', { class: 'pal-tx' }, h('b', null, x.t), x.s ? h('small', null, x.s) : null), x.v ? h('strong', null, x.v) : null)) : [h('div', { class: 'pal-hint' }, 'ما فهمت الأمر. جرّب: جلسات، متبقي، مخالفات، عقود، أو اكتب اسم طرف.')]));
+      rc(res, ...(L.length ? L.map((x, i) => h('button', { type: 'button', class: 'pal-it' + (i === sel ? ' on' : ''), role: 'option', onmouseenter: () => { sel = i; mark(); }, onclick: () => { close(); x.go(); } }, h('span', { class: 'emo sm' }, x.e), h('span', { class: 'pal-tx' }, h('b', null, x.t), x.s ? h('small', null, x.s) : null), x.v ? h('strong', null, x.v) : null)) : [h('div', { class: 'pal-hint' }, 'ما فهمت الأمر. جرّب: جلسات، متبقي، مخالفات، عقود، أو اكتب اسم طرف.')]));
     };
     const mark = () => res.querySelectorAll('.pal-it').forEach((b, i) => b.classList.toggle('on', i === sel));
     inp.addEventListener('input', () => { sel = 0; draw(); });
@@ -404,7 +405,7 @@
         if (error || !data || !data.session) { m.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة.'; return; }
         resolve(data.session);
       } }, h('img', { src: '../icons/icon-192-v3.png', alt: '', class: 'login-logo' }), h('h1', null, 'تمكين القانوني'), h('p', { class: 'login-sub' }, 'الإصدار الجديد · نفس حسابك في البرنامج الحالي'), u, p, h('label', { class: 'rem' }, rem, ' تذكرني على هذا الجهاز'), btn, m);
-      document.body.replaceChildren(h('div', { class: 'login-w' }, h('div', { class: 'aurora' }), f));
+      rc(document.body, h('div', { class: 'login-w' }, h('div', { class: 'aurora' }), f));
       u.focus();
     });
   }
@@ -415,7 +416,7 @@
       setTimeout(() => { ST.data = window.TL_DEMO(today()); ST.loaded = true; ST.sync = { ok: true, at: Date.now() }; renderSync(); route(); }, 350);
       return;
     }
-    if (!window.supabase || !window.supabase.createClient) { document.body.replaceChildren(h('div', { class: 'login-w' }, h('div', { class: 'login-card' }, h('h1', null, 'تعذر الاتصال'), h('p', null, 'ما قدرت أحمّل خدمة الدخول. تأكد من الإنترنت وحدّث الصفحة.')))); return; }
+    if (!window.supabase || !window.supabase.createClient) { rc(document.body, h('div', { class: 'login-w' }, h('div', { class: 'login-card' }, h('h1', null, 'تعذر الاتصال'), h('p', null, 'ما قدرت أحمّل خدمة الدخول. تأكد من الإنترنت وحدّث الصفحة.')))); return; }
     const store = { getItem: k => { try { return (localStorage.getItem('tl_remember') === '0' ? sessionStorage : localStorage).getItem(k); } catch (e) { return null; } }, setItem: (k, v) => { try { const r = localStorage.getItem('tl_remember') !== '0'; (r ? localStorage : sessionStorage).setItem(k, v); (r ? sessionStorage : localStorage).removeItem(k); } catch (e) { } }, removeItem: k => { try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch (e) { } } };
     sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storage: store } });
     let { data: { session } } = await sb.auth.getSession();
