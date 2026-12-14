@@ -331,9 +331,9 @@ kbd{font:500 11px ui-monospace,Menlo,monospace;padding:3px 8px;border-radius:8px
 
 /* ===== الشعار والعلامات المائية ===== */
 .co-logo{height:38px;width:auto;margin-inline-start:6px;padding-inline-start:16px;border-inline-start:1px solid var(--line2);filter:drop-shadow(0 0 14px color-mix(in srgb,var(--tint) 45%,transparent))}
-.wm-mark{position:absolute;top:50%;left:50%;width:min(62vw,760px);aspect-ratio:220/157;transform:translate(-50%,-46%);background:linear-gradient(160deg,var(--c1),var(--c2) 55%,var(--c3));-webkit-mask:url(tamkeen-mark.png) center/contain no-repeat;mask:url(tamkeen-mark.png) center/contain no-repeat;opacity:.045}
+.wm-mark{position:absolute;top:50%;left:50%;width:min(62vw,760px);aspect-ratio:220/157;transform:translate(-50%,-46%);background:linear-gradient(160deg,var(--c1),var(--c2) 55%,var(--c3));-webkit-mask:url(tamkeen-mark.png) center/contain no-repeat;mask:url(tamkeen-mark.png) center/contain no-repeat;opacity:.03}
 .wm-scales{position:absolute;width:min(46vw,520px);aspect-ratio:1;left:-8vw;bottom:-6vw;color:var(--tint);opacity:.07;transform:rotate(-8deg)}
 .wm-scales svg{width:100%;height:100%;display:block}
-.wm-text{position:absolute;inset:-20%;transform:rotate(-24deg);opacity:.035;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='120'%3E%3Ctext x='210' y='70' text-anchor='middle' font-family='Readex Pro,Tahoma,sans-serif' font-size='22' fill='white'%3E%D8%AA%D9%85%D9%83%D9%8A%D9%86 %C2%B7 %D8%A7%D9%84%D8%B4%D8%A4%D9%88%D9%86 %D8%A7%D9%84%D9%82%D8%A7%D9%86%D9%88%D9%86%D9%8A%D8%A9 %E2%9A%96%3C/text%3E%3C/svg%3E")}
+.wm-text{position:absolute;inset:-20%;transform:rotate(-24deg);opacity:.022;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='120'%3E%3Ctext x='210' y='70' text-anchor='middle' font-family='Readex Pro,Tahoma,sans-serif' font-size='22' fill='white'%3E%D8%AA%D9%85%D9%83%D9%8A%D9%86 %C2%B7 %D8%A7%D9%84%D8%B4%D8%A4%D9%88%D9%86 %D8%A7%D9%84%D9%82%D8%A7%D9%86%D9%88%D9%86%D9%8A%D8%A9 %E2%9A%96%3C/text%3E%3C/svg%3E")}
 .login-logo{width:auto;height:58px;border-radius:0;box-shadow:none;filter:drop-shadow(0 0 18px color-mix(in srgb,var(--tint) 50%,transparent))}
 @media (max-width:720px){.co-logo{height:28px;padding-inline-start:10px}.wm-mark{width:90vw}}
