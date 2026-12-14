@@ -84,38 +84,45 @@
   const pill = (mod, st) => st ? h('span', { class: 'st ' + (E.isOpen(mod, { status: st }) ? 'open' : 'closed') }, st) : null;
   const emo = (mod, cls) => h('span', { class: 'emo ' + (cls || ''), style: '--c:' + ((M[mod] || {}).c || '#8b5cf6') }, (M[mod] || {}).e || '✨');
 
+  document.documentElement.dataset.theme = (location.search.match(/theme=(\w+)/) || [])[1] || 'graphite';
   /* ---------- الهيكل ---------- */
-  const MAIN_MODS = ['cases', 'hearings', 'executions', 'violations'];
-  const NAV_TOP = [['today', '✨', 'اليوم', '#8b5cf6'], ['money', '💹', 'الموقف المالي', '#22d3ee']];
+  const sky = () => h('div', { class: 'sky', 'aria-hidden': 'true' }, h('i', { class: 'b1' }), h('i', { class: 'b2' }), h('i', { class: 'b3' }), h('div', { class: 'wm-text' }), h('div', { class: 'wm-mark' }), h('div', { class: 'wm-scales', html: '<svg viewBox="0 0 400 400" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="200" cy="200" r="190" stroke-dasharray="2 10"/><circle cx="200" cy="200" r="172" stroke-width="1.5"/><path d="M200 70v250M120 110h160M200 70l-10 -18 10 -18 10 18z"/><path d="M120 110l-40 90M120 110l40 90M70 200h100a50 34 0 0 1-100 0zM280 110l-40 90M280 110l40 90M230 200h100a50 34 0 0 1-100 0z"/><path d="M150 330h100l-12 -18h-76z"/></svg>' }), h('div', { class: 'floor' }));
   function shell() {
-    rc(document.body, 
+    rc(document.body, sky(),
       DEMO ? h('div', { class: 'demo-bar' }, '🧪 عرض تجريبي ببيانات وهمية — لا يتصل بقاعدة البيانات ولا يحفظ شيئًا') : null,
-      h('div', { class: 'app' },
-        h('aside', { class: 'side', id: 'side' },
-          h('a', { class: 'brand', href: '#/today' }, h('img', { src: '../icons/icon-192-v3.png', alt: '' }), h('div', null, h('b', null, 'تمكين القانوني'), h('small', null, 'الإصدار الجديد'))),
-          h('nav', { id: 'nav', 'aria-label': 'الأقسام' }),
-          h('div', { class: 'me', id: 'me' })),
-        h('main', { class: 'main' },
-          h('header', { class: 'top' },
-            h('button', { class: 'menu-btn', type: 'button', 'aria-label': 'القائمة', onclick: () => $('#side').classList.toggle('open') }, '☰'),
-            h('button', { class: 'cmdbox', type: 'button', onclick: () => palette('') }, h('span', { class: 'cmd-ic' }, '⌘'), h('span', null, 'اكتب أمرك بالعربي… «جلسات هذا الأسبوع» «كم المتبقي للتحصيل»'), h('kbd', null, 'Ctrl K')),
-            h('div', { class: 'sync', id: 'sync' })),
-          h('div', { id: 'view', class: 'view' }))));
+      h('header', { class: 'top' },
+        h('a', { class: 'brand', href: '#/today' }, h('span', { class: 'mark' }), h('span', null, h('b', null, 'تمكين القانوني'), h('small', null, 'LEGAL · OS'))),
+        h('div', { class: 'top-l' }, h('div', { class: 'sync', id: 'sync' }), h('div', { class: 'me', id: 'me' }), h('img', { class: 'co-logo', src: 'tamkeen-logo.png', alt: 'شركة تمكين الدولية للأجهزة المنزلية' }))),
+      h('main', { id: 'view', class: 'view' }),
+      h('nav', { class: 'dock', id: 'nav', 'aria-label': 'التنقل' }));
     renderNav(); renderSync();
   }
   function renderNav() {
     const nav = $('#nav'); if (!nav) return;
     const cur = (location.hash || '#/today').split('/')[1] || 'today';
     const curMod = (location.hash.split('/')[2] || '');
+    const cnt = ST.loaded ? E.visible(E.priorities(ST.data, { today: today(), admin: ST.admin }), ST.state, today()).length : 0;
+    const D = [
+      ['today', '✨', 'اليوم', '#/today', cur === 'today'],
+      ['cases', '⚖️', 'القضايا', '#/m/cases', curMod === 'cases'],
+      ['ask', '⌘', 'اسأل', null, false],
+      ['money', '💹', 'المال', '#/money', cur === 'money'],
+      ['all', '▦', 'الكل', null, (cur === 'm' || cur === 'r') && curMod !== 'cases']];
+    rc(nav, D.map(([k, e, l, href, on]) => h(href ? 'a' : 'button', { href, type: href ? null : 'button', class: 'dk' + (on ? ' on' : '') + (k === 'ask' ? ' ask' : ''), 'aria-label': l, onclick: k === 'ask' ? () => palette('') : k === 'all' ? allSections : null },
+      h('span', { class: 'dk-i' }, e), h('small', null, l), k === 'today' && cnt ? h('em', null, String(cnt)) : null)));
+    const me = $('#me'); if (me && ST.me) rc(me, h('button', { class: 'av', type: 'button', title: ST.me.name, onclick: () => drawer('👤 ' + ST.me.name, ({ owner: 'مسؤول البرنامج', editor: 'محرر', viewer: 'اطلاع فقط' })[ST.role] || '', DEMO ? [] : [h('button', { class: 'chip-btn', type: 'button', onclick: async () => { await sb.auth.signOut(); location.reload(); } }, '⎋ تسجيل الخروج')]) }, (ST.me.name || '?').slice(0, 1)));
+  }
+  function allSections() {
+    document.querySelector('.grid-w')?.remove();
     const open = m => rows(m).filter(r => E.isOpen(m, r)).length;
-    rc(nav, 
-      ...NAV_TOP.map(([k, e, t, c]) => h('a', { href: '#/' + k, class: cur === k ? 'on' : '' }, h('span', { class: 'emo sm', style: '--c:' + c }, e), t, k === 'today' && ST.loaded ? h('em', null, String(E.visible(E.priorities(ST.data, { today: today(), admin: ST.admin }), ST.state, today()).length)) : null)),
-      h('div', { class: 'nav-h' }, 'الأقسام'),
-      ...navMods(MAIN_MODS),
-      h('button', { type: 'button', class: 'nav-more', onclick: () => { ST.more = !ST.more; LS.set('more', ST.more); renderNav(); } }, h('span', { class: 'emo sm', style: '--c:#94a3b8' }, '📂'), ST.more ? 'إخفاء باقي الأقسام' : 'باقي الأقسام', h('em', null, ST.more ? '▲' : '▼')),
-      ...(ST.more || (!MAIN_MODS.includes(curMod) && curMod) ? navMods(visMods().filter(m => !MAIN_MODS.includes(m) && (m !== 'bankrupt' || rows(m).length))) : []));
-    function navMods(list) { return list.filter(m => M[m] && (!M[m].admin || ST.admin)).map(m => h('a', { href: '#/m/' + m, class: (cur === 'm' || cur === 'r') && curMod === m ? 'on' : '' }, emo(m, 'sm'), M[m].t, ST.loaded ? h('em', null, String(open(m))) : null)); }
-    const me = $('#me'); if (me && ST.me) rc(me, h('div', { class: 'av' }, (ST.me.name || '?').slice(0, 1)), h('div', null, h('b', null, ST.me.name), h('small', null, ({ owner: 'مسؤول البرنامج', editor: 'محرر', viewer: 'اطلاع فقط' })[ST.role] || ST.role || '')), DEMO ? null : h('button', { class: 'ghost-btn', type: 'button', title: 'تسجيل الخروج', onclick: async () => { await sb.auth.signOut(); location.reload(); } }, '⎋'));
+    const close = () => w.remove();
+    const tile = (href, e, c, t, n) => h('a', { class: 'gt', href, style: '--c:' + c, onclick: close }, h('span', { class: 'gt-e' }, e), h('b', null, t), n != null ? h('small', null, n + ' مفتوح') : null);
+    const w = h('div', { class: 'grid-w' }, h('div', { class: 'scrim', onclick: close }),
+      h('div', { class: 'grid-p', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'كل الأقسام' },
+        h('header', null, h('h2', null, 'كل الأقسام'), h('button', { class: 'ghost-btn', type: 'button', 'aria-label': 'إغلاق', onclick: close }, '✕')),
+        h('div', { class: 'gt-grid' }, tile('#/today', '✨', '', 'اليوم'), tile('#/money', '💹', '', 'الموقف المالي'),
+          visMods().filter(m => m !== 'bankrupt' || rows(m).length).map(m => tile('#/m/' + m, M[m].e, M[m].c, M[m].t, ST.loaded ? open(m) : null)))));
+    document.body.append(w);
   }
   function renderSync() {
     const el = $('#sync'); if (!el) return;
@@ -130,7 +137,7 @@
   function route() {
     const [, a, b, c] = (location.hash || '#/today').split('/');
     const v = $('#view'); if (!v) return;
-    $('#side')?.classList.remove('open'); document.querySelector('.pal-w')?.remove(); closeDrawer();
+    document.querySelectorAll('.pal-w,.grid-w').forEach(x => x.remove()); closeDrawer();
     let el;
     if (!ST.loaded) el = loading();
     else if (a === 'money') el = viewMoney();
@@ -171,18 +178,25 @@
       const late = vis.filter(x => x.days != null && x.days < 0).length;
       const tod = vis.filter(x => x.days === 0).length;
       const top = vis.slice(0, 5), rest = vis.slice(5);
+      const hr = +new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Riyadh' }).format(new Date());
+      const first = String((ST.me && ST.me.name) || '').replace(/\(.*?\)/g, '').trim().split(/\s+/)[0];
+      const mood = late ? 'hot' : tod ? 'warm' : vis.length ? 'cool' : 'calm';
+      const d0 = new Date(t + 'T00:00:00Z');
       rc(el,
-        h('section', { class: 'hero calm' },
-          h('div', { class: 'hero-l' },
-            h('div', { class: 'kick' }, h('span', { class: 'live' }), fW.format(new Date(t + 'T00:00:00Z')), ' · ', fH.format(new Date(t + 'T00:00:00Z')), ' · ', dt(t)),
-            h('h1', null, vis.length ? 'ابدأ بهذي ' + Math.min(5, vis.length) + (vis.length === 1 ? '' : '') : 'يومك هادي 🌿'),
-            h('p', { class: 'brief' }, brief(vis)))),
-        h('section', { class: 'kpis three' },
+        h('section', { class: 'hero' },
+          h('div', { class: 'core ' + mood, role: 'img', 'aria-label': vis.length + ' بند يحتاجك' }, h('i', { class: 'r3' }), h('i', { class: 'r1' }), h('i', { class: 'r2' }), h('i', { class: 'o' }), h('i', { class: 'o o2' }), h('i', { class: 'o o3' }),
+            h('div', { class: 'nucleus' }, h('b', null, String(vis.length)), h('small', null, vis.length ? 'بند يحتاجك' : 'كل شي تمام'))),
+          h('div', { class: 'kick' }, h('span', { class: 'live' }), fW.format(d0), h('span', { class: 'dot' }), fH.format(d0), h('span', { class: 'dot' }), dt(t)),
+          h('h1', null, (hr < 12 ? 'صباح الخير' : 'مساء الخير') + (first ? '، ' + first : '')),
+          h('p', { class: 'brief' }, brief(vis)),
+          h('button', { type: 'button', class: 'ask', onclick: () => palette('') }, h('span', { class: 'ask-i' }, '⌘'), h('span', { class: 'ask-t' }, 'اسألني أي شي…  «جلسات هذا الأسبوع» · «كم المتبقي للتحصيل؟»'), h('kbd', null, 'Ctrl K'))),
+        h('section', { class: 'reads' },
           kpi('⏰', 'متأخر', late, 'bad', () => { ST.showAll = true; paint(); }),
           kpi('📅', 'موعده اليوم', tod, 'warn', () => palette('جلسات اليوم')),
           kpi('💰', 'المتبقي للتحصيل', short(F.execRemain.v), 'cyan', () => sources('المتبقي للتحصيل', F.execRemain))),
-        vis.length ? h('div', { class: 'items top5' }, top.map((it, i) => item(it, i, paint))) : h('div', { class: 'empty' }, h('div', { class: 'big' }, '🌿'), h('b', null, 'ما فيه شي يحتاجك الآن'), h('small', null, 'أول ما يقرب موعد أو يتأخر شي بيظهر هنا تلقائيًا.')),
-        rest.length ? h('button', { type: 'button', class: 'more-btn', onclick: () => { ST.showAll = !ST.showAll; paint(); } }, ST.showAll ? '▲ إخفاء الباقي' : '▼ عرض الباقي (' + rest.length + ')') : null,
+        vis.length ? [h('div', { class: 'sec-h' }, h('span', null, 'أهم ' + Math.min(5, vis.length) + ' الآن'), h('i')), h('div', { class: 'items top5' }, top.map((it, i) => item(it, i, paint)))]
+          : h('div', { class: 'empty' }, h('div', { class: 'big' }, '🌿'), h('b', null, 'ما فيه شي يحتاجك الآن'), h('small', null, 'أول ما يقرب موعد أو يتأخر شي بيظهر هنا تلقائيًا.')),
+        rest.length ? h('button', { type: 'button', class: 'more-btn', onclick: () => { ST.showAll = !ST.showAll; paint(); } }, ST.showAll ? 'إخفاء الباقي ▲' : 'عرض الباقي (' + rest.length + ') ▼') : null,
         ST.showAll && rest.length ? [
           sec('now', '🔴 الآن', 'متأخر أو موعده اليوم', rest.filter(x => x.bucket === 'now'), paint),
           sec('week', '🟠 قريبًا', 'مواعيد الأسابيع القادمة', rest.filter(x => x.bucket === 'week'), paint),
@@ -199,7 +213,7 @@
     s.innerHTML = `<circle cx="55" cy="55" r="${R}" class="bg"/><circle cx="55" cy="55" r="${R}" class="v" stroke-dasharray="${C * Math.max(.04, p)} ${C}"/>`;
     return h('div', { class: 'ring-w' }, s, h('div', { class: 'ring-t' }, h('b', null, String(n)), h('small', null, 'بند مفتوح')));
   }
-  const kpi = (e, l, v, c, on) => h('button', { type: 'button', class: 'kpi ' + c, onclick: on }, h('span', { class: 'k-e' }, e), h('small', null, l), h('b', null, String(v)));
+  const kpi = (e, l, v, c, on) => h('button', { type: 'button', class: 'read ' + c, onclick: on }, h('b', null, String(v)), h('small', null, h('span', { class: 'k-e' }, e), ' ', l));
   function sec(cls, t, sub, list, paint) {
     if (!list.length) return null;
     return h('section', { class: 'sec ' + cls }, h('header', null, h('h2', null, t, h('span', { class: 'n' }, String(list.length))), h('small', null, sub)), h('div', { class: 'items' }, list.map((it, i) => item(it, i, paint))));
@@ -209,6 +223,7 @@
     const when = it.days == null ? null : h('span', { class: 'when ' + (it.days < 0 ? 'bad' : it.days <= 2 ? 'warn' : 'info') }, days(it.days));
     return h('article', { class: 'item ' + it.sev, style: '--c:' + M[it.mod].c + ';--i:' + Math.min(i, 12) },
       h('a', { class: 'it-main', href: '#/r/' + it.mod + '/' + encodeURIComponent(it.id) },
+        h('span', { class: 'idx' }, String(i + 1).padStart(2, '0')),
         emo(it.mod),
         h('div', { class: 'it-tx' },
           h('small', null, M[it.mod].one, it.due ? ' · ' + dt(it.due, true) : ''),
@@ -398,8 +413,8 @@
         p.value = ''; btn.disabled = false;
         if (error || !data || !data.session) { m.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة.'; return; }
         resolve(data.session);
-      } }, h('img', { src: '../icons/icon-192-v3.png', alt: '', class: 'login-logo' }), h('h1', null, 'تمكين القانوني'), h('p', { class: 'login-sub' }, 'الإصدار الجديد · نفس حسابك في البرنامج الحالي'), u, p, h('label', { class: 'rem' }, rem, ' تذكرني على هذا الجهاز'), btn, m);
-      rc(document.body, h('div', { class: 'login-w' }, h('div', { class: 'aurora' }), f));
+      } }, h('img', { src: 'tamkeen-logo.png', alt: 'تمكين', class: 'login-logo' }), h('h1', null, 'تمكين القانوني'), h('p', { class: 'login-sub' }, 'الإصدار الجديد · نفس حسابك في البرنامج الحالي'), u, p, h('label', { class: 'rem' }, rem, ' تذكرني على هذا الجهاز'), btn, m);
+      rc(document.body, sky(), h('div', { class: 'login-w' }, f));
       u.focus();
     });
   }
