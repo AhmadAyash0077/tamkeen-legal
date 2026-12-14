@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="ice">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>نموذج تقرير — تمكين القانوني</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="nova.css?v=4">
+<style>
+body{min-height:100vh}
+.desk{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:18px;padding:22px 16px 60px}
+.tools-r{display:flex;gap:10px;align-items:center}
+.tools-r .lbl{color:var(--tx2);font-size:13px;margin-inline-end:8px}
+.paper{--ink:#16203f;--ink2:#56607e;--navy:#1f2a6b;--a1:#1aa7c9;--a2:#5b63e6;--a3:#9a7bf0;
+  position:relative;overflow:hidden;width:210mm;min-height:297mm;padding:16mm 15mm 14mm;background:#fff;color:var(--ink);border-radius:6px;
+  box-shadow:0 40px 120px -30px #000,0 0 0 1px rgba(255,255,255,.08),0 0 80px -20px color-mix(in srgb,var(--c1) 50%,transparent);font-size:12.5px;line-height:1.7}
+[data-theme=gold] .paper{--a1:#b8862f;--a2:#d4a656;--a3:#8a5a1c;--navy:#2a2112}
+[data-theme=emerald] .paper{--a1:#0e9f74;--a2:#1fbf8f;--a3:#5c8f12;--navy:#0b3b30}
+.paper>*{position:relative;z-index:1}
+.wm1{position:absolute!important;z-index:0!important;top:50%;left:50%;width:140mm;aspect-ratio:220/157;transform:translate(-50%,-45%);background:var(--navy);-webkit-mask:url(tamkeen-mark.png) center/contain no-repeat;mask:url(tamkeen-mark.png) center/contain no-repeat;opacity:.045}
+.wm2{position:absolute!important;z-index:0!important;inset:-30%;transform:rotate(-30deg);opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='110'%3E%3Ctext x='180' y='60' text-anchor='middle' font-family='Readex Pro,Tahoma,sans-serif' font-size='17' fill='%231f2a6b'%3E%D8%AA%D9%85%D9%83%D9%8A%D9%86 %C2%B7 %D8%A7%D9%84%D8%B4%D8%A4%D9%88%D9%86 %D8%A7%D9%84%D9%82%D8%A7%D9%86%D9%88%D9%86%D9%8A%D8%A9 %E2%9A%96%3C/text%3E%3C/svg%3E")}
+.wm3{position:absolute!important;z-index:0!important;width:95mm;aspect-ratio:1;left:-22mm;bottom:-20mm;color:var(--navy);opacity:.06;transform:rotate(-10deg)}
+.wm3 svg{width:100%;height:100%}
+.rh{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.rh h1{margin:2px 0 0;font-size:24px;font-weight:500;color:var(--navy);line-height:1.3}
+.rh .dept{font-size:11px;letter-spacing:.5px;color:var(--a2);font-weight:500}
+.rh .per{font-size:11.5px;color:var(--ink2)}
+.logo{width:52mm;aspect-ratio:640/242;background:var(--navy);-webkit-mask:url(tamkeen-logo.png) center/contain no-repeat;mask:url(tamkeen-logo.png) center/contain no-repeat;flex:none}
+.rule{height:3px;margin:10px 0 14px;border-radius:3px;background:linear-gradient(to left,var(--a1),var(--a2),var(--a3))}
+.sum{padding:10px 14px;border-radius:10px;background:linear-gradient(to left,color-mix(in srgb,var(--a1) 9%,#fff),color-mix(in srgb,var(--a3) 7%,#fff));border:1px solid color-mix(in srgb,var(--a2) 22%,#fff);font-size:13px}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.kp div{padding:10px 12px;border-radius:10px;border:1px solid #e3e7f2;background:rgba(255,255,255,.85);position:relative;overflow:hidden}
+.kp div::after{content:"";position:absolute;inset-inline-start:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--k,var(--a2))}
+.kp small{display:block;font-size:10.5px;color:var(--ink2)}
+.kp b{display:block;font-size:20px;font-weight:400;color:var(--navy);font-variant-numeric:tabular-nums}
+h2{font-size:13.5px;font-weight:500;color:var(--navy);margin:16px 0 6px;display:flex;align-items:center;gap:8px}
+h2::before{content:"";width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,var(--a1),var(--a3))}
+.bars{display:flex;flex-direction:column;gap:6px}
+.br{display:grid;grid-template-columns:30mm 1fr 30mm;align-items:center;gap:8px;font-size:11.5px}
+.br .t{height:12px;border-radius:99px;background:#eef1f8;overflow:hidden}
+.br .t i{display:block;height:100%;border-radius:99px;background:linear-gradient(to left,var(--a1),var(--a2))}
+.br.pd .t i{background:linear-gradient(to left,#2fae7f,#7fd6b0)}.br.rm .t i{background:linear-gradient(to left,#e0566f,#f19aaa)}
+.br b{font-weight:500;text-align:left;font-variant-numeric:tabular-nums;direction:ltr}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:11.5px;background:rgba(255,255,255,.8)}
+th{text-align:start;font-weight:500;color:#fff;background:var(--navy);padding:6px 8px}
+th:first-child{border-start-start-radius:8px}th:last-child{border-start-end-radius:8px}
+td{padding:6px 8px;border-bottom:1px solid #e8ebf3}
+tr:nth-child(even) td{background:#f7f8fc}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;padding:0 8px;border-radius:99px;font-size:10.5px;border:1px solid}
+.tag.bad{color:#c2334f;border-color:#f3b5c2;background:#fff1f4}.tag.warn{color:#9a6a0a;border-color:#f1d79c;background:#fff9ec}.tag.info{color:#1f6f8b;border-color:#b5e3ef;background:#effafd}
+.rf{display:flex;justify-content:space-between;gap:10px;margin-top:16px;padding-top:8px;border-top:1px solid #e3e7f2;font-size:10px;color:var(--ink2)}
+.stamp{position:absolute!important;left:15mm;bottom:20mm;width:30mm;height:30mm;border-radius:50%;border:1.5px dashed color-mix(in srgb,var(--a2) 55%,#fff);display:grid;place-items:center;text-align:center;font-size:8.5px;color:var(--a2);transform:rotate(-12deg);opacity:.8}
+@media print{.sky,.tools-r,.demo-bar{display:none}body{background:#fff}.desk{padding:0}.paper{box-shadow:none;border-radius:0}}
+</style>
+</head>
+<body>
+<div class="sky" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i><div class="floor"></div></div>
+<div class="demo-bar">🧪 نموذج تقرير · بيانات وهمية · الأرقام محسوبة من البيانات التجريبية، ما فيها رقم مكتوب باليد</div>
+<div class="desk">
+  <div class="tools-r"><span class="lbl">📄 تقرير الموقف القانوني</span><button class="chip-btn" onclick="print()">⬇️ PDF</button><button class="chip-btn" onclick="alert('Excel في المرحلة القادمة')">📊 Excel</button></div>
+  <article class="paper" id="paper"></article>
+</div>
+<script src="engine.js?v=3"></script>
+<script src="demo-data.js?v=3"></script>
+<script>
+(() => {
+  const th = (location.search.match(/theme=(\w+)/) || [])[1]; if (th) document.documentElement.dataset.theme = th;
+  const E = TLE, t = E.riyadhToday(), D = TL_DEMO(t), F = E.finance(D);
+  const rows = m => (D[m] || []).filter(r => r && !r.deleted);
+  const nf = n => new Intl.NumberFormat('en-US').format(Math.round(n || 0));
+  const fD = new Intl.DateTimeFormat('ar-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const fM = new Intl.DateTimeFormat('ar-u-nu-latn', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const d = iso => fD.format(new Date(iso + 'T00:00:00Z'));
+  const openCases = rows('cases').filter(r => E.isOpen('cases', r));
+  const in30 = rows('hearings').filter(r => { const g = E.g(r.date); return g && g >= t && E.diff(t, g) <= 30 && E.isOpen('hearings', r); });
+  const pr = E.priorities(D, { today: t, admin: false }).slice(0, 6);
+  const max = Math.max(F.execClaim.v, 1), pct = v => Math.max(2, Math.round(v / max * 100));
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const scales = '<svg viewBox="0 0 400 400" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="200" cy="200" r="190" stroke-dasharray="2 10"/><circle cx="200" cy="200" r="172" stroke-width="1.5"/><path d="M200 70v250M120 110h160M200 70l-10 -18 10 -18 10 18z"/><path d="M120 110l-40 90M120 110l40 90M70 200h100a50 34 0 0 1-100 0zM280 110l-40 90M280 110l40 90M230 200h100a50 34 0 0 1-100 0z"/><path d="M150 330h100l-12 -18h-76z"/></svg>';
+  document.getElementById('paper').innerHTML = `
+  <div class="wm2"></div><div class="wm1"></div><div class="wm3">${scales}</div>
+  <header class="rh"><div><div class="dept">الإدارة القانونية · شركة تمكين الدولية</div><h1>تقرير الموقف القانوني</h1><div class="per">الفترة: ${fM.format(new Date(t + 'T00:00:00Z'))} · أُعدّ تلقائيًا في ${d(t)}</div></div><div class="logo" role="img" aria-label="شعار تمكين"></div></header>
+  <div class="rule"></div>
+  <div class="sum">عندك <b>${openCases.length}</b> قضايا مفتوحة، و<b>${in30.length}</b> جلسات خلال 30 يوم. المتبقي للتحصيل <b>${nf(F.execRemain.v)} ر.س</b> من مطالبات تنفيذ قيمتها ${nf(F.execClaim.v)} ر.س، والمخالفات غير المسددة ${nf(F.violUnpaid.v)} ر.س.</div>
+  <div class="kp">
+    <div style="--k:var(--a2)"><small>القضايا المفتوحة</small><b>${openCases.length}</b></div>
+    <div style="--k:#e7a417"><small>جلسات خلال 30 يوم</small><b>${in30.length}</b></div>
+    <div style="--k:#e0566f"><small>المتبقي للتحصيل (ر.س)</small><b>${nf(F.execRemain.v)}</b></div>
+    <div style="--k:var(--a1)"><small>مخالفات غير مسددة (ر.س)</small><b>${nf(F.violUnpaid.v)}</b></div>
+  </div>
+  <h2>التنفيذ والتحصيل (كل رقم منفصل، ما يُجمع مع غيره)</h2>
+  <div class="bars">
+    <div class="br"><span>مطالبات التنفيذ</span><span class="t"><i style="width:${pct(F.execClaim.v)}%"></i></span><b>${nf(F.execClaim.v)} SAR</b></div>
+    <div class="br pd"><span>المحصّل</span><span class="t"><i style="width:${pct(F.execPaid.v)}%"></i></span><b>${nf(F.execPaid.v)} SAR</b></div>
+    <div class="br rm"><span>المتبقي</span><span class="t"><i style="width:${pct(F.execRemain.v)}%"></i></span><b>${nf(F.execRemain.v)} SAR</b></div>
+  </div>
+  <h2>أهم المواعيد القادمة</h2>
+  <table><thead><tr><th>البند</th><th>النوع</th><th>التاريخ</th><th>الحالة</th></tr></thead><tbody>
+  ${pr.map(x => `<tr><td>${esc(x.title)}<br><span style="color:#56607e;font-size:10.5px">${esc(x.sub)}</span></td><td>${esc(E.MODS[x.mod].one)}</td><td class="n">${x.due ? d(x.due) : '—'}</td><td><span class="tag ${x.days < 0 ? 'bad' : x.days <= 2 ? 'warn' : 'info'}">${x.days == null ? '—' : x.days < 0 ? 'متأخر ' + (-x.days) + ' يوم' : x.days === 0 ? 'اليوم' : 'بعد ' + x.days + ' يوم'}</span></td></tr>`).join('')}
+  </tbody></table>
+  <h2>القضايا المفتوحة</h2>
+  <table><thead><tr><th>القضية</th><th>المحكمة</th><th>الحالة</th><th>قيمة المطالبة</th></tr></thead><tbody>
+  ${openCases.map(r => `<tr><td>${esc(E.title('cases', r, D))}</td><td>${esc(r.court || '—')}</td><td>${esc(r.status || '—')}</td><td class="n">${E.num(r.claimAmount) ? nf(E.num(r.claimAmount)) + ' ر.س' : '—'}</td></tr>`).join('')}
+  </tbody></table>
+  <div class="stamp">أُعدّ آليًا<br>من سجلات<br>البرنامج</div>
+  <footer class="rf"><span>كل رقم في هذا التقرير محسوب من سجلات البرنامج، ويمكن الرجوع لمصدره داخل البرنامج.</span><span>صفحة 1 من 1</span></footer>`;
+})();
+</script>
+</body>
+</html>
