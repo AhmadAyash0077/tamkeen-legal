@@ -1,14 +1,14 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><script>(function(){try{var R=window.localStorage,P="tlpv:";function ks(){return Object.keys(R).filter(function(k){return k.indexOf(P)===0})}var S={getItem:function(k){return R.getItem(P+k)},setItem:function(k,v){R.setItem(P+k,String(v))},removeItem:function(k){R.removeItem(P+k)},clear:function(){ks().forEach(function(k){R.removeItem(k)})},key:function(i){var a=ks();return a[i]?a[i].slice(P.length):null},get length(){return ks().length}};Object.defineProperty(window,"localStorage",{configurable:true,get:function(){return S}})}catch(e){}})();</script><link rel="stylesheet" href="glass-ui.css?v=7"><script src="v2/demo-data.js?v=1"></script><script>document.documentElement.dataset.skin="silver";try{localStorage.setItem("theme","\"dark\"");localStorage.setItem("uxSkin","\"silver\"");localStorage.setItem("uxBriefOff","1")}catch(e){}addEventListener("DOMContentLoaded",()=>{const d=document.createElement("div");d.className="fx-demo";d.textContent="🧪 معاينة ببيانات وهمية — برنامجك الحقيقي ما تغيّر";document.body.append(d)})</script><link rel="stylesheet" href="future-skin.css?v=7"><script src="future-additions.js?v=1" defer></script><script src="glass-ui.js?v=2"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32-v3.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon-v3.png"><link rel="manifest" href="manifest-v3.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="القانونية"><meta name="application-name" content="القانونية">
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><script>(function(){try{var R=window.localStorage,P="tlpv:";function ks(){return Object.keys(R).filter(function(k){return k.indexOf(P)===0})}var S={getItem:function(k){return R.getItem(P+k)},setItem:function(k,v){R.setItem(P+k,String(v))},removeItem:function(k){R.removeItem(P+k)},clear:function(){ks().forEach(function(k){R.removeItem(k)})},key:function(i){var a=ks();return a[i]?a[i].slice(P.length):null},get length(){return ks().length}};Object.defineProperty(window,"localStorage",{configurable:true,get:function(){return S}})}catch(e){}})();</script><script src="v2/demo-data.js?v=1"></script><script>document.documentElement.dataset.skin="silver";try{if(!localStorage.getItem("uxSkin")){localStorage.setItem("theme","\"dark\"");localStorage.setItem("uxSkin","\"silver\"")}localStorage.setItem("uxBriefOff","1")}catch(e){}addEventListener("DOMContentLoaded",()=>{const d=document.createElement("div");d.className="fx-demo";d.textContent="🧪 معاينة ببيانات وهمية — برنامجك الحقيقي ما تغيّر";document.body.append(d)})</script><link rel="stylesheet" href="glass-ui.css?v=7"><link rel="stylesheet" href="future-skin.css?v=7"><script src="future-additions.js?v=1" defer></script><script src="glass-ui.js?v=2"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32-v3.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon-v3.png"><link rel="manifest" href="manifest-v3.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="القانونية"><meta name="application-name" content="القانونية">
 <link rel="stylesheet" href="wholesale-files.css?v=1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>/* تشغيل محلي: قاعدة بيانات وملفات في متصفح هذا الجهاز (IndexedDB) */
 (function(){
-  const DBN=/[?&]shots/.test(location.search)?'tamkeen-legal-shots':'tamkeen-legal-preview2',VER=1;let idb=null;const mem=new Map();const blobs=new Map();const urls=new Map();const L=[];
+  const DBN=/[?&]shots/.test(location.search)?'tamkeen-legal-shots':'tamkeen-legal-preview3',VER=1;let idb=null;const mem=new Map();const blobs=new Map();const urls=new Map();const L=[];
   function open(){return new Promise((res,rej)=>{const r=indexedDB.open(DBN,VER);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('docs'))d.createObjectStore('docs');if(!d.objectStoreNames.contains('blobs'))d.createObjectStore('blobs')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
   function tx(store,mode,fn){return new Promise((res,rej)=>{const t=idb.transaction(store,mode);const s=t.objectStore(store);const out=fn(s);t.oncomplete=()=>res(out&&out.result);t.onerror=()=>rej(t.error)})}
   function all(store){return new Promise((res,rej)=>{const out=new Map();const c=idb.transaction(store).objectStore(store).openCursor();c.onsuccess=()=>{const cur=c.result;if(cur){out.set(cur.key,cur.value);cur.continue()}else res(out)};c.onerror=()=>rej(c.error)})}
-  const ready=(async()=>{if(/[?&]shots/.test(location.search))await new Promise(r=>{try{const q=indexedDB.deleteDatabase(DBN);q.onsuccess=q.onerror=q.onblocked=()=>r()}catch(e){r()}});idb=await open();for(const[k,v]of await all('docs'))mem.set(k,v);if(!mem.size&&window.TL_DEMO){const t=new Date(Date.now()+3*3600e3).toISOString().slice(0,10);const D=window.TL_DEMO(t);for(const[c,arr]of Object.entries(D))if(Array.isArray(arr))for(const r of arr){const{id,...rest}=r;if(Array.isArray(rest.deadlines))rest.deadlines=rest.deadlines.map(x=>({kind:x.label,...x}));mem.set(c+'/'+id,rest)}}for(const[k,v]of await all('blobs')){blobs.set(k,v);urls.set(k,URL.createObjectURL(v))}try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}})();
+  const ready=(async()=>{idb=await open();for(const[k,v]of await all('docs'))mem.set(k,v);if(!mem.size&&window.TL_DEMO){const t=new Date(Date.now()+3*3600e3).toISOString().slice(0,10);const D=window.TL_DEMO(t);for(const[c,arr]of Object.entries(D))if(Array.isArray(arr))for(const r of arr){const{id,...rest}=r;if(Array.isArray(rest.deadlines))rest.deadlines=rest.deadlines.map(x=>({kind:x.label,...x}));mem.set(c+'/'+id,rest)}}for(const[k,v]of await all('blobs')){blobs.set(k,v);urls.set(k,URL.createObjectURL(v))}try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}})();
   const clone=o=>o==null?o:JSON.parse(JSON.stringify(o));
   const ds=p=>{const d=mem.get(p);return{id:p.split('/').pop(),exists:!!d,data:()=>clone(d),metadata:{}}};
   const cs=p=>{const n=p.split('/').length+1;const docs=[...mem.keys()].filter(k=>k.startsWith(p+'/')&&k.split('/').length===n).map(ds);return{docs,size:docs.length,empty:!docs.length,docChanges:()=>[],metadata:{}}};
@@ -194,7 +194,7 @@ function loginVerificationInput(value,email,authOrigin){
 })();
 </script>
 <style>.login-wrap{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:16px;background:var(--bg,#f6f4ef)}.login-card{width:min(420px,100%);background:var(--surface,#fff);border:1px solid var(--line,#e5e0d6);border-radius:22px;padding:30px 26px;display:grid;gap:12px;box-shadow:0 24px 60px -30px rgba(0,0,0,.35);font-family:var(--f-body,system-ui);color:var(--ink,#1a1a1a)}.login-logo{height:64px;filter:var(--logo-filter,none);justify-self:center;object-fit:contain}.login-card h1{margin:0;text-align:center;font-size:1.6rem}.login-sub{margin:0;text-align:center;color:var(--ink-2,#666);font-size:1rem;line-height:1.7}.login-card label{font-weight:700;font-size:.95rem}.login-card input{font:inherit;font-size:1.05rem;padding:12px 14px;border-radius:12px;border:1px solid var(--line,#ddd);background:var(--surface-2,#fafafa);color:inherit}.login-card .btn{font:inherit;font-size:1.05rem;padding:12px;border-radius:12px;cursor:pointer;border:1px solid var(--line,#ddd);background:transparent;color:inherit}.login-card .btn.primary{background:var(--accent,#8a6d3b);color:#fff;border:0;font-weight:700}.login-card .btn.sm{font-size:.9rem;padding:8px}.login-msg{min-height:1.4em;font-size:.95rem;line-height:1.7;color:var(--ink-2,#555)}</style>
-<title>معاينة — المساعد القانوني بالشكل المستقبلي</title>
+<title>معاينة — المساعد القانوني (بيانات وهمية)</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@500;600;700&family=El+Messiri:wght@500;600;700&family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;700&family=Noto+Sans+Arabic:wght@400;700&family=Fraunces:opsz,wght@9..144,400;9..144,500&display=swap">
@@ -2775,12 +2775,12 @@ function bondSection(r,d,report){
     const confBox=h('div');function conf(){confBox.replaceChildren(st.amt!=null&&st.wv!=null&&Math.abs(st.amt-st.wv)>0.001?h('div',{class:'banner bad'},`تعارض: المبلغ بالأرقام ${nf.format(st.amt)} والمبلغ بالحروف «${st.words}» = ${nf.format(st.wv)}. راجع السند.`):'')}conf();
     const fileIn=h('input',{type:'file',hidden:true,accept:'.pdf,.png,.jpg,.jpeg,.webp'});
     fileIn.onchange=async()=>{const f=fileIn.files[0];fileIn.value='';if(!f)return;st.file=f;
-      if(!aiEnabled()||!sampleFn){report('اخترتَ «'+f.name+'». القراءة الآلية معطلة؛ أدخل المبلغ والتاريخ يدويًا.','warn');paint();return}
-      report('جارٍ قراءة السند… تُرسل صورته إلى Claude.','info');
-      try{const x=await readBondFile(f);
+      const local=!aiEnabled()||!sampleFn;
+      report(local?'جارٍ قراءة السند داخل جهازك… ما يطلع لأي جهة.':'جارٍ قراءة السند… تُرسل صورته إلى Claude.','info');
+      try{const x=await (local?uxReadBondLocal(f,()=>report('أقرأ صورة السند داخل جهازك… قد تاخذ دقيقة.','info')):readBondFile(f));
         const miss=applyBondRead(st,x);
         report(miss.length?`قُرئ السند، لكن تعذرت قراءة: ${miss.join('، ')}. أدخلها يدويًا.`:'قُرئ السند. راجع القيم مقابل السند ثم احفظ.',miss.length?'warn':'ok');paint();
-      }catch(e){report(e.code==='unsupported'?e.message:aiErr(e)+' أدخل البيانات يدويًا.','bad');paint()}};
+      }catch(e){report(e.code==='unsupported'?e.message:local?'تعذرت قراءة السند داخل الجهاز ('+(e.message||'خطأ غير معروف')+'). أدخل المبلغ والتاريخ يدويًا.':aiErr(e)+' أدخل البيانات يدويًا.',local?'warn':'bad');paint()}};
     box.replaceChildren(
       h('div',{class:'row'},h('button',{class:'btn primary sm',onclick:()=>fileIn.click()},ibtn('sparkles',st.file?'قراءة سند آخر':'رفع السند وقراءته')),st.file?h('span',{class:'small'},icon('clip'),' ',st.file.name):h('span',{class:'small muted'},'PDF أو صورة — يقرأ المبلغ والتاريخ تلقائيًا'),fileIn),
       st.read?h('div',{class:'draft-flag'},'قيم مقروءة آليًا — طابقها مع السند قبل الحفظ'):null,
@@ -4463,7 +4463,7 @@ Object.assign(IC,{
 });
 META.alerts=['siren','#ff453a'];
 
-/* ---------- الثيمات الثمانية ---------- */
+/* ---------- الثيمات التسعة ---------- */
 const UX_SKINS=[{id:'silver',n:'جرافيت فضي',d:'مستقبلي — فضي داكن',mode:'dark',pair:'ivory',v:{bg:'#050608',surface:'#0f1217',surface2:'#161a21',line:'#232933',ink:'#f0f3f8',ink2:'#9aa6b8',accent:'#dfe5ee',accentSoft:'#1c2129',rail:'#08090c',railActive:'#1a1f27',gold:'#c9d1dd',brand:'#c9d1dd',heroA:'#2c3440',heroB:'#0a0c10'},c:['#e6ebf2','#9aa6b8','#7ce6c0','#ff7a90','#a9c7ff','#ffc98a']},
  {id:'navy',n:'تمكين الكحلي',d:'الهوية الرسمية — داكن',mode:'dark',pair:'ivory',v:{bg:'#0b1022',surface:'#121a33',surface2:'#18213f',line:'#26305a',ink:'#eef1fb',ink2:'#a3abcc',accent:'#8b9cff',accentSoft:'#1f2a5c',rail:'#080d1d',railActive:'#1a2453',gold:'#d6b46a',brand:'#273580',heroA:'#273580',heroB:'#0e1530'},c:['#8b9cff','#d6b46a','#5fd0b0','#ff8a7a','#c59bff','#5cb8ff']},
  {id:'ivory',n:'تمكين الفاتح',d:'الهوية الرسمية — فاتح',mode:'light',pair:'navy',v:{bg:'#f2f4fb',surface:'#ffffff',surface2:'#f6f7fc',line:'#dfe3f1',ink:'#141a33',ink2:'#5b6283',accent:'#273580',accentSoft:'#e4e7f6',rail:'#1b2560',railActive:'#2b3880',gold:'#a8822f',brand:'#273580',heroA:'#273580',heroB:'#3f4fae'},c:['#273580','#b08a3e','#1f8f73','#d2533f','#7c4dcc','#1f7ac2']},
@@ -4474,7 +4474,9 @@ const UX_SKINS=[{id:'silver',n:'جرافيت فضي',d:'مستقبلي — فض�
  {id:'graphite',n:'الجرافيت',d:'رمادي داكن احترافي',mode:'dark',pair:'burgundy',v:{bg:'#0e0f12',surface:'#16181d',surface2:'#1c1f25',line:'#2c3038',ink:'#eceef2',ink2:'#9ba1ad',accent:'#5ec8f2',accentSoft:'#15303d',rail:'#0a0b0d',railActive:'#1d2a33',gold:'#e0b866',brand:'#5ec8f2',heroA:'#1b2d38',heroB:'#0f1114'},c:['#5ec8f2','#e0b866','#7ad69a','#f28b82','#b79cf5','#f5a35e']},
  {id:'sand',n:'رمال نجد',d:'رملي دافئ ونحاسي',mode:'light',pair:'emerald',v:{bg:'#f5efe4',surface:'#fffcf6',surface2:'#f8f2e8',line:'#e7dcc8',ink:'#2b2318',ink2:'#6d604c',accent:'#9a5b2a',accentSoft:'#f2e3d3',rail:'#3b2c1c',railActive:'#57412a',gold:'#b08a3e',brand:'#9a5b2a',heroA:'#9a5b2a',heroB:'#c79a5a'},c:['#9a5b2a','#27618b','#4f7d3a','#b8433a','#7b5aa0','#c08a2a']}
 ];
-function uxSkin(){const id=LS.get('uxSkin','navy');return UX_SKINS.find(s=>s.id===id)||UX_SKINS[0]}
+/* الشكل الفضي (من المستقبل) يصير الافتراضي مرة وحدة — بعدها اختيارك من «اختيار التصميم والألوان» يبقى محفوظ */
+try{if(!localStorage.getItem('uxSilverV1')){localStorage.setItem('uxSilverV1','1');LS.set('uxSkin','silver');LS.set('theme','dark')}}catch(e){}
+function uxSkin(){const id=LS.get('uxSkin','silver');return UX_SKINS.find(s=>s.id===id)||UX_SKINS[0]}
 function uxApplySkin(){let s=uxSkin();const tm=LS.get('theme','dark'),want=tm==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):tm;if((want==='light'||want==='dark')&&want!==s.mode){const p=UX_SKINS.find(x=>x.id===s.pair);if(p){s=p;LS.set('uxSkin',p.id)}}const r=document.documentElement,v=s.v,dark=s.mode==='dark';r.dataset.theme=s.mode;r.dataset.skin=s.id;
   const set={'--bg':v.bg,'--surface':v.surface,'--surface-2':v.surface2,'--line':v.line,'--ink':v.ink,'--ink-2':v.ink2,'--accent':v.accent,'--accent-2':v.accent,'--p1':v.accent,'--hero-kick':v.gold,'--brass':v.gold,'--accent-soft':v.accentSoft,'--glow':v.accent+'26','--rail':v.rail,'--rail-active':v.railActive,'--rail-ink':'#eef0f8','--rail-ink-2':'#a9afc8','--monthly-solid':dark?v.accentSoft:v.accent,'--monthly-bright':v.accent,'--accent-ink':dark?'#0b0f1c':'#ffffff','--ux-gold':v.gold,'--ux-brand':v.brand,'--ux-hero-a':v.heroA,'--ux-hero-b':v.heroB,'--logo-filter':dark?'brightness(0) invert(1)':'none'};
   s.c.forEach((c,i)=>set['--c'+(i+1)]=c);for(const[k,val]of Object.entries(set))r.style.setProperty(k,val);
@@ -4487,7 +4489,7 @@ function uxSkinPicker(){
   const pop=h('div',{class:'ux-skin-pop',role:'listbox','aria-label':'التصاميم والثيمات',hidden:true});
   const close=()=>{pop.hidden=true;btn.setAttribute('aria-expanded','false');document.removeEventListener('click',outside,true);document.removeEventListener('keydown',esc)};
   const outside=e=>{if(!pop.contains(e.target)&&!btn.contains(e.target))close()};const esc=e=>{if(e.key==='Escape'){close();btn.focus()}};
-  const paint=()=>{const cur=uxSkin().id;pop.replaceChildren(h('div',{class:'ux-pop-h'},icon('palette'),'التصميم والألوان',h('small',null,'8 ثيمات')),...UX_SKINS.map(s=>h('button',{type:'button',role:'option','aria-selected':String(s.id===cur),class:'ux-skin-opt'+(s.id===cur?' on':''),onclick:()=>{uxSetSkin(s.id);close()}},
+  const paint=()=>{const cur=uxSkin().id;pop.replaceChildren(h('div',{class:'ux-pop-h'},icon('palette'),'التصميم والألوان',h('small',null,'9 ثيمات')),...UX_SKINS.map(s=>h('button',{type:'button',role:'option','aria-selected':String(s.id===cur),class:'ux-skin-opt'+(s.id===cur?' on':''),onclick:()=>{uxSetSkin(s.id);close()}},
     h('span',{class:'ux-skin-prev',style:`background:${s.v.bg};border-color:${s.v.line}`},h('i',{style:`background:${s.v.rail}`}),h('b',{style:`background:linear-gradient(135deg,${s.v.heroA},${s.v.accent})`}),h('em',{style:`background:${s.v.surface}`}),h('u',{style:`background:${s.v.gold}`})),
     h('span',{class:'ux-skin-txt'},h('strong',null,s.n),h('small',null,s.d)),s.id===cur?icon('check'):null)))};
   btn.onclick=e=>{e.stopPropagation();if(!pop.hidden)return close();paint();pop.hidden=false;btn.setAttribute('aria-expanded','true');setTimeout(()=>{document.addEventListener('click',outside,true);document.addEventListener('keydown',esc);pop.querySelector('.on')?.focus()})};
@@ -4747,7 +4749,7 @@ NAV[0].items.push(['alerts','التنبيهات']);
 {const _route=route;route=function(){const a=(location.hash.slice(1)||'home').split('-')[0].split('~')[0];uxCloseDrawerNow();if(a!=='alerts')return _route();
   S.dirty=false;const v=viewAlerts();S.view=v;{const bb=$('#backBtn');if(bb)bb.hidden=false}$('#view').replaceChildren(v.el);window.scrollTo(0,0);renderNav()}}
 function uxCloseDrawerNow(){document.querySelector('.ux-drawer-wrap')?.remove()}
-{const _mtp=monthlyThemePanel;monthlyThemePanel=function(){const cur=uxSkin().id;return h('div',{class:'panel'},ph('التصميم والألوان','palette','#b08a3e'),h('p',{class:'small'},'اختر أحد التصاميم الثمانية. يمكن التبديل أيضًا من القائمة أعلى الشاشة، ويُحفظ اختيارك على هذا الجهاز.'),h('div',{class:'ux-skin-grid'},UX_SKINS.map(s=>h('button',{type:'button',class:'ux-skin-opt'+(s.id===cur?' on':''),onclick:()=>{uxSetSkin(s.id);route()}},h('span',{class:'ux-skin-prev',style:`background:${s.v.bg};border-color:${s.v.line}`},h('i',{style:`background:${s.v.rail}`}),h('b',{style:`background:linear-gradient(135deg,${s.v.heroA},${s.v.accent})`}),h('em',{style:`background:${s.v.surface}`}),h('u',{style:`background:${s.v.gold}`})),h('span',{class:'ux-skin-txt'},h('strong',null,s.n),h('small',null,s.d))))))}}
+{const _mtp=monthlyThemePanel;monthlyThemePanel=function(){const cur=uxSkin().id;return h('div',{class:'panel'},ph('التصميم والألوان','palette','#b08a3e'),h('p',{class:'small'},'اختر أحد التصاميم التسعة. يمكن التبديل أيضًا من القائمة أعلى الشاشة، ويُحفظ اختيارك على هذا الجهاز.'),h('div',{class:'ux-skin-grid'},UX_SKINS.map(s=>h('button',{type:'button',class:'ux-skin-opt'+(s.id===cur?' on':''),onclick:()=>{uxSetSkin(s.id);route()}},h('span',{class:'ux-skin-prev',style:`background:${s.v.bg};border-color:${s.v.line}`},h('i',{style:`background:${s.v.rail}`}),h('b',{style:`background:linear-gradient(135deg,${s.v.heroA},${s.v.accent})`}),h('em',{style:`background:${s.v.surface}`}),h('u',{style:`background:${s.v.gold}`})),h('span',{class:'ux-skin-txt'},h('strong',null,s.n),h('small',null,s.d))))))}}
 /* إضاءة البطاقات تتبع المؤشر */
 document.addEventListener('pointermove',e=>{const c=e.target.closest?.('.ux-kpi,.ux-mod,.ux-panel');if(!c)return;const b=c.getBoundingClientRect();c.style.setProperty('--mx',(e.clientX-b.left)+'px');c.style.setProperty('--my',(e.clientY-b.top)+'px')},{passive:true});
 
@@ -5271,6 +5273,74 @@ const UX_PAGE_RULES=[
 const uxAr=s=>normDigits(String(s||'')).replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase();
 function uxDates(t){const out=[];for(const m of t.matchAll(/(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})|(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/g)){let y,mo,d;if(m[1]){y=+m[1];mo=+m[2];d=+m[3]}else{d=+m[4];mo=+m[5];y=+m[6]}if(mo<1||mo>12||d<1||d>31)continue;const iso=`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;if(y>1350&&y<1600)out.push('H:'+iso);else if(y>1950&&y<2100)out.push('G:'+iso)}return out}
 function uxLatest(ds){let best=null,bg='';for(const d of ds){const iso=d.slice(2);const g=d[0]==='H'?h2g(iso):iso;if(g&&g>bg){bg=g;best=d}}return best}
+/* ========== 10ب) قراءة ملف طلب التنفيذ والسند داخل الجهاز (بدون إرسال لأي جهة) ========== */
+const uxLN=s=>uxAr(String(s||'').normalize('NFKC')).replace(/[:：\-–—_|•·*()\[\]«»"]/g,' ').replace(/\s+/g,' ').trim();
+function uxTcLines(items){const rows=[];for(const it of items){const s=String(it.str||'');if(!s.trim())continue;const y=it.transform[5],x=it.transform[4],hh=Math.max(Math.abs(it.height||it.transform[3]||0),6);let r=rows.find(r=>Math.abs(r.y-y)<hh*0.45);if(!r){r={y,p:[]};rows.push(r)}r.p.push({x,s})}
+  return rows.sort((a,b)=>b.y-a.y).map(r=>r.p.sort((a,b)=>b.x-a.x).map(p=>p.s).join(' ')).join('\n')}
+async function uxOcrImg(src){const w=await uxLangWorker();return (await w.recognize(src)).data.text||''}
+/* يرجع نص أول صفحات الملف: طبقة النص في PDF إن وُجدت، وإلا قراءة الصورة محليًا */
+async function uxLocalPagesText(file,maxPages,useOcr){
+  const ext=extOf(file.name),buf=await file.arrayBuffer(),out=[];
+  if(ext==='pdf'){const pdfjs=await pdfLib(),pdf=await pdfjs.getDocument({data:buf.slice(0)}).promise;
+    for(let n=1;n<=Math.min(maxPages,pdf.numPages);n++){const pg=await pdf.getPage(n);let t='';
+      if(!useOcr){try{t=uxTcLines((await pg.getTextContent()).items)}catch(e){t=''}}
+      else{const vp=pg.getViewport({scale:2.5}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;t=await uxOcrImg(c)}
+      out.push(t)}}
+  else if(['png','jpg','jpeg','webp'].includes(ext)){if(useOcr)out.push(await uxOcrImg(new Blob([buf],{type:OK_EXT[ext]})))}
+  else throw{code:'unsupported',message:'ارفع الملف PDF أو صورة'};
+  return out.join('\n')}
+/* يجيب النص اللي بجنب العنوان (نفس السطر، وإلا السطر اللي بعده) */
+const uxLabelRe=l=>new RegExp(l.split(' ').map(w=>[...w].map(ch=>ch==='ا'?'[اأإآ]':ch==='ه'?'[هة]':ch==='ي'?'[يى]':ch).join('')).join('[\\s:：\\-–—_|•·*()\\[\\]«»"]*'),'i');
+function uxNear(lines,labels,withNext){const L=labels.map(uxLN);const out=[];
+  lines.forEach((ln,i)=>{const n=uxLN(ln);for(const l of L){if(n.includes(l)){out.push(normDigits(ln.normalize('NFKC')).replace(/[ً-ْـ]/g,'').replace(uxLabelRe(l),' '));if(withNext!==false)for(let k=i+1;k<lines.length&&k<=i+4;k++){const nx=normDigits(lines[k].normalize('NFKC'));if(/[\u0621-\u064A]/.test(nx)&&!(k===i+1&&uxLN(ln).length<=l.length+2))break;out.push(nx);if(/[\u0621-\u064A]/.test(nx))break}break}}});return out}
+function uxNumIn(arr,minDigits){for(const s of arr){for(const m of String(s).replace(/(\d)[,٬](\d{3})/g,'$1$2').matchAll(/\d+(?:[.٫]\d+)?/g)){const v=Number(m[0].replace('٫','.'));if(m[0].replace(/\D/g,'').length>=(minDigits||1)&&v>0&&!/^(19|20)\d{2}$|^14\d{2}$/.test(m[0]))return v}}return null}
+function uxDateIn(arr){for(const s of arr){const d=uxDates(String(s));const g=d.find(x=>x[0]==='G');if(g)return g;if(d[0])return d[0]}return null}
+/* رقم/أرقام طلب التنفيذ: يدوّر حول عنوانه (سطرين فوق و3 تحت) لأن الرقمين أحيانًا فوق بعض والعنوان بينهم */
+function uxExecNos(lines){const L=['رقم طلب التنفيذ','رقم الطلب التنفيذي','رقم الطلب'].map(uxLN);let idx=-1;for(const l of L){idx=lines.findIndex(ln=>uxLN(ln).includes(l));if(idx>=0)break}if(idx<0)return[];
+  const o=[],add=v=>{if(!o.includes(v))o.push(v)},skip=/جوال|هاتف|الهويه|السجل التجاري|رقم السند/;
+  for(let k=Math.max(0,idx-2);k<=Math.min(lines.length-1,idx+3);k++){const raw=normDigits(String(lines[k]).normalize('NFKC'));if(k!==idx&&skip.test(uxLN(raw)))continue;
+    const t=raw.replace(/\d{4}[\/\-.]\d{1,2}[\/\-.]\d{1,2}|\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4}/g,' ').replace(/\b\d{2,4}(?: \d{2,4}){2,}\b/g,m=>m.replace(/ /g,''));
+    for(const m of t.matchAll(/\d+(?:[.,٫٬]\d+)*/g)){const r=m[0];if(/[.,٫٬]/.test(r))continue;if(/^05\d{8}$/.test(r)||r.length===18)continue;
+      if(r.length>15){const ch=r.length%15===0?r.match(/\d{15}/g):null;if(ch&&ch.every(c=>c[0]==='4')){ch.forEach(add);continue}if(r.slice(-15)[0]==='4'){add(r.slice(-15));continue}}
+      if(r.length>=8&&r.length<=16)add(r);else if(r.length>=20&&r.length<=32&&r.length%2===0){add(r.slice(0,r.length/2));add(r.slice(r.length/2))}}}
+  const najiz=v=>v.length===15&&v[0]==='4';return o.filter(najiz).concat(o.filter(v=>!najiz(v)))}
+function uxDigitsAll(arr,min,max){max=max||16;const o=[];for(const s of arr){const t=String(s).replace(/\d{4}[\/\-.]\d{1,2}[\/\-.]\d{1,2}|\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4}/g,' ');
+    for(const m of t.matchAll(/\d+(?:[ \-]\d+)*/g)){const j=m[0].replace(/\D/g,'');if(j.length>=min&&j.length<=max)o.push(j);else m[0].split(/[ \-]/).filter(x=>x.length>=min&&x.length<=max).forEach(x=>o.push(x))}}return[...new Set(o)]}
+function uxNumAll(arr){const o=[];for(const s of arr){for(const m of String(s).replace(/(\d)[,٬](\d{3})/g,'$1$2').replace(/\d{4}[\/\-.]\d{1,2}[\/\-.]\d{1,2}|\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4}/g,' ').matchAll(/\d+(?:[.٫]\d+)?/g)){const v=Number(m[0].replace('٫','.'));if(v>0&&!/^(19|20)\d{2}$|^14\d{2}$/.test(m[0])&&m[0].replace(/\D/g,'').length<=9)o.push(v)}}return o}
+function uxDigitsIn(arr,min,max){max=max||14;for(const s of arr){const t=String(s).replace(/\d{4}[\/\-.]\d{1,2}[\/\-.]\d{1,2}|\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4}/g,' ');
+    for(const m of t.matchAll(/\d+(?:[ \-]\d+)*/g)){const j=m[0].replace(/\D/g,'');if(j.length>=min&&j.length<=max)return j;
+      const p=m[0].split(/[ \-]/).filter(x=>x.length>=min&&x.length<=max).sort((a,b)=>b.length-a.length)[0];if(p)return p}}return null}
+function uxNameIn(arr){for(const s of arr){if(/المبلغ|السداد|تاريخ|رقم|قيم[ةه]|جوال/.test(s))continue;const t=String(s).replace(/[^ء-ي\s]/g,' ').split(/\s+/).filter(w=>w&&!/^ال(متا|منا|مند)/.test(w)).join(' ').trim();if(t.split(' ').length>=2&&t.length<=40)return t}return null}
+function uxParseExecText(text){const lines=String(text||'').split(/\n+/).filter(l=>l.trim());const all=normDigits(String(text||'').normalize('NFKC'));
+  const code=(all.match(/C\s*W\s*[-–]?\s*\d{4,}/i)||[''])[0].replace(/\s/g,'').toUpperCase().replace(/^CW-?/,'CW-');
+  const x={customerName:null,customerCode:code||null,
+    execReqNos:(()=>{const a=uxExecNos(lines);return a.length?a:uxDigitsAll(uxNear(lines,['رقم طلب التنفيذ','رقم الطلب التنفيذي']),6)})(),unpaidAmounts:uxNumAll(uxNear(lines,['المبلغ المطلوب','لم يتم السداد','المبلغ المتبقي'])),bondValues:uxNumAll(uxNear(lines,['قيمة السند التنفيذي','قيمة السند'])),
+    filedDate:uxDateIn(uxNear(lines,['تم رفع الطلب بتاريخ','تاريخ رفع الطلب','تاريخ تقديم الطلب'])),
+    unpaidAmount:uxNumIn(uxNear(lines,['المبلغ المطلوب','لم يتم السداد','المبلغ المتبقي'])),
+    bondValue:uxNumIn(uxNear(lines,['قيمة السند التنفيذي','قيمة السند'])),
+    bondNo:uxDigitsIn(uxNear(lines,['رقم السند']),10,20),
+    rep:uxNameIn(uxNear(lines,['المندوب المتابع','اسم المندوب','المندوب'],false)),
+    repPhone:((uxNear(lines,['جوال المندوب','جوال','الجوال']).join(' ').replace(/[\s-]/g,'').match(/(?:\+?966|0)5\d{8}/)||[])[0]||null),
+    requester:uxNameIn(uxNear(lines,['مقدم الطلب','اسم مقدم الطلب'],false)),
+    reason:null,lastMove:uxDateIn(uxNear(lines,['تاريخ اخر حركه','اخر حركه'])),local:true};
+  x.execReqNo=x.execReqNos[0]||null;if(x.unpaidAmounts.length)x.unpaidAmount=x.unpaidAmounts[0];if(x.bondValues.length)x.bondValue=x.bondValues[0];
+  return x}
+const uxExecFound=x=>[x.execReqNo,x.unpaidAmount,x.filedDate,x.bondValue,x.customerCode].filter(v=>v!=null&&v!=='').length;
+async function uxReadExecLocal(file,onStep){
+  let t=await uxLocalPagesText(file,2,false),x=uxParseExecText(t);x._text=t;
+  if(uxExecFound(x)<2){onStep&&onStep('أقرأ صور الصفحات داخل جهازك… قد تاخذ دقيقة.');t=await uxLocalPagesText(file,2,true);const y=uxParseExecText(t);for(const k in y)if(x[k]==null||x[k]===''||(Array.isArray(x[k])&&!x[k].length))x[k]=y[k];x._text=t}
+  return x}
+function uxParseBondText(text){const lines=String(text||'').split(/\n+/).filter(l=>l.trim());const n=uxLN(text);
+  const no=uxDigitsIn(uxNear(lines,['رقم السند']),10,20)||((normDigits(String(text||'')).replace(/[ \t]/g,'').match(/\d{18}/)||[])[0]||null);
+  const due=n.includes('لدي الاطلاع')||n.includes('عند الاطلاع')?'ON_DEMAND':uxDateIn(uxNear(lines,['تاريخ الاستحقاق']));
+  return{bondNo:no,kind:n.includes('سند لامر')?'سند لأمر':n.includes('كمبياله')?'كمبيالة':n.includes('شيك')?'شيك':null,
+    amount:uxNumIn(uxNear(lines,['قيمة السند','مبلغ السند','المبلغ'])),amountWords:null,wordsValue:null,
+    issueDate:uxDateIn(uxNear(lines,['تاريخ الانشاء','تاريخ الاصدار','تاريخ التحرير','تاريخ السند'])),dueDate:due,
+    notes:'قُرئ داخل جهازك بدون إرسال لأي جهة — طابق القيم مع السند'}}
+async function uxReadBondLocal(file,onStep){
+  let x=uxParseBondText(await uxLocalPagesText(file,1,false));
+  if(x.amount==null||!x.issueDate){onStep&&onStep();const y=uxParseBondText(await uxLocalPagesText(file,1,true));for(const k in y)if(x[k]==null||x[k]==='')x[k]=y[k]}
+  return x}
 function uxAfter(text,labels){for(const l of labels){const re=new RegExp(l+'\\s*[:：\\-]?\\s*([^\\n]{2,60})');const m=re.exec(text);if(m)return m[1].replace(/[|_]+/g,' ').trim()}return null}
 function uxReadPage(raw){const t=normDigits(raw);const a=uxAr(raw);let type='other',best=0;
   for(const[k,kw]of UX_PAGE_RULES){const s=kw.reduce((n,w)=>n+(a.includes(w)?1:0),0);if(s>best){best=s;type=k}}
@@ -5640,25 +5710,27 @@ function uxToExec(c0){const c=rec('contracts',c0.id)||c0;if(!uxIsWhole(c)){toast
     claimAmount:h('input',{type:'number',min:'0',step:'0.01',dir:'ltr',value:bond&&bond.amount!=null?bond.amount:(String(c.bond_amount||'').replace(/[^\d.]/g,''))}),filed:h('input',{type:'date',value:todayISO()}),
     branch:h('input',{value:c.region||'',list:'uxTE_br'}),rep:h('input',{list:'uxTE_rep'}),notes:h('textarea',{rows:3})};
   const msg=h('p',{class:'small',role:'status'});
-  let execFile=null,fx=null;const fIn=h('input',{type:'file',hidden:true,accept:'.pdf,.png,.jpg,.jpeg,.webp'}),fMsg=h('p',{class:'small',role:'status'});
+  let execFile=null,fx=null;const fIn=h('input',{type:'file',hidden:true,accept:'.pdf,.png,.jpg,.jpeg,.webp'}),fMsg=h('p',{class:'small',role:'status'}),fTxt=h('div');
   const fSay=(t,k)=>{fMsg.textContent=t;fMsg.className='small '+(k==='bad'?'bad':k==='warn'?'warn':'')};
-  fIn.onchange=async()=>{const f=fIn.files[0];fIn.value='';if(!f)return;fx=null;execFile=null;
-    if(!aiEnabled()||!sampleFn){execFile=f;fSay('اخترتَ «'+f.name+'» وسيُرفق بالطلب. القراءة الآلية معطلة؛ أدخل البيانات يدويًا.','warn');return}
-    fSay('جارٍ قراءة الملف… تُرسل صورة أول صفحتين إلى Claude.');
-    try{const x=await uxReadExecFile(f),bad=uxExecCheckOwner(x,c);if(bad){fSay(bad,'bad');return}
-      execFile=f;fx=x;const num=v=>{const n=Number(String(v??'').replace(/[^\d.]/g,''));return v!=null&&v!==''&&n>0?n:null},dt=v=>parseAIDate(v)?.g||'';
+  fIn.onchange=async()=>{const f=fIn.files[0];fIn.value='';if(!f)return;fx=null;execFile=null;fTxt.replaceChildren();
+    const local=!aiEnabled()||!sampleFn;
+    fSay(local?'جارٍ قراءة الملف داخل جهازك… ما يطلع لأي جهة.':'جارٍ قراءة الملف… تُرسل صورة أول صفحتين إلى Claude.');
+    try{const x=await (local?uxReadExecLocal(f,t=>fSay(t)):uxReadExecFile(f)),bad=uxExecCheckOwner(x,c);if(bad){fSay(bad,'bad');return}
+      execFile=f;fx=x;if(x._text)fTxt.replaceChildren(h('details',{class:'small',style:'margin:4px 0'},h('summary',{style:'cursor:pointer'},'🔍 النص اللي قراه البرنامج من الملف'),h('pre',{dir:'auto',style:'white-space:pre-wrap;max-height:220px;overflow:auto;font-size:12px;background:var(--surface2,#161a21);padding:8px;border-radius:8px'},x._text.slice(0,4000))));const num=v=>{const n=Number(String(v??'').replace(/[^\d.]/g,''));return v!=null&&v!==''&&n>0?n:null},dt=v=>parseAIDate(v)?.g||'';
       if(x.execReqNo)I.reqNo.value=String(x.execReqNo).replace(/\s/g,'');if(num(x.unpaidAmount)!=null)I.claimAmount.value=num(x.unpaidAmount);if(dt(x.filedDate))I.filed.value=dt(x.filedDate);if(x.rep&&!I.rep.value.trim())I.rep.value=String(x.rep).trim();
       const lines=[x.requester?'مقدّم الطلب: '+x.requester:'',x.reason?'سبب الرفع: '+x.reason:'',num(x.bondValue)!=null?'قيمة السند التنفيذي: '+nf.format(num(x.bondValue))+' ريال'+(x.bondNo?' — سند نافذ رقم '+x.bondNo:''):'',x.lastMove&&dt(x.lastMove)?'تاريخ آخر حركة: '+fmtG(dt(x.lastMove)):'',x.repPhone?'جوال المندوب: '+x.repPhone:''].filter(Boolean);
       if(lines.length&&!I.notes.value.trim())I.notes.value=lines.join('\n');
+      const more=(x.execReqNos||[]).slice(1);more.forEach((no,i)=>{let r=X.find(r=>!r.reqNo.value.trim()&&!r.amt.value.trim());if(!r){addX();r=X[X.length-1]}r.reqNo.value=no;const a=num((x.unpaidAmounts||[])[i+1])??num((x.bondValues||[])[i+1]);if(a!=null)r.amt.value=a});
       const miss=[['رقم الطلب',x.execReqNo],['المبلغ',num(x.unpaidAmount)],['تاريخ الرفع',dt(x.filedDate)]].filter(([,v])=>!v).map(([l])=>l);
-      fSay(miss.length?`قُرئ الملف، لكن تعذرت قراءة: ${miss.join('، ')}. أدخلها يدويًا.`:'قُرئ الملف. راجع القيم مقابل الملف ثم اضغط رفع.',miss.length?'warn':'')}
-    catch(e){fSay(e.code==='unsupported'?e.message:aiErr(e)+' أدخل البيانات يدويًا.','bad')}};
+      const pre=local?'قُرئ الملف داخل جهازك':'قُرئ الملف';
+      fSay(miss.length===3?'اخترتَ «'+f.name+'» وسيُرفق بالطلب، لكن ما قدرت أقرأ رقم الطلب ولا المبلغ ولا التاريخ منه. أدخلها يدويًا.':miss.length?`${pre}، لكن تعذرت قراءة: ${miss.join('، ')}. أدخلها يدويًا.`:pre+'.'+((x.execReqNos||[]).length>1?` في الملف ${(x.execReqNos||[]).length} طلبات تنفيذ، وحطيت الباقي في «سند إضافي».`:'')+' راجع القيم مقابل الملف ثم اضغط رفع.',miss.length?'warn':'')}
+    catch(e){if(local)execFile=f;fSay(e.code==='unsupported'?e.message:local?'اخترتَ «'+f.name+'» وسيُرفق بالطلب، لكن تعذرت قراءته داخل الجهاز ('+(e.message||'خطأ غير معروف')+'). أدخل البيانات يدويًا.':aiErr(e)+' أدخل البيانات يدويًا.',local?'warn':'bad')}};
   const X=[];const extraBox=h('div',{class:'ux-form-w'});
   const addX=()=>{const x={reqNo:h('input',{dir:'ltr',placeholder:'رقم الطلب التنفيذي'}),amt:h('input',{type:'number',min:'0',step:'0.01',dir:'ltr',placeholder:'مبلغ السند'})};X.push(x);extraBox.append(h('div',{class:'ux-form-g',style:'margin-top:8px'},h('b',{class:'small'},'سند إضافي '+X.length+' (طلب تنفيذ مستقل)'),h('label',null,h('span',null,'رقم الطلب'),x.reqNo),h('label',null,h('span',null,'مبلغ السند'),x.amt)))};
   extraBox.prepend(h('button',{type:'button',class:'btn sm ghost',onclick:addX},'+ سند إضافي (طلب تنفيذ ثاني لنفس العميل)'));
   const body=h('div',null,
     h('p',{class:'small muted'},`بيتسوّى طلب تنفيذ جديد على «${c.trade_name||''}»${c.customer_code?' (كود '+c.customer_code+')':''}، وتنتقل له ${docs.length?docs.length+' ملف/ملفات العميل':'ملفات العميل'}، ويطلع العميل من ملفات الجملة. السجل القديم يروح للمحذوفات وتقدر تسترجعه.`),
-    h('div',{class:'row',style:'margin:10px 0 4px'},h('button',{type:'button',class:'btn primary sm',onclick:()=>fIn.click()},icon('sparkles'),'رفع ملف طلب التنفيذ وقراءته'),h('span',{class:'small muted'},'PDF أو صورة — يعبّي رقم الطلب والمبلغ وتاريخ الرفع والمندوب، ويُرفق الملف بالطلب'),fIn),fMsg,
+    h('div',{class:'row',style:'margin:10px 0 4px'},h('button',{type:'button',class:'btn primary sm',onclick:()=>fIn.click()},icon('sparkles'),'رفع ملف طلب التنفيذ وقراءته'),h('span',{class:'small muted'},'PDF أو صورة — يعبّي رقم الطلب والمبلغ وتاريخ الرفع والمندوب، ويُرفق الملف بالطلب'),fIn),fMsg,fTxt,
     h('div',{class:'ux-form-g'},mk('المنفذ ضده *',I.respondent),mk('طالب التنفيذ',I.applicant,dl('uxTE_app',top('applicant'))),mk('رقم الطلب التنفيذي',I.reqNo),mk('مبلغ المطالبة',I.claimAmount),mk('تاريخ التقديم',I.filed),mk('الفرع',I.branch,dl('uxTE_br',top('branch'))),mk('المندوب',I.rep,dl('uxTE_rep',top('rep')))),
     extraBox,h('label',{class:'ux-form-w'},h('span',null,'ملاحظات'),I.notes),msg);
   const go=h('button',{class:'btn primary',onclick:async()=>{const resp=I.respondent.value.trim();if(!resp){msg.textContent='اسم المنفذ ضده مطلوب.';return}
@@ -6184,11 +6256,14 @@ async function uxRepSharePdf(w,btn){
 /* ========== 18) محرك قارئ الملفات (OCR داخل البرنامج) ========== */
 const UXOE={run:false,cur:null,done:0,err:0,start:0,log:[],listeners:new Set()};
 function uxOcrQueue(){const ok=new Set();return recs('contracts').filter(c=>!c.ocrSuggest&&!c.ocrReviewed&&!c.ocrFailed&&recs('docs').some(d=>d.assetId&&(d.links||[]).includes('contracts:'+c.id)&&/pdf|png|jpe?g|webp/i.test(d.ext||d.mime||'')))}
-function uxOcrDocFor(c){const ds=recs('docs').filter(d=>d.assetId&&(d.links||[]).includes('contracts:'+c.id));return ds.find(d=>d.category==='ملف العميل الموقّع كاملًا')||ds.sort((a,b)=>(b.pages||0)-(a.pages||0))[0]}
-async function uxOcrOne(c){const d=uxOcrDocFor(c);if(!d)throw new Error('لا يوجد ملف');const bytes=await assetBytes(d);const isPdf=/pdf/i.test(d.ext||d.mime||'');let pages;
+/* نص سبق قراءته داخل البرنامج (بعلامات الصفحات) يُستفاد منه بدل إعادة قراءة كل صفحة بالصور — كانت تاخذ دقائق للملف الواحد */
+function uxOcrTextOk(d){return!!(d&&typeof d.text==='string'&&!d.truncated&&/— صفحة \d+ —/.test(d.text)&&/OCR/.test(d.textMethod||''))}
+function uxOcrDocFor(c){const ds=recs('docs').filter(d=>d.assetId&&(d.links||[]).includes('contracts:'+c.id));const full=d=>d.category==='ملف العميل الموقّع كاملًا';return ds.find(d=>full(d)&&uxOcrTextOk(d))||ds.find(uxOcrTextOk)||ds.find(full)||ds.sort((a,b)=>(b.pages||0)-(a.pages||0))[0]}
+async function uxOcrOne(c){const d=uxOcrDocFor(c);if(!d)throw new Error('لا يوجد ملف');const info={};let text='';
+  if(uxOcrTextOk(d)){const parts=d.text.split(/— صفحة (\d+) —\n?/);const n=Math.max(1,(parts.length-1)/2);UXOE.cur={c,page:n,pages:n};uxOeEmit();for(let i=1;i<parts.length;i+=2)info[+parts[i]]=uxReadPage(parts[i+1]||'');text=d.text}else{const bytes=await assetBytes(d);const isPdf=/pdf/i.test(d.ext||d.mime||'');let pages;
   if(isPdf){pages=(await renderPdfPages(bytes,14)).pages}else{pages=[{blob:new Blob([bytes],{type:d.mime||'image/jpeg'})}]}
-  const w=await uxLangWorker();const info={};let text='';
-  for(let i=0;i<pages.length;i++){if(!UXOE.run)throw new Error('stopped');UXOE.cur={c,page:i+1,pages:pages.length};uxOeEmit();const r=await w.recognize(pages[i].blob);const t=r.data.text||'';text+=`— صفحة ${i+1} —\n${t}\n`;info[i+1]=uxReadPage(t)}
+  const w=await uxLangWorker();
+  for(let i=0;i<pages.length;i++){if(!UXOE.run)throw new Error('stopped');UXOE.cur={c,page:i+1,pages:pages.length};uxOeEmit();const r=await w.recognize(pages[i].blob);const t=r.data.text||'';text+=`— صفحة ${i+1} —\n${t}\n`;info[i+1]=uxReadPage(t)}}
   const m=mergeClientData(info,null,null);const fields={};
   for(const[fk,it]of Object.entries(m)){const ck=CD_TO_CONTRACT[fk];if(!ck||!it||it.v==null||it.v==='')continue;if(it.alt&&it.alt.length&&/^(cr_no|e[12]_id|id_no|e[12]_mobile|manager_mobile|bond_amount|bond_no|bond_date|national_address|vat_no|cr_confirm)$/.test(ck))continue;if(fk==='contract_date'||ck==='ref_no'||ck==='date')continue;fields[ck]=String(it.v)}
   const clean=uxOcrClean({fields});await writeDoc('contracts',c.id,{ocrSuggest:{fields:clean.fields,dropped:clean.dropped,at:new Date().toISOString(),doc:d.id}},(rec('contracts',c.id)||c).rev,{force:true});
