@@ -28,7 +28,7 @@
       shown.length?el('div',{class:'fx-lane-list'},shown.map((it,i)=>el('button',{type:'button',class:'fx-item',style:'--i:'+i,onclick:it.go},
         el('span',{class:'fx-item-dot'}),
         el('span',{class:'fx-item-t'},el('b',null,it.t),it.s?el('small',null,it.s):null),
-        it.days!=null?el('span',{class:'fx-item-d'},'بعد '+it.days+' '+(it.days===1?'يوم':it.days===2?'يومين':'أيام')):it.d?el('span',{class:'fx-item-d'},safe(()=>fmtDate(it.d,false),'')):null))):el('div',{class:'fx-lane-empty'},empty),
+        it.days!=null?el('span',{class:'fx-item-d'},(it.days===1?'بعد يوم':it.days===2?'بعد يومين':'بعد '+it.days+' أيام')):it.d?el('span',{class:'fx-item-d'},safe(()=>fmtDate(it.d,false),'')):null))):el('div',{class:'fx-lane-empty'},empty),
       items.length>4?el('a',{href:'#alerts',class:'fx-more'},'عرض الكل ('+items.length+')'):null)}
   function todayPanel(){
     const L=todayItems();const n=L.late.length+L.today.length+L.week.length;
