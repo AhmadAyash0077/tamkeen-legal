@@ -6389,15 +6389,16 @@ function uxCtBondInfo(r){const b=(typeof contractBonds==='function'?contractBond
   const date=dateG(r.bond_date)||dateG(b?.issueDate)||null;const t=String(r.bond_type||b?.kind||b?.type||'');
   const kind=/ما فيه/.test(t)?'none':/إلكتروني\s*\+\s*ورقي/.test(t)?'both':/إلكتروني|نافذ/.test(t)?'elec':/ورقي/.test(t)?'paper':'';
   const amount=r.bond_amount!=null&&r.bond_amount!==''?Number(r.bond_amount):(b&&b.amount!=null?Number(b.amount):null);
-  const R=bondRule();const exp=date&&R.enabled?addYearsISO(date,R.years):null;const left=exp?daysUntil(exp):null;
-  return{date,kind,amount,exp,left,expired:left!=null&&left<0,soon:left!=null&&left>=0&&left<=180}}
+  const pending=!!(typeof uxIsWhole==='function'&&uxIsWhole(r)&&r.status!=='ساري'&&!(r.stages&&r.stages.bondSignedAt)&&(date||kind||amount!=null));/* سند ملف جملة لم يُوقَّع بعد: لا يُحسب له سريان ولا انتهاء */
+  const R=bondRule();const exp=!pending&&date&&R.enabled?addYearsISO(date,R.years):null;const left=exp?daysUntil(exp):null;
+  return{date,kind,amount,exp,left,pending,expired:left!=null&&left<0,soon:left!=null&&left>=0&&left<=180}}
 const UX_BK_KIND={elec:['إلكتروني','info'],paper:['ورقي','brass'],both:['إلكتروني + ورقي','info'],none:['ما فيه سند','']};
 function uxCtBondCell(r){const x=uxCtBondInfo(r);if(!x.date&&!x.kind&&x.amount==null)return h('span',{class:'muted'},'—');
   const k=UX_BK_KIND[x.kind];
   return h('div',{class:'ux-bcell'},
     h('div',null,k?h('span',{class:'pill '+k[1]},k[0]):h('span',{class:'pill'},'النوع غير محدد'),x.amount!=null&&!isNaN(x.amount)?h('span',{class:'num',style:'margin-inline-start:6px'},nf.format(x.amount)):null),
     h('small',{class:'muted'},x.date?'بتاريخ '+fmtG(x.date):'بدون تاريخ'),
-    x.exp?h('span',{class:'pill '+(x.expired?'bad':x.soon?'warn':'ok'),title:`${bondRule().years} سنوات من تاريخ السند`},x.expired?'منتهي منذ '+spanAr(-x.left):x.soon?'ينتهي بعد '+spanAr(x.left):'ساري حتى '+fmtG(x.exp)):null)}
+    x.pending?h('span',{class:'pill warn',title:'السريان والانتهاء يُحسبان بعد توقيع السند'},'بانتظار توقيع السند'):x.exp?h('span',{class:'pill '+(x.expired?'bad':x.soon?'warn':'ok'),title:`${bondRule().years} سنوات من تاريخ السند`},x.expired?'منتهي منذ '+spanAr(-x.left):x.soon?'ينتهي بعد '+spanAr(x.left):'ساري حتى '+fmtG(x.exp)):null)}
 const UX_BF_OPTS=[['','كل السندات'],['elec','إلكتروني (يشمل المزدوج)'],['paper','ورقي (يشمل المزدوج)'],['both','إلكتروني + ورقي'],['expired','منتهي (أكثر من 4 سنوات)'],['soon','ينتهي خلال 6 أشهر'],['valid','ساري'],['nodate','بدون تاريخ سند'],['notype','النوع غير محدد']];
 function uxBfMatch(r,v){if(!v)return true;const x=uxCtBondInfo(r);
   return v==='elec'?x.kind==='elec'||x.kind==='both':v==='paper'?x.kind==='paper'||x.kind==='both':v==='both'?x.kind==='both':v==='expired'?x.expired:v==='soon'?x.soon:v==='valid'?(x.exp&&!x.expired):v==='nodate'?!x.date:v==='notype'?!x.kind:true}
