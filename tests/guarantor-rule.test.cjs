@@ -1,5 +1,5 @@
 'use strict';
-// قاعدة الكفيل الضامن: السند الأكبر من 150,000 ر.س يلزمه كفيل باسمه ورقم هويته. المساوي لـ 150,000 لا يلزمه.
+// قاعدة الكفيل الضامن: السند من 150,000 ر.س فأكثر يلزمه كفيل باسمه ورقم هويته، إلا بتعميد الرئيس التنفيذي.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -10,10 +10,15 @@ const b = src.indexOf('function uxStages(');
 assert.ok(a > 0 && b > a, 'تعذر العثور على قاعدة الكفيل');
 const { needs, ok, limit } = new Function(src.slice(a, b) + '\nreturn {needs:uxNeedsGuarantor,ok:uxGuarantorOk,limit:UXSG_G_LIMIT};')();
 
-test('الحد 150,000 والمبلغ المساوي لا يحتاج كفيلًا', () => {
+test('الحد 150,000 والمبلغ المساوي له يحتاج كفيلًا، وما دونه لا', () => {
   assert.equal(limit, 150000);
-  assert.equal(needs({ bond_amount: '150000' }), false);
+  assert.equal(needs({ bond_amount: '150000' }), true);
+  assert.equal(needs({ bond_amount: '149999' }), false);
   assert.equal(needs({ bond_amount: '100000' }), false);
+});
+test('تعميد الرئيس التنفيذي يعفي من الكفيل', () => {
+  assert.equal(needs({ bond_amount: '200000', bondGuarantorWaiver: { on: true } }), false);
+  assert.equal(needs({ bond_amount: '200000', bondGuarantorWaiver: { on: false } }), true);
 });
 test('المبلغ الأكبر بدون كفيل يحتاج كفيلًا', () => {
   assert.equal(needs({ bond_amount: '150001' }), true);
