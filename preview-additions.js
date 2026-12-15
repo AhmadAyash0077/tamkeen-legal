@@ -97,7 +97,7 @@
       const f=CHECK[name];const t0=performance.now();let ok=true,err='';
       if(f){try{f()}catch(e){ok=false;err=e.message||'خطأ'}}
       const ms=Math.max(1,Math.round(performance.now()-t0));
-      em.append(el('span',{class:'fx-run '+(ok?'fx-ok':'fx-bad')},ok?`✓ اشتغل فعلًا الساعة ${hhmm(new Date())}`+(f?` · ${ms} م.ث`:''):`⚠ توقف: ${err}`))}}
+      em.append(el('span',{class:'fx-run '+(ok?'fx-ok':'fx-bad')},ok?`✓ اشتغل فعلًا الساعة ${hhmm(new Date())}`:`⚠ توقف: ${err}`))}}
 
   /* ---------- التركيب ---------- */
   let busy=false;

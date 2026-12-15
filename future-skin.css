@@ -150,5 +150,5 @@ html[data-skin="silver"] :is(.kpi b,.kpi .v,.num,.big,.stat b){
 html[data-skin="silver"] .fx-qr,html .fx-qr{color:#0b0d11!important;-webkit-text-fill-color:#0b0d11!important;opacity:1!important;background:linear-gradient(180deg,#ffffff,#c3ccd8)!important;text-shadow:none!important;filter:none!important}
 html .fx-qr span{-webkit-text-fill-color:initial}
 
-.ai-emp em{flex-wrap:wrap}.ai-emp em .fx-run{flex-basis:100%;font-size:.74rem;font-weight:700;padding:3px 8px;border-radius:999px;width:max-content;margin-top:3px}
+.ai-emp em{flex-wrap:wrap}.ai-emp em .fx-run{flex-basis:100%;font-size:.74rem;font-weight:700;padding:3px 8px;border-radius:999px;max-width:100%;box-sizing:border-box;margin-top:3px;white-space:normal}
 .ai-emp em .fx-run.fx-ok{color:#0f7a55;background:rgba(48,209,140,.14)}.ai-emp em .fx-run.fx-bad{color:#c2263f;background:rgba(255,69,58,.12)}
