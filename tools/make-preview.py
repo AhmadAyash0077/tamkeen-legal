@@ -8,7 +8,7 @@ demo='<script src="v2/demo-data.js?v=1"></script><script>document.documentElemen
 rep=[('<meta charset="utf-8">','<meta charset="utf-8">'+shim+'<!--DEMO-->',1),
  ("const DBN='tamkeen-legal-local'","const DBN=/[?&]shots/.test(location.search)?'tamkeen-legal-shots':'tamkeen-legal-preview3'",1),
  ("const ready=(async()=>{idb=await open();for(const[k,v]of await all('docs'))mem.set(k,v);",
-  "const ready=(async()=>{idb=await open();for(const[k,v]of await all('docs'))mem.set(k,v);if(!mem.size&&window.TL_DEMO){const t=new Date(Date.now()+3*3600e3).toISOString().slice(0,10);const D=window.TL_DEMO(t);for(const[c,arr]of Object.entries(D))if(Array.isArray(arr))for(const r of arr){const{id,...rest}=r;if(Array.isArray(rest.deadlines))rest.deadlines=rest.deadlines.map(x=>({kind:x.label,...x}));mem.set(c+'/'+id,rest)}}",1),
+  "const ready=(async()=>{idb=await open();for(const[k,v]of await all('docs'))mem.set(k,v);if(![...mem.keys()].some(k=>['cases','executions','hearings'].includes(k.split('/')[0]))&&window.TL_DEMO){const t=new Date(Date.now()+3*3600e3).toISOString().slice(0,10);const D=window.TL_DEMO(t);for(const[c,arr]of Object.entries(D))if(Array.isArray(arr))for(const r of arr){const{id,...rest}=r;if(Array.isArray(rest.deadlines))rest.deadlines=rest.deadlines.map(x=>({kind:x.label,...x}));mem.set(c+'/'+id,rest)}}",1),
  ("  window.claude={use:async n=>{const mode=await start();","  window.__cloudOff={use:async n=>{const mode=await start();",1),
  ("<title>المساعد القانوني — تمكين الدولية</title>","<title>معاينة — المساعد القانوني (بيانات وهمية)</title>",1)]
 for a,b,n in rep:
