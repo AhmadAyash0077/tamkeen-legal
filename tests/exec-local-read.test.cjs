@@ -77,3 +77,7 @@ test('a long single number up to 14 digits stays whole, phone is ignored',()=>{
   const x=L.uxParseExecText('رقم طلب التنفيذ 4100000001 جوال 0500000001');
   assert.deepEqual(x.execReqNos,['4100000001']);
 });
+test('a 15-digit request number next to a hyphen date is read whole',()=>{
+  const x=L.uxParseExecText('رقم طلب التنفيذ 2026-12-5 409990001112223');
+  assert.deepEqual(x.execReqNos,['409990001112223']);
+});

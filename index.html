@@ -5301,9 +5301,9 @@ function uxExecNos(lines){const L=['رقم طلب التنفيذ','رقم الط
   for(let k=Math.max(0,idx-2);k<=Math.min(lines.length-1,idx+3);k++){const raw=normDigits(String(lines[k]).normalize('NFKC'));if(k!==idx&&skip.test(uxLN(raw)))continue;
     const t=raw.replace(/\d{4}[\/\-.]\d{1,2}[\/\-.]\d{1,2}|\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4}/g,' ').replace(/\b\d{2,4}(?: \d{2,4}){2,}\b/g,m=>m.replace(/ /g,''));
     for(const m of t.matchAll(/\d+(?:[.,٫٬]\d+)*/g)){const r=m[0];if(/[.,٫٬]/.test(r))continue;if(/^05\d{8}$/.test(r)||r.length===18)continue;
-      if(r.length>=8&&r.length<=14)add(r);else if(r.length>=16&&r.length<=28&&r.length%2===0){add(r.slice(0,r.length/2));add(r.slice(r.length/2))}}}
+      if(r.length>=8&&r.length<=16)add(r);else if(r.length>=20&&r.length<=32&&r.length%2===0){add(r.slice(0,r.length/2));add(r.slice(r.length/2))}}}
   return o}
-function uxDigitsAll(arr,min,max){max=max||14;const o=[];for(const s of arr){const t=String(s).replace(/\d{4}[\/\-.]\d{1,2}[\/\-.]\d{1,2}|\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4}/g,' ');
+function uxDigitsAll(arr,min,max){max=max||16;const o=[];for(const s of arr){const t=String(s).replace(/\d{4}[\/\-.]\d{1,2}[\/\-.]\d{1,2}|\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4}/g,' ');
     for(const m of t.matchAll(/\d+(?:[ \-]\d+)*/g)){const j=m[0].replace(/\D/g,'');if(j.length>=min&&j.length<=max)o.push(j);else m[0].split(/[ \-]/).filter(x=>x.length>=min&&x.length<=max).forEach(x=>o.push(x))}}return[...new Set(o)]}
 function uxNumAll(arr){const o=[];for(const s of arr){for(const m of String(s).replace(/(\d)[,٬](\d{3})/g,'$1$2').replace(/\d{4}[\/\-.]\d{1,2}[\/\-.]\d{1,2}|\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4}/g,' ').matchAll(/\d+(?:[.٫]\d+)?/g)){const v=Number(m[0].replace('٫','.'));if(v>0&&!/^(19|20)\d{2}$|^14\d{2}$/.test(m[0])&&m[0].replace(/\D/g,'').length<=9)o.push(v)}}return o}
 function uxDigitsIn(arr,min,max){max=max||14;for(const s of arr){const t=String(s).replace(/\d{4}[\/\-.]\d{1,2}[\/\-.]\d{1,2}|\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4}/g,' ');
