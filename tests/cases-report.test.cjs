@@ -17,3 +17,13 @@ test('قيد النظر أول ثم المفتوحة ثم المنتهية',()=>
   const rs=[{status:'منتهية'},{status:'صدر حكم'},{status:'قيد النظر'},{najizStatus:'قيد النظر'}];
   assert.deepStrictEqual(rs.map(g),[2,1,0,0]);
 });
+test('تصدير PDF ما يطيح إذا صارت لوحة الخلفية بمقاس صفر',()=>{
+  const {safeCanvasPattern}=require('../cases-report.js');
+  const seen=[];const P={createPattern(img){if(!img.width||!img.height)throw Error('canvas element with a width or height of 0');seen.push([img.width,img.height]);return 'pat'}};
+  const doc={createElement:()=>({width:0,height:0})};
+  assert.strictEqual(safeCanvasPattern(P,doc),true);
+  assert.strictEqual(safeCanvasPattern(P,doc),false);
+  assert.strictEqual(P.createPattern({width:0,height:12},'repeat'),'pat');
+  assert.strictEqual(P.createPattern({width:40,height:2},'repeat'),'pat');
+  assert.deepStrictEqual(seen,[[1,1],[40,2]]);
+});

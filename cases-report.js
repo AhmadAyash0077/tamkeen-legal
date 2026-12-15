@@ -112,6 +112,19 @@
 .uxr.fx .uxr-pg{color:#4e6488}
 @media print{.print-sheet.uxr.fx .fxwm{position:fixed}}
 `;
+  /* حماية تصدير PDF: html2canvas يرسم كل خلفية متدرجة على لوحة بمقاس العنصر، وإذا كان المقاس كسرًا أقل من بكسل
+     (خط رفيع، أو تكبير الشاشة في المتصفح) تصير اللوحة 0 ويطيح التصدير كله بخطأ createPattern.
+     هنا نرسم بدلها نقش شفاف بحجم بكسل؛ الفرق ما يُرى والتقرير يكمل. */
+  function safeCanvasPattern(P,doc){
+    if(!P||typeof P.createPattern!=='function'||P.createPattern.uxSafe)return false;
+    const orig=P.createPattern;
+    const f=function(img,rep){
+      if(img&&typeof img.width==='number'&&(img.width<1||img.height<1)){
+        const c=(doc||(typeof document!=='undefined'?document:null))?.createElement('canvas');
+        if(!c)return null;c.width=1;c.height=1;return orig.call(this,c,rep)}
+      return orig.call(this,img,rep)};
+    f.uxSafe=true;P.createPattern=f;return true}
+  try{if(root.CanvasRenderingContext2D)safeCanvasPattern(root.CanvasRenderingContext2D.prototype)}catch(e){}
   root.caseClaimBrief=caseClaimBrief;root.caseGroupOf=caseGroupOf;root.uxCasesReport=uxCasesReport;root.UXR_FX_CSS=UXR_FX_CSS;
-  if(typeof module!=='undefined'&&module.exports)module.exports={caseClaimBrief,caseGroupOf,claimItems};
+  if(typeof module!=='undefined'&&module.exports)module.exports={caseClaimBrief,caseGroupOf,claimItems,safeCanvasPattern};
 })(typeof window!=='undefined'?window:globalThis);
