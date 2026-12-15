@@ -165,10 +165,8 @@ html .fx-qr span{-webkit-text-fill-color:initial}
 html[data-skin="silver"] .dual>select{flex:0 0 82px!important;width:82px!important;padding-inline:8px!important}
 html[data-skin="silver"] .dual>span>input[type=date]{padding-inline:8px 6px!important;min-width:128px;font-size:.95em}
 
-/* حجم أصغر للبرنامج كله */
+/* مسافات مرتبة للوحات */
 .fx-panel{padding:16px 18px;margin:12px 0;border-radius:18px}
-.fx-panel h2{font-size:18px}
-.fx-sub{font-size:12px}
 .fx-lanes,.fx-flow{gap:10px}
 .fx-lane{padding:11px;border-radius:13px}
 .fx-stage{padding:12px;border-radius:13px}
