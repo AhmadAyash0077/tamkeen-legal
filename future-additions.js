@@ -107,7 +107,7 @@
       const hero=home.querySelector('.ux-hero');const t=safe(todayPanel,null),m=safe(moneyPanel,null);
       if(t)hero.after(t);if(m)(t||hero).after(m)}
     empStatus(document);
-    if(!document.querySelector('.fx-qr-float')&&document.body&&document.querySelector('.rail nav')){const f=quickBtn('fx-qr-float');document.body.append(f)}
+    document.querySelectorAll('.fx-qr-float').forEach(b=>b.remove()); /* زر واحد فقط: اللي داخل شاشة اليوم */
   }finally{busy=false}}
   let raf=0;const kick=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;mount()})};
   addEventListener('DOMContentLoaded',()=>{new MutationObserver(kick).observe(document.body,{childList:true,subtree:true});kick()});

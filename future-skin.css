@@ -146,7 +146,7 @@ html[data-skin="silver"] input[type=date],html[data-skin="silver"] input[type=ti
 .fx-money-foot b{color:#f0f3f8}
 .fx-qr{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;border:1px solid rgba(223,229,238,.35);background:linear-gradient(180deg,#f2f5f9,#b9c3d1);color:#0b0d11;font:600 13px 'Readex Pro',system-ui;cursor:pointer;box-shadow:0 10px 30px -12px rgba(223,229,238,.55);transition:.2s;white-space:nowrap}
 .fx-qr:hover{transform:translateY(-2px);box-shadow:0 14px 36px -12px rgba(223,229,238,.7)}
-.fx-qr-float{position:fixed;left:22px;bottom:22px;z-index:900}
+.fx-qr-float{display:none!important}
 .fx-qr-menu{position:fixed;z-index:1000;min-width:230px;padding:8px;border-radius:16px;background:rgba(15,18,23,.96);backdrop-filter:blur(14px);border:1px solid rgba(223,229,238,.2);box-shadow:0 30px 70px -20px #000;animation:fxIn .2s both;font-family:'Readex Pro',system-ui}
 .fx-qr-h{padding:8px 10px;font-size:12px;color:#9aa6b8}
 .fx-qr-menu button{all:unset;cursor:pointer;display:flex;gap:10px;align-items:center;width:calc(100% - 20px);padding:10px;border-radius:10px;color:#eef2f8;font-size:13.5px}
