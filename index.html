@@ -2011,6 +2011,11 @@ html[data-ui][data-ui] .ux-kpi-v{font-size:clamp(1.2rem,1.45vw,1.65rem)!importan
 .ux-mod{padding:12px 14px!important;gap:8px!important}
 .ux-strip{padding:8px!important}
 @media (max-width:1100px){html[data-ui][data-ui] .ux-hero{grid-template-columns:1fr}}
+/* الشريط العلوي ملتصق بأعلى الشاشة: ما يطلع المحتوى فوقه وقت التمرير */
+html[data-ui][data-ui] .topbar{top:0!important;margin-top:0!important;border-top-left-radius:0!important;border-top-right-radius:0!important}
+/* المؤشرات: 3 في الصف على الشاشات المتوسطة عشان ما يتكسر النص */
+@media (max-width:1500px){.ux-kpis{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media (max-width:640px){.ux-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media (max-width:760px){.content{padding-inline:10px!important;padding-block:12px 56px!important}.panel{padding:12px!important}html[data-ui][data-ui] .ux-hero{padding:14px!important}html[data-ui][data-ui] .ux-hero h1{font-size:1.3rem!important}}
 /* رفع ملف الجملة لطلب التنفيذ */
 .ux-toexec{margin-inline-start:6px;padding:3px 10px;font-size:12px;border-color:color-mix(in srgb,#ff9f0a 55%,transparent);color:#ff9f0a;background:color-mix(in srgb,#ff9f0a 10%,transparent);white-space:nowrap}
