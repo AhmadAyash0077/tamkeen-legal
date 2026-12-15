@@ -5295,6 +5295,14 @@ function uxNear(lines,labels,withNext){const L=labels.map(uxLN);const out=[];
   lines.forEach((ln,i)=>{const n=uxLN(ln);for(const l of L){if(n.includes(l)){out.push(normDigits(ln.normalize('NFKC')).replace(/[ً-ْـ]/g,'').replace(uxLabelRe(l),' '));if(withNext!==false)for(let k=i+1;k<lines.length&&k<=i+4;k++){const nx=normDigits(lines[k].normalize('NFKC'));if(/[\u0621-\u064A]/.test(nx)&&!(k===i+1&&uxLN(ln).length<=l.length+2))break;out.push(nx);if(/[\u0621-\u064A]/.test(nx))break}break}}});return out}
 function uxNumIn(arr,minDigits){for(const s of arr){for(const m of String(s).replace(/(\d)[,٬](\d{3})/g,'$1$2').matchAll(/\d+(?:[.٫]\d+)?/g)){const v=Number(m[0].replace('٫','.'));if(m[0].replace(/\D/g,'').length>=(minDigits||1)&&v>0&&!/^(19|20)\d{2}$|^14\d{2}$/.test(m[0]))return v}}return null}
 function uxDateIn(arr){for(const s of arr){const d=uxDates(String(s));const g=d.find(x=>x[0]==='G');if(g)return g;if(d[0])return d[0]}return null}
+/* رقم/أرقام طلب التنفيذ: يدوّر حول عنوانه (سطرين فوق و3 تحت) لأن الرقمين أحيانًا فوق بعض والعنوان بينهم */
+function uxExecNos(lines){const L=['رقم طلب التنفيذ','رقم الطلب التنفيذي','رقم الطلب'].map(uxLN);let idx=-1;for(const l of L){idx=lines.findIndex(ln=>uxLN(ln).includes(l));if(idx>=0)break}if(idx<0)return[];
+  const o=[],add=v=>{if(!o.includes(v))o.push(v)},skip=/جوال|هاتف|الهويه|السجل التجاري|رقم السند/;
+  for(let k=Math.max(0,idx-2);k<=Math.min(lines.length-1,idx+3);k++){const raw=normDigits(String(lines[k]).normalize('NFKC'));if(k!==idx&&skip.test(uxLN(raw)))continue;
+    const t=raw.replace(/\d{4}[\/\-.]\d{1,2}[\/\-.]\d{1,2}|\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4}/g,' ').replace(/\b\d{2,4}(?: \d{2,4}){2,}\b/g,m=>m.replace(/ /g,''));
+    for(const m of t.matchAll(/\d+(?:[.,٫٬]\d+)*/g)){const r=m[0];if(/[.,٫٬]/.test(r))continue;if(/^05\d{8}$/.test(r)||r.length===18)continue;
+      if(r.length>=8&&r.length<=14)add(r);else if(r.length>=16&&r.length<=28&&r.length%2===0){add(r.slice(0,r.length/2));add(r.slice(r.length/2))}}}
+  return o}
 function uxDigitsAll(arr,min,max){max=max||14;const o=[];for(const s of arr){const t=String(s).replace(/\d{4}[\/\-.]\d{1,2}[\/\-.]\d{1,2}|\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4}/g,' ');
     for(const m of t.matchAll(/\d+(?:[ \-]\d+)*/g)){const j=m[0].replace(/\D/g,'');if(j.length>=min&&j.length<=max)o.push(j);else m[0].split(/[ \-]/).filter(x=>x.length>=min&&x.length<=max).forEach(x=>o.push(x))}}return[...new Set(o)]}
 function uxNumAll(arr){const o=[];for(const s of arr){for(const m of String(s).replace(/(\d)[,٬](\d{3})/g,'$1$2').replace(/\d{4}[\/\-.]\d{1,2}[\/\-.]\d{1,2}|\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4}/g,' ').matchAll(/\d+(?:[.٫]\d+)?/g)){const v=Number(m[0].replace('٫','.'));if(v>0&&!/^(19|20)\d{2}$|^14\d{2}$/.test(m[0])&&m[0].replace(/\D/g,'').length<=9)o.push(v)}}return o}
@@ -5305,7 +5313,7 @@ function uxNameIn(arr){for(const s of arr){if(/المبلغ|السداد|تار�
 function uxParseExecText(text){const lines=String(text||'').split(/\n+/).filter(l=>l.trim());const all=normDigits(String(text||'').normalize('NFKC'));
   const code=(all.match(/C\s*W\s*[-–]?\s*\d{4,}/i)||[''])[0].replace(/\s/g,'').toUpperCase().replace(/^CW-?/,'CW-');
   const x={customerName:null,customerCode:code||null,
-    execReqNos:uxDigitsAll(uxNear(lines,['رقم طلب التنفيذ','رقم الطلب التنفيذي']),6),unpaidAmounts:uxNumAll(uxNear(lines,['المبلغ المطلوب','لم يتم السداد','المبلغ المتبقي'])),bondValues:uxNumAll(uxNear(lines,['قيمة السند التنفيذي','قيمة السند'])),
+    execReqNos:(()=>{const a=uxExecNos(lines);return a.length?a:uxDigitsAll(uxNear(lines,['رقم طلب التنفيذ','رقم الطلب التنفيذي']),6)})(),unpaidAmounts:uxNumAll(uxNear(lines,['المبلغ المطلوب','لم يتم السداد','المبلغ المتبقي'])),bondValues:uxNumAll(uxNear(lines,['قيمة السند التنفيذي','قيمة السند'])),
     filedDate:uxDateIn(uxNear(lines,['تم رفع الطلب بتاريخ','تاريخ رفع الطلب','تاريخ تقديم الطلب'])),
     unpaidAmount:uxNumIn(uxNear(lines,['المبلغ المطلوب','لم يتم السداد','المبلغ المتبقي'])),
     bondValue:uxNumIn(uxNear(lines,['قيمة السند التنفيذي','قيمة السند'])),
@@ -5318,8 +5326,8 @@ function uxParseExecText(text){const lines=String(text||'').split(/\n+/).filter(
   return x}
 const uxExecFound=x=>[x.execReqNo,x.unpaidAmount,x.filedDate,x.bondValue,x.customerCode].filter(v=>v!=null&&v!=='').length;
 async function uxReadExecLocal(file,onStep){
-  let t=await uxLocalPagesText(file,2,false),x=uxParseExecText(t);
-  if(uxExecFound(x)<2){onStep&&onStep('أقرأ صور الصفحات داخل جهازك… قد تاخذ دقيقة.');t=await uxLocalPagesText(file,2,true);const y=uxParseExecText(t);for(const k in y)if(x[k]==null||x[k]==='')x[k]=y[k]}
+  let t=await uxLocalPagesText(file,2,false),x=uxParseExecText(t);x._text=t;
+  if(uxExecFound(x)<2){onStep&&onStep('أقرأ صور الصفحات داخل جهازك… قد تاخذ دقيقة.');t=await uxLocalPagesText(file,2,true);const y=uxParseExecText(t);for(const k in y)if(x[k]==null||x[k]===''||(Array.isArray(x[k])&&!x[k].length))x[k]=y[k];x._text=t}
   return x}
 function uxParseBondText(text){const lines=String(text||'').split(/\n+/).filter(l=>l.trim());const n=uxLN(text);
   const no=uxDigitsIn(uxNear(lines,['رقم السند']),10,20)||((normDigits(String(text||'')).replace(/[ \t]/g,'').match(/\d{18}/)||[])[0]||null);
@@ -5701,13 +5709,13 @@ function uxToExec(c0){const c=rec('contracts',c0.id)||c0;if(!uxIsWhole(c)){toast
     claimAmount:h('input',{type:'number',min:'0',step:'0.01',dir:'ltr',value:bond&&bond.amount!=null?bond.amount:(String(c.bond_amount||'').replace(/[^\d.]/g,''))}),filed:h('input',{type:'date',value:todayISO()}),
     branch:h('input',{value:c.region||'',list:'uxTE_br'}),rep:h('input',{list:'uxTE_rep'}),notes:h('textarea',{rows:3})};
   const msg=h('p',{class:'small',role:'status'});
-  let execFile=null,fx=null;const fIn=h('input',{type:'file',hidden:true,accept:'.pdf,.png,.jpg,.jpeg,.webp'}),fMsg=h('p',{class:'small',role:'status'});
+  let execFile=null,fx=null;const fIn=h('input',{type:'file',hidden:true,accept:'.pdf,.png,.jpg,.jpeg,.webp'}),fMsg=h('p',{class:'small',role:'status'}),fTxt=h('div');
   const fSay=(t,k)=>{fMsg.textContent=t;fMsg.className='small '+(k==='bad'?'bad':k==='warn'?'warn':'')};
-  fIn.onchange=async()=>{const f=fIn.files[0];fIn.value='';if(!f)return;fx=null;execFile=null;
+  fIn.onchange=async()=>{const f=fIn.files[0];fIn.value='';if(!f)return;fx=null;execFile=null;fTxt.replaceChildren();
     const local=!aiEnabled()||!sampleFn;
     fSay(local?'جارٍ قراءة الملف داخل جهازك… ما يطلع لأي جهة.':'جارٍ قراءة الملف… تُرسل صورة أول صفحتين إلى Claude.');
     try{const x=await (local?uxReadExecLocal(f,t=>fSay(t)):uxReadExecFile(f)),bad=uxExecCheckOwner(x,c);if(bad){fSay(bad,'bad');return}
-      execFile=f;fx=x;const num=v=>{const n=Number(String(v??'').replace(/[^\d.]/g,''));return v!=null&&v!==''&&n>0?n:null},dt=v=>parseAIDate(v)?.g||'';
+      execFile=f;fx=x;if(x._text)fTxt.replaceChildren(h('details',{class:'small',style:'margin:4px 0'},h('summary',{style:'cursor:pointer'},'🔍 النص اللي قراه البرنامج من الملف'),h('pre',{dir:'auto',style:'white-space:pre-wrap;max-height:220px;overflow:auto;font-size:12px;background:var(--surface2,#161a21);padding:8px;border-radius:8px'},x._text.slice(0,4000))));const num=v=>{const n=Number(String(v??'').replace(/[^\d.]/g,''));return v!=null&&v!==''&&n>0?n:null},dt=v=>parseAIDate(v)?.g||'';
       if(x.execReqNo)I.reqNo.value=String(x.execReqNo).replace(/\s/g,'');if(num(x.unpaidAmount)!=null)I.claimAmount.value=num(x.unpaidAmount);if(dt(x.filedDate))I.filed.value=dt(x.filedDate);if(x.rep&&!I.rep.value.trim())I.rep.value=String(x.rep).trim();
       const lines=[x.requester?'مقدّم الطلب: '+x.requester:'',x.reason?'سبب الرفع: '+x.reason:'',num(x.bondValue)!=null?'قيمة السند التنفيذي: '+nf.format(num(x.bondValue))+' ريال'+(x.bondNo?' — سند نافذ رقم '+x.bondNo:''):'',x.lastMove&&dt(x.lastMove)?'تاريخ آخر حركة: '+fmtG(dt(x.lastMove)):'',x.repPhone?'جوال المندوب: '+x.repPhone:''].filter(Boolean);
       if(lines.length&&!I.notes.value.trim())I.notes.value=lines.join('\n');
@@ -5721,7 +5729,7 @@ function uxToExec(c0){const c=rec('contracts',c0.id)||c0;if(!uxIsWhole(c)){toast
   extraBox.prepend(h('button',{type:'button',class:'btn sm ghost',onclick:addX},'+ سند إضافي (طلب تنفيذ ثاني لنفس العميل)'));
   const body=h('div',null,
     h('p',{class:'small muted'},`بيتسوّى طلب تنفيذ جديد على «${c.trade_name||''}»${c.customer_code?' (كود '+c.customer_code+')':''}، وتنتقل له ${docs.length?docs.length+' ملف/ملفات العميل':'ملفات العميل'}، ويطلع العميل من ملفات الجملة. السجل القديم يروح للمحذوفات وتقدر تسترجعه.`),
-    h('div',{class:'row',style:'margin:10px 0 4px'},h('button',{type:'button',class:'btn primary sm',onclick:()=>fIn.click()},icon('sparkles'),'رفع ملف طلب التنفيذ وقراءته'),h('span',{class:'small muted'},'PDF أو صورة — يعبّي رقم الطلب والمبلغ وتاريخ الرفع والمندوب، ويُرفق الملف بالطلب'),fIn),fMsg,
+    h('div',{class:'row',style:'margin:10px 0 4px'},h('button',{type:'button',class:'btn primary sm',onclick:()=>fIn.click()},icon('sparkles'),'رفع ملف طلب التنفيذ وقراءته'),h('span',{class:'small muted'},'PDF أو صورة — يعبّي رقم الطلب والمبلغ وتاريخ الرفع والمندوب، ويُرفق الملف بالطلب'),fIn),fMsg,fTxt,
     h('div',{class:'ux-form-g'},mk('المنفذ ضده *',I.respondent),mk('طالب التنفيذ',I.applicant,dl('uxTE_app',top('applicant'))),mk('رقم الطلب التنفيذي',I.reqNo),mk('مبلغ المطالبة',I.claimAmount),mk('تاريخ التقديم',I.filed),mk('الفرع',I.branch,dl('uxTE_br',top('branch'))),mk('المندوب',I.rep,dl('uxTE_rep',top('rep')))),
     extraBox,h('label',{class:'ux-form-w'},h('span',null,'ملاحظات'),I.notes),msg);
   const go=h('button',{class:'btn primary',onclick:async()=>{const resp=I.respondent.value.trim();if(!resp){msg.textContent='اسم المنفذ ضده مطلوب.';return}

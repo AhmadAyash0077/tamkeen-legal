@@ -65,3 +65,15 @@ test('stacked PDF lines stay separate lines',()=>{
   const t=L.uxTcLines([{str:'4010148053',transform:[1,0,0,10,100,700],height:10},{str:'4805305890',transform:[1,0,0,10,100,688],height:10}]);
   assert.equal(t,'4010148053\n4805305890');
 });
+test('stacked numbers with the label between them (table row)',()=>{
+  const x=L.uxParseExecText('اسم العميل شركة تجريبية 20261254010\nرقم طلب التنفيذ المندوب محمد\n14805305890 تاريخ آخر حركة 2026/03/07\nالمبلغ المطلوب لم يتم السداد 29,921.07');
+  assert.deepEqual(x.execReqNos,['20261254010','14805305890']);
+});
+test('one glued 22-digit run is split into two numbers',()=>{
+  const x=L.uxParseExecText('رقم طلب التنفيذ 2026125401014805305890');
+  assert.deepEqual(x.execReqNos,['20261254010','14805305890']);
+});
+test('a long single number up to 14 digits stays whole, phone is ignored',()=>{
+  const x=L.uxParseExecText('رقم طلب التنفيذ 4010148053 جوال 0500000001');
+  assert.deepEqual(x.execReqNos,['4010148053']);
+});
