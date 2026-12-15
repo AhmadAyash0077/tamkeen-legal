@@ -45,39 +45,47 @@ test('a misread label word is not kept in the rep name',()=>{
   const x=L.uxParseExecText('المندوب المتايع: سالم التجريبي');assert.equal(x.rep,'سالم التجريبي');
 });
 test('request number is not glued to a date or other numbers on the line',()=>{
-  const x=L.uxParseExecText('رقم طلب التنفيذ 4010148053 بتاريخ 2026/12/5 05890');
-  assert.equal(x.execReqNo,'4010148053');
+  const x=L.uxParseExecText('رقم طلب التنفيذ 4100000001 بتاريخ 2026/12/5 05890');
+  assert.equal(x.execReqNo,'4100000001');
 });
 test('a label on the next line is not taken as the requester name',()=>{
   const x=L.uxParseExecText('مقدم الطلب\nالمبلغ المطلوب لم يتم السداد اسم');
   assert.equal(x.requester,null);
 });
 test('two stacked request numbers are both read, in order',()=>{
-  const x=L.uxParseExecText('رقم طلب التنفيذ\n4010148053\n4805305890\nالمبلغ المطلوب لم يتم السداد\n29,921.07\n12,500\nتم رفع الطلب بتاريخ 2026/12/05');
-  assert.deepEqual(x.execReqNos,['4010148053','4805305890']);assert.equal(x.execReqNo,'4010148053');
-  assert.deepEqual(x.unpaidAmounts,[29921.07,12500]);assert.equal(x.filedDate,'G:2026-12-05');
+  const x=L.uxParseExecText('رقم طلب التنفيذ\n4100000001\n4200000002\nالمبلغ المطلوب لم يتم السداد\n12,345.67\n12,500\nتم رفع الطلب بتاريخ 2026/12/05');
+  assert.deepEqual(x.execReqNos,['4100000001','4200000002']);assert.equal(x.execReqNo,'4100000001');
+  assert.deepEqual(x.unpaidAmounts,[12345.67,12500]);assert.equal(x.filedDate,'G:2026-12-05');
 });
 test('two numbers on the same line separated by a space are split, not glued',()=>{
-  const x=L.uxParseExecText('رقم طلب التنفيذ: 20261254010 14805305890');
-  assert.deepEqual(x.execReqNos,['20261254010','14805305890']);
+  const x=L.uxParseExecText('رقم طلب التنفيذ: 30000000011 30000000022');
+  assert.deepEqual(x.execReqNos,['30000000011','30000000022']);
 });
 test('stacked PDF lines stay separate lines',()=>{
-  const t=L.uxTcLines([{str:'4010148053',transform:[1,0,0,10,100,700],height:10},{str:'4805305890',transform:[1,0,0,10,100,688],height:10}]);
-  assert.equal(t,'4010148053\n4805305890');
+  const t=L.uxTcLines([{str:'4100000001',transform:[1,0,0,10,100,700],height:10},{str:'4200000002',transform:[1,0,0,10,100,688],height:10}]);
+  assert.equal(t,'4100000001\n4200000002');
 });
 test('stacked numbers with the label between them (table row)',()=>{
-  const x=L.uxParseExecText('اسم العميل شركة تجريبية 20261254010\nرقم طلب التنفيذ المندوب محمد\n14805305890 تاريخ آخر حركة 2026/03/07\nالمبلغ المطلوب لم يتم السداد 29,921.07');
-  assert.deepEqual(x.execReqNos,['20261254010','14805305890']);
+  const x=L.uxParseExecText('اسم العميل شركة تجريبية 30000000011\nرقم طلب التنفيذ المندوب محمد\n30000000022 تاريخ آخر حركة 2026/03/07\nالمبلغ المطلوب لم يتم السداد 12,345.67');
+  assert.deepEqual(x.execReqNos,['30000000011','30000000022']);
 });
-test('one glued 22-digit run is split into two numbers',()=>{
-  const x=L.uxParseExecText('رقم طلب التنفيذ 2026125401014805305890');
-  assert.deepEqual(x.execReqNos,['20261254010','14805305890']);
+test('a date glued in front of a 15-digit request number is dropped',()=>{
+  const x=L.uxParseExecText('رقم طلب التنفيذ 2026125409990001112223');
+  assert.deepEqual(x.execReqNos,['409990001112223']);
+});
+test('two glued 15-digit request numbers are split into both',()=>{
+  const x=L.uxParseExecText('رقم طلب التنفيذ 409990001112223408880002223334');
+  assert.deepEqual(x.execReqNos,['409990001112223','408880002223334']);
+});
+test('a 15-digit request number is put first even when another number sits above it',()=>{
+  const x=L.uxParseExecText('مرجع 77001122\nرقم طلب التنفيذ\n409990001112223');
+  assert.equal(x.execReqNo,'409990001112223');
 });
 test('a long single number up to 14 digits stays whole, phone is ignored',()=>{
-  const x=L.uxParseExecText('رقم طلب التنفيذ 4010148053 جوال 0500000001');
-  assert.deepEqual(x.execReqNos,['4010148053']);
+  const x=L.uxParseExecText('رقم طلب التنفيذ 4100000001 جوال 0500000001');
+  assert.deepEqual(x.execReqNos,['4100000001']);
 });
 test('a 15-digit request number next to a hyphen date is read whole',()=>{
-  const x=L.uxParseExecText('رقم طلب التنفيذ 2026-12-5 401014805305890');
-  assert.deepEqual(x.execReqNos,['401014805305890']);
+  const x=L.uxParseExecText('رقم طلب التنفيذ 2026-12-5 409990001112223');
+  assert.deepEqual(x.execReqNos,['409990001112223']);
 });
