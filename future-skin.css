@@ -147,3 +147,5 @@ html[data-skin="silver"] :is(.kpi b,.kpi .v,.num,.big,.stat b){
 .ux-emp-st.fx-bad{color:#ff7a90}.ux-emp-st.fx-bad i{background:#ff7a90;animation:none}
 @media (max-width:900px){.fx-lanes,.fx-flow{grid-template-columns:1fr}.fx-flow::before{display:none}.fx-panel-h{flex-direction:column}.fx-qr-float{left:14px;bottom:14px}}
 @media print{.fx-qr-float,.fx-qr-menu{display:none!important}}
+html[data-skin="silver"] .fx-qr,html .fx-qr{color:#0b0d11!important;-webkit-text-fill-color:#0b0d11!important;opacity:1!important;background:linear-gradient(180deg,#ffffff,#c3ccd8)!important;text-shadow:none!important;filter:none!important}
+html .fx-qr span{-webkit-text-fill-color:initial}
