@@ -84,9 +84,17 @@ html[data-skin="silver"] :is(input,select,textarea){background:rgba(6,8,11,.7)!i
 html[data-skin="silver"] :is(input,select,textarea):focus{outline:none!important;border-color:#e6ebf2!important;box-shadow:0 0 0 3px rgba(230,235,242,.14)!important}
 
 /* الأرقام الكبيرة بلمعة فضية */
-html[data-skin="silver"] :is(.kpi b,.kpi .v,.num,.big,.stat b){
+html[data-skin="silver"] :is(.kpi b,.kpi .v,.big,.stat b):not(input,select,textarea){
   background:linear-gradient(180deg,#ffffff,#9aa6b8);-webkit-background-clip:text;background-clip:text;color:transparent!important;
 }
+/* الأرقام داخل الحقول والجداول والنصوص: لون واضح دائمًا (كانت تختفي في الحقول مثل التاريخ) */
+html[data-skin="silver"] .num,html[data-skin="silver"] :is(input,select,textarea){
+  background-clip:border-box!important;-webkit-background-clip:border-box!important;-webkit-text-fill-color:currentColor!important;
+}
+html[data-skin="silver"] .num:not(input,select,textarea){color:inherit!important}
+html[data-skin="silver"] :is(input,select,textarea){color:#f0f3f8!important}
+html[data-skin="silver"] input::placeholder,html[data-skin="silver"] textarea::placeholder{color:rgba(240,243,248,.38)!important;-webkit-text-fill-color:rgba(240,243,248,.38)!important}
+html[data-skin="silver"] input[type=date],html[data-skin="silver"] input[type=time]{color-scheme:dark}
 
 /* شريط المعاينة */
 .fx-demo{position:fixed;inset-inline:0;bottom:0;z-index:99999;text-align:center;font:500 12px "Readex Pro",system-ui;
