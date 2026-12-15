@@ -153,7 +153,7 @@ html[data-skin="silver"] input[type=date],html[data-skin="silver"] input[type=ti
 .fx-qr-menu button:hover,.fx-qr-menu button:focus-visible{background:rgba(255,255,255,.07)}
 .ux-emp-st.fx-ok{color:#7ce6c0}.ux-emp-st.fx-ok i{background:#7ce6c0}
 .ux-emp-st.fx-bad{color:#ff7a90}.ux-emp-st.fx-bad i{background:#ff7a90;animation:none}
-@media (max-width:900px){.fx-lanes,.fx-flow{grid-template-columns:1fr}.fx-flow::before{display:none}.fx-panel-h{flex-direction:column}.fx-qr-float{left:14px;bottom:14px}}
+@media (max-width:900px){.fx-lanes,.fx-flow{grid-template-columns:minmax(0,1fr)}.fx-lane,.fx-item{min-width:0;max-width:100%;box-sizing:border-box}.fx-flow::before{display:none}.fx-panel-h{flex-direction:column}.fx-qr-float{left:14px;bottom:14px}}
 @media print{.fx-qr-float,.fx-qr-menu{display:none!important}}
 html[data-skin="silver"] .fx-qr,html .fx-qr{color:#0b0d11!important;-webkit-text-fill-color:#0b0d11!important;opacity:1!important;background:linear-gradient(180deg,#ffffff,#c3ccd8)!important;text-shadow:none!important;filter:none!important}
 html .fx-qr span{-webkit-text-fill-color:initial}
@@ -164,3 +164,11 @@ html .fx-qr span{-webkit-text-fill-color:initial}
 /* حقل التاريخ كان ينقص من آخره (08/12/202) — نعطيه مساحة أكبر */
 html[data-skin="silver"] .dual>select{flex:0 0 82px!important;width:82px!important;padding-inline:8px!important}
 html[data-skin="silver"] .dual>span>input[type=date]{padding-inline:8px 6px!important;min-width:128px;font-size:.95em}
+
+/* حجم أصغر للبرنامج كله */
+.fx-panel{padding:16px 18px;margin:12px 0;border-radius:18px}
+.fx-panel h2{font-size:18px}
+.fx-sub{font-size:12px}
+.fx-lanes,.fx-flow{gap:10px}
+.fx-lane{padding:11px;border-radius:13px}
+.fx-stage{padding:12px;border-radius:13px}
