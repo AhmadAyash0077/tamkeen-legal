@@ -52,3 +52,16 @@ test('a label on the next line is not taken as the requester name',()=>{
   const x=L.uxParseExecText('مقدم الطلب\nالمبلغ المطلوب لم يتم السداد اسم');
   assert.equal(x.requester,null);
 });
+test('two stacked request numbers are both read, in order',()=>{
+  const x=L.uxParseExecText('رقم طلب التنفيذ\n4100000001\n4200000002\nالمبلغ المطلوب لم يتم السداد\n12,345.67\n12,500\nتم رفع الطلب بتاريخ 2026/12/05');
+  assert.deepEqual(x.execReqNos,['4100000001','4200000002']);assert.equal(x.execReqNo,'4100000001');
+  assert.deepEqual(x.unpaidAmounts,[12345.67,12500]);assert.equal(x.filedDate,'G:2026-12-05');
+});
+test('two numbers on the same line separated by a space are split, not glued',()=>{
+  const x=L.uxParseExecText('رقم طلب التنفيذ: 30000000011 30000000022');
+  assert.deepEqual(x.execReqNos,['30000000011','30000000022']);
+});
+test('stacked PDF lines stay separate lines',()=>{
+  const t=L.uxTcLines([{str:'4100000001',transform:[1,0,0,10,100,700],height:10},{str:'4200000002',transform:[1,0,0,10,100,688],height:10}]);
+  assert.equal(t,'4100000001\n4200000002');
+});
