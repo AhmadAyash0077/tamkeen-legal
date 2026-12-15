@@ -1,4 +1,4 @@
-/* إضافات المعاينة فقط — لا تُحمَّل في البرنامج الحقيقي (index.html)
+/* إضافات «من المستقبل» — تُحمَّل في البرنامج (index.html) والمعاينة
    1) شاشة «ماذا يحتاج اهتمامي اليوم؟»
    2) مسار الفلوس: المطالبة، الحكم، التنفيذ، التحصيل — كل مرحلة لحالها مع مصدر الرقم
    3) زر تقرير سريع
@@ -8,7 +8,7 @@
   const num=v=>Number(v)||0;
   const sum=(rows,k)=>rows.reduce((s,r)=>s+num(r[k]),0);
   const hhmm=d=>d.toLocaleTimeString('ar-SA-u-nu-latn',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Riyadh'});
-  const safe=(f,d)=>{try{return f()}catch(e){console.warn('preview-additions',e);return d}};
+  const safe=(f,d)=>{try{return f()}catch(e){console.warn('future-additions',e);return d}};
   const el=(t,p,...k)=>h(t,p,...k);
 
   /* ---------- 1) ماذا يحتاج اهتمامي اليوم؟ ---------- */
@@ -107,7 +107,7 @@
       const hero=home.querySelector('.ux-hero');const t=safe(todayPanel,null),m=safe(moneyPanel,null);
       if(t)hero.after(t);if(m)(t||hero).after(m)}
     empStatus(document);
-    if(!document.querySelector('.fx-qr-float')&&document.body){const f=quickBtn('fx-qr-float');document.body.append(f)}
+    if(!document.querySelector('.fx-qr-float')&&document.body&&document.querySelector('.rail nav')){const f=quickBtn('fx-qr-float');document.body.append(f)}
   }finally{busy=false}}
   let raf=0;const kick=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;mount()})};
   addEventListener('DOMContentLoaded',()=>{new MutationObserver(kick).observe(document.body,{childList:true,subtree:true});kick()});
