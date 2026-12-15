@@ -5275,7 +5275,7 @@ function uxDates(t){const out=[];for(const m of t.matchAll(/(\d{4})[\/\-.](\d{1,
 function uxLatest(ds){let best=null,bg='';for(const d of ds){const iso=d.slice(2);const g=d[0]==='H'?h2g(iso):iso;if(g&&g>bg){bg=g;best=d}}return best}
 /* ========== 10ب) قراءة ملف طلب التنفيذ والسند داخل الجهاز (بدون إرسال لأي جهة) ========== */
 const uxLN=s=>uxAr(String(s||'').normalize('NFKC')).replace(/[:：\-–—_|•·*()\[\]«»"]/g,' ').replace(/\s+/g,' ').trim();
-function uxTcLines(items){const rows=[];for(const it of items){const s=String(it.str||'');if(!s.trim())continue;const y=Math.round(it.transform[5]/4),x=it.transform[4];let r=rows.find(r=>Math.abs(r.y-y)<=1);if(!r){r={y,p:[]};rows.push(r)}r.p.push({x,s})}
+function uxTcLines(items){const rows=[];for(const it of items){const s=String(it.str||'');if(!s.trim())continue;const y=it.transform[5],x=it.transform[4],hh=Math.max(Math.abs(it.height||it.transform[3]||0),6);let r=rows.find(r=>Math.abs(r.y-y)<hh*0.45);if(!r){r={y,p:[]};rows.push(r)}r.p.push({x,s})}
   return rows.sort((a,b)=>b.y-a.y).map(r=>r.p.sort((a,b)=>b.x-a.x).map(p=>p.s).join(' ')).join('\n')}
 async function uxOcrImg(src){const w=await uxLangWorker();return (await w.recognize(src)).data.text||''}
 /* يرجع نص أول صفحات الملف: طبقة النص في PDF إن وُجدت، وإلا قراءة الصورة محليًا */
@@ -5292,9 +5292,12 @@ async function uxLocalPagesText(file,maxPages,useOcr){
 /* يجيب النص اللي بجنب العنوان (نفس السطر، وإلا السطر اللي بعده) */
 const uxLabelRe=l=>new RegExp(l.split(' ').map(w=>[...w].map(ch=>ch==='ا'?'[اأإآ]':ch==='ه'?'[هة]':ch==='ي'?'[يى]':ch).join('')).join('[\\s:：\\-–—_|•·*()\\[\\]«»"]*'),'i');
 function uxNear(lines,labels,withNext){const L=labels.map(uxLN);const out=[];
-  lines.forEach((ln,i)=>{const n=uxLN(ln);for(const l of L){if(n.includes(l)){out.push(normDigits(ln.normalize('NFKC')).replace(/[ً-ْـ]/g,'').replace(uxLabelRe(l),' '));if(withNext!==false&&lines[i+1])out.push(normDigits(lines[i+1].normalize('NFKC')));break}}});return out}
+  lines.forEach((ln,i)=>{const n=uxLN(ln);for(const l of L){if(n.includes(l)){out.push(normDigits(ln.normalize('NFKC')).replace(/[ً-ْـ]/g,'').replace(uxLabelRe(l),' '));if(withNext!==false)for(let k=i+1;k<lines.length&&k<=i+4;k++){const nx=normDigits(lines[k].normalize('NFKC'));if(/[\u0621-\u064A]/.test(nx)&&!(k===i+1&&uxLN(ln).length<=l.length+2))break;out.push(nx);if(/[\u0621-\u064A]/.test(nx))break}break}}});return out}
 function uxNumIn(arr,minDigits){for(const s of arr){for(const m of String(s).replace(/(\d)[,٬](\d{3})/g,'$1$2').matchAll(/\d+(?:[.٫]\d+)?/g)){const v=Number(m[0].replace('٫','.'));if(m[0].replace(/\D/g,'').length>=(minDigits||1)&&v>0&&!/^(19|20)\d{2}$|^14\d{2}$/.test(m[0]))return v}}return null}
 function uxDateIn(arr){for(const s of arr){const d=uxDates(String(s));const g=d.find(x=>x[0]==='G');if(g)return g;if(d[0])return d[0]}return null}
+function uxDigitsAll(arr,min,max){max=max||14;const o=[];for(const s of arr){const t=String(s).replace(/\d{4}[\/\-.]\d{1,2}[\/\-.]\d{1,2}|\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4}/g,' ');
+    for(const m of t.matchAll(/\d+(?:[ \-]\d+)*/g)){const j=m[0].replace(/\D/g,'');if(j.length>=min&&j.length<=max)o.push(j);else m[0].split(/[ \-]/).filter(x=>x.length>=min&&x.length<=max).forEach(x=>o.push(x))}}return[...new Set(o)]}
+function uxNumAll(arr){const o=[];for(const s of arr){for(const m of String(s).replace(/(\d)[,٬](\d{3})/g,'$1$2').replace(/\d{4}[\/\-.]\d{1,2}[\/\-.]\d{1,2}|\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4}/g,' ').matchAll(/\d+(?:[.٫]\d+)?/g)){const v=Number(m[0].replace('٫','.'));if(v>0&&!/^(19|20)\d{2}$|^14\d{2}$/.test(m[0])&&m[0].replace(/\D/g,'').length<=9)o.push(v)}}return o}
 function uxDigitsIn(arr,min,max){max=max||14;for(const s of arr){const t=String(s).replace(/\d{4}[\/\-.]\d{1,2}[\/\-.]\d{1,2}|\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4}/g,' ');
     for(const m of t.matchAll(/\d+(?:[ \-]\d+)*/g)){const j=m[0].replace(/\D/g,'');if(j.length>=min&&j.length<=max)return j;
       const p=m[0].split(/[ \-]/).filter(x=>x.length>=min&&x.length<=max).sort((a,b)=>b.length-a.length)[0];if(p)return p}}return null}
@@ -5302,7 +5305,7 @@ function uxNameIn(arr){for(const s of arr){if(/المبلغ|السداد|تار�
 function uxParseExecText(text){const lines=String(text||'').split(/\n+/).filter(l=>l.trim());const all=normDigits(String(text||'').normalize('NFKC'));
   const code=(all.match(/C\s*W\s*[-–]?\s*\d{4,}/i)||[''])[0].replace(/\s/g,'').toUpperCase().replace(/^CW-?/,'CW-');
   const x={customerName:null,customerCode:code||null,
-    execReqNo:uxDigitsIn(uxNear(lines,['رقم طلب التنفيذ','رقم الطلب التنفيذي']),6),
+    execReqNos:uxDigitsAll(uxNear(lines,['رقم طلب التنفيذ','رقم الطلب التنفيذي']),6),unpaidAmounts:uxNumAll(uxNear(lines,['المبلغ المطلوب','لم يتم السداد','المبلغ المتبقي'])),bondValues:uxNumAll(uxNear(lines,['قيمة السند التنفيذي','قيمة السند'])),
     filedDate:uxDateIn(uxNear(lines,['تم رفع الطلب بتاريخ','تاريخ رفع الطلب','تاريخ تقديم الطلب'])),
     unpaidAmount:uxNumIn(uxNear(lines,['المبلغ المطلوب','لم يتم السداد','المبلغ المتبقي'])),
     bondValue:uxNumIn(uxNear(lines,['قيمة السند التنفيذي','قيمة السند'])),
@@ -5311,6 +5314,7 @@ function uxParseExecText(text){const lines=String(text||'').split(/\n+/).filter(
     repPhone:((uxNear(lines,['جوال المندوب','جوال','الجوال']).join(' ').replace(/[\s-]/g,'').match(/(?:\+?966|0)5\d{8}/)||[])[0]||null),
     requester:uxNameIn(uxNear(lines,['مقدم الطلب','اسم مقدم الطلب'],false)),
     reason:null,lastMove:uxDateIn(uxNear(lines,['تاريخ اخر حركه','اخر حركه'])),local:true};
+  x.execReqNo=x.execReqNos[0]||null;if(x.unpaidAmounts.length)x.unpaidAmount=x.unpaidAmounts[0];if(x.bondValues.length)x.bondValue=x.bondValues[0];
   return x}
 const uxExecFound=x=>[x.execReqNo,x.unpaidAmount,x.filedDate,x.bondValue,x.customerCode].filter(v=>v!=null&&v!=='').length;
 async function uxReadExecLocal(file,onStep){
@@ -5707,9 +5711,10 @@ function uxToExec(c0){const c=rec('contracts',c0.id)||c0;if(!uxIsWhole(c)){toast
       if(x.execReqNo)I.reqNo.value=String(x.execReqNo).replace(/\s/g,'');if(num(x.unpaidAmount)!=null)I.claimAmount.value=num(x.unpaidAmount);if(dt(x.filedDate))I.filed.value=dt(x.filedDate);if(x.rep&&!I.rep.value.trim())I.rep.value=String(x.rep).trim();
       const lines=[x.requester?'مقدّم الطلب: '+x.requester:'',x.reason?'سبب الرفع: '+x.reason:'',num(x.bondValue)!=null?'قيمة السند التنفيذي: '+nf.format(num(x.bondValue))+' ريال'+(x.bondNo?' — سند نافذ رقم '+x.bondNo:''):'',x.lastMove&&dt(x.lastMove)?'تاريخ آخر حركة: '+fmtG(dt(x.lastMove)):'',x.repPhone?'جوال المندوب: '+x.repPhone:''].filter(Boolean);
       if(lines.length&&!I.notes.value.trim())I.notes.value=lines.join('\n');
+      const more=(x.execReqNos||[]).slice(1);more.forEach((no,i)=>{let r=X.find(r=>!r.reqNo.value.trim()&&!r.amt.value.trim());if(!r){addX();r=X[X.length-1]}r.reqNo.value=no;const a=num((x.unpaidAmounts||[])[i+1])??num((x.bondValues||[])[i+1]);if(a!=null)r.amt.value=a});
       const miss=[['رقم الطلب',x.execReqNo],['المبلغ',num(x.unpaidAmount)],['تاريخ الرفع',dt(x.filedDate)]].filter(([,v])=>!v).map(([l])=>l);
       const pre=local?'قُرئ الملف داخل جهازك':'قُرئ الملف';
-      fSay(miss.length===3?'اخترتَ «'+f.name+'» وسيُرفق بالطلب، لكن ما قدرت أقرأ رقم الطلب ولا المبلغ ولا التاريخ منه. أدخلها يدويًا.':miss.length?`${pre}، لكن تعذرت قراءة: ${miss.join('، ')}. أدخلها يدويًا.`:pre+'. راجع القيم مقابل الملف ثم اضغط رفع.',miss.length?'warn':'')}
+      fSay(miss.length===3?'اخترتَ «'+f.name+'» وسيُرفق بالطلب، لكن ما قدرت أقرأ رقم الطلب ولا المبلغ ولا التاريخ منه. أدخلها يدويًا.':miss.length?`${pre}، لكن تعذرت قراءة: ${miss.join('، ')}. أدخلها يدويًا.`:pre+'.'+((x.execReqNos||[]).length>1?` في الملف ${(x.execReqNos||[]).length} طلبات تنفيذ، وحطيت الباقي في «سند إضافي».`:'')+' راجع القيم مقابل الملف ثم اضغط رفع.',miss.length?'warn':'')}
     catch(e){if(local)execFile=f;fSay(e.code==='unsupported'?e.message:local?'اخترتَ «'+f.name+'» وسيُرفق بالطلب، لكن تعذرت قراءته داخل الجهاز ('+(e.message||'خطأ غير معروف')+'). أدخل البيانات يدويًا.':aiErr(e)+' أدخل البيانات يدويًا.',local?'warn':'bad')}};
   const X=[];const extraBox=h('div',{class:'ux-form-w'});
   const addX=()=>{const x={reqNo:h('input',{dir:'ltr',placeholder:'رقم الطلب التنفيذي'}),amt:h('input',{type:'number',min:'0',step:'0.01',dir:'ltr',placeholder:'مبلغ السند'})};X.push(x);extraBox.append(h('div',{class:'ux-form-g',style:'margin-top:8px'},h('b',{class:'small'},'سند إضافي '+X.length+' (طلب تنفيذ مستقل)'),h('label',null,h('span',null,'رقم الطلب'),x.reqNo),h('label',null,h('span',null,'مبلغ السند'),x.amt)))};
