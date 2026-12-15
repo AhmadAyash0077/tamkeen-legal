@@ -69,9 +69,17 @@ test('stacked numbers with the label between them (table row)',()=>{
   const x=L.uxParseExecText('اسم العميل شركة تجريبية 30000000011\nرقم طلب التنفيذ المندوب محمد\n30000000022 تاريخ آخر حركة 2026/03/07\nالمبلغ المطلوب لم يتم السداد 12,345.67');
   assert.deepEqual(x.execReqNos,['30000000011','30000000022']);
 });
-test('one glued 22-digit run is split into two numbers',()=>{
+test('a date glued in front of a 15-digit request number is dropped',()=>{
   const x=L.uxParseExecText('رقم طلب التنفيذ 2026125409990001112223');
-  assert.deepEqual(x.execReqNos,['30000000011','30000000022']);
+  assert.deepEqual(x.execReqNos,['409990001112223']);
+});
+test('two glued 15-digit request numbers are split into both',()=>{
+  const x=L.uxParseExecText('رقم طلب التنفيذ 409990001112223408880002223334');
+  assert.deepEqual(x.execReqNos,['409990001112223','408880002223334']);
+});
+test('a 15-digit request number is put first even when another number sits above it',()=>{
+  const x=L.uxParseExecText('مرجع 77001122\nرقم طلب التنفيذ\n409990001112223');
+  assert.equal(x.execReqNo,'409990001112223');
 });
 test('a long single number up to 14 digits stays whole, phone is ignored',()=>{
   const x=L.uxParseExecText('رقم طلب التنفيذ 4100000001 جوال 0500000001');
