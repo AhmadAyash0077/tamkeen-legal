@@ -5295,8 +5295,10 @@ function uxNear(lines,labels,withNext){const L=labels.map(uxLN);const out=[];
   lines.forEach((ln,i)=>{const n=uxLN(ln);for(const l of L){if(n.includes(l)){out.push(normDigits(ln.normalize('NFKC')).replace(/[ً-ْـ]/g,'').replace(uxLabelRe(l),' '));if(withNext!==false&&lines[i+1])out.push(normDigits(lines[i+1].normalize('NFKC')));break}}});return out}
 function uxNumIn(arr,minDigits){for(const s of arr){for(const m of String(s).replace(/(\d)[,٬](\d{3})/g,'$1$2').matchAll(/\d+(?:[.٫]\d+)?/g)){const v=Number(m[0].replace('٫','.'));if(m[0].replace(/\D/g,'').length>=(minDigits||1)&&v>0&&!/^(19|20)\d{2}$|^14\d{2}$/.test(m[0]))return v}}return null}
 function uxDateIn(arr){for(const s of arr){const d=uxDates(String(s));const g=d.find(x=>x[0]==='G');if(g)return g;if(d[0])return d[0]}return null}
-function uxDigitsIn(arr,min){for(const s of arr){const m=String(s).replace(/[\s-]/g,'').match(new RegExp('\\d{'+min+',}'));if(m)return m[0]}return null}
-function uxNameIn(arr){for(const s of arr){const t=String(s).replace(/[^ء-ي\s]/g,' ').split(/\s+/).filter(w=>w&&!/^ال(متا|منا|مند)/.test(w)).join(' ').trim();if(t.split(' ').length>=2&&t.length<=40)return t}return null}
+function uxDigitsIn(arr,min,max){max=max||14;for(const s of arr){const t=String(s).replace(/\d{4}[\/\-.]\d{1,2}[\/\-.]\d{1,2}|\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4}/g,' ');
+    for(const m of t.matchAll(/\d+(?:[ \-]\d+)*/g)){const j=m[0].replace(/\D/g,'');if(j.length>=min&&j.length<=max)return j;
+      const p=m[0].split(/[ \-]/).filter(x=>x.length>=min&&x.length<=max).sort((a,b)=>b.length-a.length)[0];if(p)return p}}return null}
+function uxNameIn(arr){for(const s of arr){if(/المبلغ|السداد|تاريخ|رقم|قيم[ةه]|جوال/.test(s))continue;const t=String(s).replace(/[^ء-ي\s]/g,' ').split(/\s+/).filter(w=>w&&!/^ال(متا|منا|مند)/.test(w)).join(' ').trim();if(t.split(' ').length>=2&&t.length<=40)return t}return null}
 function uxParseExecText(text){const lines=String(text||'').split(/\n+/).filter(l=>l.trim());const all=normDigits(String(text||'').normalize('NFKC'));
   const code=(all.match(/C\s*W\s*[-–]?\s*\d{4,}/i)||[''])[0].replace(/\s/g,'').toUpperCase().replace(/^CW-?/,'CW-');
   const x={customerName:null,customerCode:code||null,
@@ -5304,7 +5306,7 @@ function uxParseExecText(text){const lines=String(text||'').split(/\n+/).filter(
     filedDate:uxDateIn(uxNear(lines,['تم رفع الطلب بتاريخ','تاريخ رفع الطلب','تاريخ تقديم الطلب'])),
     unpaidAmount:uxNumIn(uxNear(lines,['المبلغ المطلوب','لم يتم السداد','المبلغ المتبقي'])),
     bondValue:uxNumIn(uxNear(lines,['قيمة السند التنفيذي','قيمة السند'])),
-    bondNo:uxDigitsIn(uxNear(lines,['رقم السند']),10),
+    bondNo:uxDigitsIn(uxNear(lines,['رقم السند']),10,20),
     rep:uxNameIn(uxNear(lines,['المندوب المتابع','اسم المندوب','المندوب'],false)),
     repPhone:((uxNear(lines,['جوال المندوب','جوال','الجوال']).join(' ').replace(/[\s-]/g,'').match(/(?:\+?966|0)5\d{8}/)||[])[0]||null),
     requester:uxNameIn(uxNear(lines,['مقدم الطلب','اسم مقدم الطلب'],false)),
@@ -5316,7 +5318,7 @@ async function uxReadExecLocal(file,onStep){
   if(uxExecFound(x)<2){onStep&&onStep('أقرأ صور الصفحات داخل جهازك… قد تاخذ دقيقة.');t=await uxLocalPagesText(file,2,true);const y=uxParseExecText(t);for(const k in y)if(x[k]==null||x[k]==='')x[k]=y[k]}
   return x}
 function uxParseBondText(text){const lines=String(text||'').split(/\n+/).filter(l=>l.trim());const n=uxLN(text);
-  const no=uxDigitsIn(uxNear(lines,['رقم السند']),10)||((normDigits(String(text||'')).replace(/[ \t]/g,'').match(/\d{18}/)||[])[0]||null);
+  const no=uxDigitsIn(uxNear(lines,['رقم السند']),10,20)||((normDigits(String(text||'')).replace(/[ \t]/g,'').match(/\d{18}/)||[])[0]||null);
   const due=n.includes('لدي الاطلاع')||n.includes('عند الاطلاع')?'ON_DEMAND':uxDateIn(uxNear(lines,['تاريخ الاستحقاق']));
   return{bondNo:no,kind:n.includes('سند لامر')?'سند لأمر':n.includes('كمبياله')?'كمبيالة':n.includes('شيك')?'شيك':null,
     amount:uxNumIn(uxNear(lines,['قيمة السند','مبلغ السند','المبلغ'])),amountWords:null,wordsValue:null,
