@@ -5296,7 +5296,7 @@ function uxNear(lines,labels,withNext){const L=labels.map(uxLN);const out=[];
 function uxNumIn(arr,minDigits){for(const s of arr){for(const m of String(s).replace(/(\d)[,٬](\d{3})/g,'$1$2').matchAll(/\d+(?:[.٫]\d+)?/g)){const v=Number(m[0].replace('٫','.'));if(m[0].replace(/\D/g,'').length>=(minDigits||1)&&v>0&&!/^(19|20)\d{2}$|^14\d{2}$/.test(m[0]))return v}}return null}
 function uxDateIn(arr){for(const s of arr){const d=uxDates(String(s));const g=d.find(x=>x[0]==='G');if(g)return g;if(d[0])return d[0]}return null}
 function uxDigitsIn(arr,min){for(const s of arr){const m=String(s).replace(/[\s-]/g,'').match(new RegExp('\\d{'+min+',}'));if(m)return m[0]}return null}
-function uxNameIn(arr){for(const s of arr){const t=String(s).replace(/[^ء-ي\s]/g,' ').replace(/\s+/g,' ').trim();if(t.split(' ').length>=2&&t.length<=40)return t}return null}
+function uxNameIn(arr){for(const s of arr){const t=String(s).replace(/[^ء-ي\s]/g,' ').split(/\s+/).filter(w=>w&&!/^ال(متا|منا|مند)/.test(w)).join(' ').trim();if(t.split(' ').length>=2&&t.length<=40)return t}return null}
 function uxParseExecText(text){const lines=String(text||'').split(/\n+/).filter(l=>l.trim());const all=normDigits(String(text||'').normalize('NFKC'));
   const code=(all.match(/C\s*W\s*[-–]?\s*\d{4,}/i)||[''])[0].replace(/\s/g,'').toUpperCase().replace(/^CW-?/,'CW-');
   const x={customerName:null,customerCode:code||null,
