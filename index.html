@@ -2031,6 +2031,7 @@ html[data-skin] .rail .nav a[aria-current="page"]::before{background:var(--ux-go
 </div>
 
 <script src="assets-data.js?v=1"></script>
+<script src="cases-report.js?v=1"></script>
 <script>
 "use strict";
 {try{const nav=performance.getEntriesByType("navigation")[0];const t=nav?nav.type:"navigate";if(t!=="back_forward"&&location.hash!=="#home"&&!/access_token|type=/.test(location.hash))history.replaceState(null,"",location.pathname+location.search+"#home")}catch(e){}}
@@ -4288,6 +4289,7 @@ function viewReports(){
     const M=MODS[m];if(st.value)filters.unshift('الحالة: '+st.value);
     let rs=statRecs(m).filter(r=>(!st.value||r.status===st.value)&&tm(r));
     if(M.main&&(from.value||to.value))rs=rs.filter(r=>inRange(dateG(r[M.main])));
+    if(m==='cases'&&typeof uxCasesReport==='function')return uxCasesReport(rs,filters);
     if(m==='violations'){
       rs=rs.filter(r=>violationIn(r,vGroup.value)&&(!vAuth.value||violationValue(r,'authority')===vAuth.value)&&(!vCity.value||violationValue(r,'city')===vCity.value));
       filters.unshift('الفئة: '+(VIOLATION_GROUPS.find(([k])=>k===vGroup.value)?.[1]||'الكل'));if(vAuth.value)filters.push('الجهة: '+vAuth.value);if(vCity.value)filters.push('المدينة: '+vCity.value);
@@ -4948,22 +4950,25 @@ function uxImportView(){const wholesale=location.hash.includes('~wholesale');con
   if(db)loadHist();return v}
 
 /* ========== 3) تقرير PDF بالهوية ========== */
-function uxReportKpis(R){const k=[['عدد السجلات',uxN(R.rows.length)]];R.head.forEach((hd,i)=>{const nums=R.rows.map(r=>r[i]).filter(c=>c&&c.t==='n'&&typeof c.v==='number');if(nums.length&&nums.length>=R.rows.length*.5&&!/رقم|عدد الأيام|#/.test(hd))k.push(['إجمالي '+hd,nf.format(nums.reduce((s,c)=>s+c.v,0))])});return k.slice(0,4)}
+function uxReportKpis(R){if(R.kpis)return R.kpis.slice(0,4);const k=[['عدد السجلات',uxN(R.rows.length)]];R.head.forEach((hd,i)=>{const nums=R.rows.map(r=>r[i]).filter(c=>c&&c.t==='n'&&typeof c.v==='number');if(nums.length&&nums.length>=R.rows.length*.5&&!/رقم|عدد الأيام|#/.test(hd))k.push(['إجمالي '+hd,nf.format(nums.reduce((s,c)=>s+c.v,0))])});return k.slice(0,4)}
 function uxReportHead(R,first,land){const t=new Date();const tg=todayISO();return h('header',{class:'uxr-h'+(first?'':' mini')},h('div',{class:'uxr-brand'},h('img',{src:LOGO,alt:'تمكين'}),h('div',null,h('small',null,'إدارة الشؤون القانونية'),h('small',null,'شركة تمكين الدولية للأجهزة المنزلية'))),
   h('div',{class:'uxr-title'},h('span',null,'تقرير'),h('h1',null,R.title),first?h('p',null,fmtH(g2h(tg))+' · '+fmtG(tg)):null))}
 function uxReportMeta(R){const k=uxReportKpis(R);return[h('div',{class:'uxr-meta'},h('div',null,h('small',null,'تاريخ الإعداد'),h('b',null,fmtTs(new Date().toISOString()))),h('div',null,h('small',null,'أعدّه'),h('b',null,S.me.name||'—')),h('div',{class:'w'},h('small',null,'النطاق والمرشحات'),h('b',null,(R.filters||[]).join(' · ')||'جميع السجلات'))),
   h('div',{class:'uxr-kpis'},k.map(([l,v])=>h('div',null,h('small',null,l),h('b',null,v)))),R.note?h('div',{class:'uxr-note'},R.note):null]}
-function uxReportTable(R,rows,withTotal){const numCol=R.head.map((_,i)=>R.rows.some(r=>r[i]&&r[i].t==='n'));return h('table',{class:'uxr-t'},h('thead',null,h('tr',null,h('th',{class:'n'},'#'),R.head.map((x,i)=>h('th',{class:numCol[i]?'n':''},x)))),h('tbody',null,rows.map(([r,ix])=>h('tr',null,h('td',{class:'n'},ix+1),r.map((c,i)=>h('td',{class:numCol[i]?'n':''},c.s))))),withTotal?h('tfoot',null,h('tr',null,h('td',null,''),R.head.map((x,i)=>{const nums=R.rows.map(r=>r[i]).filter(c=>c&&c.t==='n'&&typeof c.v==='number');return h('td',{class:'n'},numCol[i]&&nums.length===R.rows.filter(r=>r[i]&&r[i].v!=null).length&&!/رقم/.test(x)?nf.format(nums.reduce((s,c)=>s+c.v,0)):i===0?'الإجمالي':'')}))):null)}
+function uxReportTable(R,rows,withTotal){const numCol=R.head.map((_,i)=>R.rows.some(r=>r[i]&&r[i].t==='n'));return h('table',{class:'uxr-t'},h('thead',null,h('tr',null,h('th',{class:'n'},'#'),R.head.map((x,i)=>h('th',{class:numCol[i]?'n':''},x)))),h('tbody',null,rows.flatMap(([r,ix])=>[uxReportGrp(R,ix),h('tr',{class:R.rowCls?R.rowCls[ix]:null},h('td',{class:'n'},ix+1),r.map((c,i)=>h('td',{class:numCol[i]?'n':''},uxReportCell(R,i,c))))]).filter(Boolean)),withTotal?h('tfoot',null,h('tr',null,h('td',null,''),R.head.map((x,i)=>{const nums=R.rows.map(r=>r[i]).filter(c=>c&&c.t==='n'&&typeof c.v==='number');return h('td',{class:'n'},numCol[i]&&nums.length===R.rows.filter(r=>r[i]&&r[i].v!=null).length&&!/رقم/.test(x)?nf.format(nums.reduce((s,c)=>s+c.v,0)):i===0?'الإجمالي':'')}))):null)}
+function uxReportGrp(R,ix){if(!R.groups||!(ix===0||R.groups[ix]!==R.groups[ix-1]))return null;const G=R.groupLabels[R.groups[ix]];return h('tr',{class:'fxg '+G.c},h('td',{colspan:R.head.length+1},h('div',{class:'fxg-b'},h('i'),h('span',null,G.l),h('em',null,G.n+(G.n===1?' قضية':G.n===2?' قضيتان':G.n<=10?' قضايا':' قضية')))))}
+function uxReportCell(R,i,c){if(!R.fx)return c.s;const hd=R.head[i];return hd==='الحالة'&&c.s!=='—'?h('span',{class:'fxs'},c.s):hd==='ملخص المطالبة'?h('span',{class:'fxc'},c.s):c.s}
+function uxReportWm(R){return R.fx?[h('img',{class:'fxwm',src:LOGO,alt:''}),h('div',{class:'fxwm-t'},'تمكين الدولية')]:[]}
 function uxReportFoot(n,tot){return h('footer',{class:'uxr-f'},h('span',null,'مستند داخلي — للاستخدام داخل إدارة الشؤون القانونية · المساعد القانوني'),h('span',{class:'uxr-pg'},tot?`صفحة ${n} من ${tot}`:''))}
-function uxReportSheet(R){const land=R.head.length>7;return h('div',{class:'sheet print-sheet uxr'+(land?' land':''),dir:'rtl'},h('style',null,`@page{size:A4 ${land?'landscape':'portrait'};margin:12mm 10mm 16mm}`),uxReportHead(R,true,land),...uxReportMeta(R),uxReportTable(R,R.rows.map((r,i)=>[r,i]),true),h('div',{class:'uxr-sign'},h('div',null,'أعدّه: ',h('b',null,S.me.name||''))),uxReportFoot(0,0))}
+function uxReportSheet(R){const land=R.head.length>7;return h('div',{class:'sheet print-sheet uxr'+(land?' land':'')+(R.fx?' fx':''),dir:'rtl'},h('style',null,`@page{size:A4 ${land?'landscape':'portrait'};margin:12mm 10mm 16mm}`+(R.fx&&typeof UXR_FX_CSS!=='undefined'?UXR_FX_CSS:'')),...uxReportWm(R),uxReportHead(R,true,land),...uxReportMeta(R),uxReportTable(R,R.rows.map((r,i)=>[r,i]),true),h('div',{class:'uxr-sign'},h('div',null,'أعدّه: ',h('b',null,S.me.name||''))),uxReportFoot(0,0))}
 async function uxReportPdf(R){await libLoad(LIB.h2c);await libLoad(LIB.jspdf);const land=R.head.length>7;const W=land?1123:794,H=land?794:1123;
   const fr=h('iframe',{'aria-hidden':'true',style:`position:fixed;left:-30000px;top:0;width:${W+40}px;height:${H+40}px;border:0`});document.body.append(fr);
-  const D=fr.contentDocument;D.open();D.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Noto+Kufi+Arabic:wght@600;700&display=swap"><style>${UXR_CSS}</style></head><body style="margin:0;background:#fff"></body></html>`);D.close();
+  const D=fr.contentDocument;D.open();D.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Noto+Kufi+Arabic:wght@600;700&display=swap"><style>${UXR_CSS}${R.fx&&typeof UXR_FX_CSS!=='undefined'?UXR_FX_CSS:''}</style></head><body style="margin:0;background:#fff"></body></html>`);D.close();
   await new Promise(r=>{if(D.readyState==='complete')r();else fr.onload=r;setTimeout(r,2500)});try{await D.fonts.ready}catch(e){}
   const host=D.body;const pages=[];const imp=n=>D.importNode(n,true);
-  const mk=first=>{const pg=D.createElement('div');pg.className='uxr uxr-page'+(land?' land':'');pg.style.cssText=`width:${W}px;height:${H}px`;pg.dir='rtl';pg.append(imp(h('div',{class:'uxr-wm'})),imp(uxReportHead(R,first,land)));if(first)for(const n of uxReportMeta(R))if(n)pg.append(imp(n));const tb=imp(uxReportTable(R,[],false));pg.append(tb,imp(uxReportFoot(pages.length+1,0)));host.append(pg);pages.push(pg);return{pg,tbody:tb.tBodies[0],tb}};
+  const mk=first=>{const pg=D.createElement('div');pg.className='uxr uxr-page'+(land?' land':'')+(R.fx?' fx':'');pg.style.cssText=`width:${W}px;height:${H}px`;pg.dir='rtl';pg.append(imp(h('div',{class:'uxr-wm'})),...uxReportWm(R).map(imp),imp(uxReportHead(R,first,land)));if(first)for(const n of uxReportMeta(R))if(n)pg.append(imp(n));const tb=imp(uxReportTable(R,[],false));pg.append(tb,imp(uxReportFoot(pages.length+1,0)));host.append(pg);pages.push(pg);return{pg,tbody:tb.tBodies[0],tb}};
   let cur=mk(true);const all=R.rows.map((r,i)=>[r,i]);const over=c=>{const f=c.pg.querySelector('.uxr-f');return c.tb.offsetTop+c.tb.offsetHeight>f.offsetTop-6};
-  for(let i=0;i<all.length;i++){const tr=imp(uxReportTable(R,[all[i]],false).tBodies[0].firstChild);cur.tbody.append(tr);if(over(cur)&&cur.tbody.children.length>1){tr.remove();cur=mk(false);cur.tbody.append(tr)}}
+  for(let i=0;i<all.length;i++){const trs=[...uxReportTable(R,[all[i]],false).tBodies[0].children].map(imp);trs.forEach(t=>cur.tbody.append(t));if(over(cur)&&cur.tbody.children.length>trs.length){trs.forEach(t=>t.remove());cur=mk(false);trs.forEach(t=>cur.tbody.append(t))}}
   {const tf=uxReportTable(R,[],true).tFoot;if(tf){const t2=imp(tf);cur.tb.append(t2);if(over(cur)){t2.remove();cur=mk(false);cur.tb.append(t2)}}}
   const sign=imp(h('div',{class:'uxr-sign'},h('div',null,'أعدّه: ',h('b',null,S.me.name||''))));const f=cur.pg.querySelector('.uxr-f');cur.pg.insertBefore(sign,f);if(over(cur)){sign.remove();cur=mk(false);cur.pg.insertBefore(sign,cur.pg.querySelector('.uxr-f'))}
   pages.forEach((p,i)=>p.querySelector('.uxr-pg').textContent=`صفحة ${i+1} من ${pages.length}`);
@@ -6928,7 +6933,7 @@ boot().then(()=>{if(db)try{sessionStorage.removeItem('tl_boot_retry')}catch(e){}
 <script src="entry-ux.js?v=1"></script>
 <script src="whatsapp-intake.js?v=11"></script>
 <script src="contract-reader.js?v=11"></script>
-<script src="ai-employees.js?v=5"></script>
+<script src="ai-employees.js?v=6"></script>
 <link rel="stylesheet" href="polish.css?v=9"><script src="polish.js?v=4"></script>
 <script src="easy-entry.js?v=2"></script>
 <script src="wholesale-reception.js?v=1"></script>
