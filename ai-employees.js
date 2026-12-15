@@ -56,15 +56,18 @@
   }
   const REPORTS = {
     'تقرير القضايا المفتوحة': () => {
-      const rows = root.recs('cases').filter(r => isOpen('cases', r));
+      const grpOf = r => (typeof root.caseGroupOf === 'function' ? root.caseGroupOf(r) : (r.status === 'قيد النظر' ? 0 : 1));
+      const rows = root.recs('cases').filter(r => isOpen('cases', r)).sort((a, b) => grpOf(a) - grpOf(b));
+      const brief = r => (typeof root.caseClaimBrief === 'function' ? root.caseClaimBrief(r) : (r.subject || ''));
+      const hot = rows.filter(r => grpOf(r) === 0).length;
       const sum = rows.reduce((s, r) => s + (Number(r.claimAmount) || 0), 0);
       const by = k => { const m = new Map(); for (const r of rows){ const v = (r[k] || 'غير محدد'); m.set(v, (m.get(v) || 0) + 1); } return [...m].sort((a, b) => b[1] - a[1]); };
       const hs = upcoming(30).filter(x => x.mod === 'hearings');
       const html = '<div class="kpis"><div class="kpi"><div class="l">عدد القضايا المفتوحة</div><div class="v">' + N(rows.length) + '</div></div><div class="kpi"><div class="l">إجمالي المطالبات</div><div class="v">' + N(sum) + ' ريال</div></div><div class="kpi"><div class="l">جلسات خلال 30 يومًا</div><div class="v">' + N(hs.length) + '</div></div></div>'
         + '<h2>حسب المحكمة</h2><table><tr><th>المحكمة</th><th>عدد القضايا</th></tr>' + by('court').map(([k, v]) => '<tr><td>' + esc(k) + '</td><td>' + v + '</td></tr>').join('') + '</table>'
         + '<h2>الجلسات القادمة</h2><table><tr><th>الموعد</th><th>القضية</th></tr>' + hs.map(x => '<tr><td>' + esc(x.when) + '</td><td>' + esc(x.t) + '</td></tr>').join('') + '</table>'
-        + '<h2>تفاصيل القضايا</h2><table><tr><th>رقم القضية</th><th>المدعي</th><th>المدعى عليه</th><th>المحكمة</th><th>الحالة</th><th>المطالبة</th></tr>'
-        + rows.map(r => '<tr><td>' + esc(r.caseNo) + '</td><td>' + esc(r.plaintiff) + '</td><td>' + esc(r.defendant) + '</td><td>' + esc(r.court) + '</td><td>' + esc(r.status) + '</td><td>' + (r.claimAmount ? N(r.claimAmount) : '') + '</td></tr>').join('') + '</table>';
+        + '<h2>تفاصيل القضايا (قيد النظر أولًا: ' + N(hot) + ')</h2><table><tr><th>رقم القضية</th><th>المدعي</th><th>المدعى عليه</th><th>المحكمة</th><th>الحالة</th><th>ملخص المطالبة</th><th>المطالبة</th></tr>'
+        + rows.map(r => '<tr' + (grpOf(r) === 0 ? ' style="font-weight:600"' : '') + '><td>' + esc(r.caseNo) + '</td><td>' + esc(r.plaintiff) + '</td><td>' + esc(r.defendant) + '</td><td>' + esc(r.court) + '</td><td>' + esc(r.status) + '</td><td>' + esc(brief(r)) + '</td><td>' + (r.claimAmount ? N(r.claimAmount) : '') + '</td></tr>').join('') + '</table>';
       printable('تقرير القضايا المفتوحة', html);
       return box('ok', 'جُهّز التقرير: ' + N(rows.length) + ' قضية مفتوحة بمطالبات ' + N(sum) + ' ريال، و' + N(hs.length) + ' جلسة خلال 30 يومًا. فُتح في نافذة جديدة للطباعة أو الحفظ PDF.');
     },
