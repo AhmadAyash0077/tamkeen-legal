@@ -44,3 +44,11 @@ test('PDF text items are put back in right-to-left line order',()=>{
 test('a misread label word is not kept in the rep name',()=>{
   const x=L.uxParseExecText('المندوب المتايع: سالم التجريبي');assert.equal(x.rep,'سالم التجريبي');
 });
+test('request number is not glued to a date or other numbers on the line',()=>{
+  const x=L.uxParseExecText('رقم طلب التنفيذ 4100000001 بتاريخ 2026/12/5 00007');
+  assert.equal(x.execReqNo,'4100000001');
+});
+test('a label on the next line is not taken as the requester name',()=>{
+  const x=L.uxParseExecText('مقدم الطلب\nالمبلغ المطلوب لم يتم السداد اسم');
+  assert.equal(x.requester,null);
+});
