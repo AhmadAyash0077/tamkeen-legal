@@ -160,3 +160,7 @@ html .fx-qr span{-webkit-text-fill-color:initial}
 
 .ai-emp em{flex-wrap:wrap}.ai-emp em .fx-run{flex-basis:100%;font-size:.74rem;font-weight:700;padding:3px 8px;border-radius:999px;max-width:100%;box-sizing:border-box;margin-top:3px;white-space:nowrap}
 .ai-emp em .fx-run.fx-ok{color:#0f7a55;background:rgba(48,209,140,.14)}.ai-emp em .fx-run.fx-bad{color:#c2263f;background:rgba(255,69,58,.12)}
+
+/* حقل التاريخ كان ينقص من آخره (08/12/202) — نعطيه مساحة أكبر */
+html[data-skin="silver"] .dual>select{flex:0 0 82px!important;width:82px!important;padding-inline:8px!important}
+html[data-skin="silver"] .dual>span>input[type=date]{padding-inline:8px 6px!important;min-width:128px;font-size:.95em}
