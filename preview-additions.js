@@ -7,7 +7,7 @@
   'use strict';
   const num=v=>Number(v)||0;
   const sum=(rows,k)=>rows.reduce((s,r)=>s+num(r[k]),0);
-  const hhmm=d=>d.toLocaleTimeString('ar-SA-u-nu-latn',{hour:'numeric',minute:'2-digit'});
+  const hhmm=d=>d.toLocaleTimeString('ar-SA-u-nu-latn',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Riyadh'});
   const safe=(f,d)=>{try{return f()}catch(e){console.warn('preview-additions',e);return d}};
   const el=(t,p,...k)=>h(t,p,...k);
 
