@@ -6389,7 +6389,7 @@ function uxCtBondInfo(r){const b=(typeof contractBonds==='function'?contractBond
   const date=dateG(r.bond_date)||dateG(b?.issueDate)||null;const t=String(r.bond_type||b?.kind||b?.type||'');
   const kind=/ما فيه/.test(t)?'none':/إلكتروني\s*\+\s*ورقي/.test(t)?'both':/إلكتروني|نافذ/.test(t)?'elec':/ورقي/.test(t)?'paper':'';
   const amount=r.bond_amount!=null&&r.bond_amount!==''?Number(r.bond_amount):(b&&b.amount!=null?Number(b.amount):null);
-  const pending=!!(typeof uxIsWhole==='function'&&uxIsWhole(r)&&r.status!=='ساري'&&!(r.stages&&r.stages.bondSignedAt)&&(date||kind||amount!=null));/* سند ملف جملة لم يُوقَّع بعد: لا يُحسب له سريان ولا انتهاء */
+  const pending=!!(typeof uxIsWhole==='function'&&uxIsWhole(r)&&r.status!=='ساري'&&!(r.stages&&r.stages.bondSignedAt)&&(r.stages||(r.bondLog||[]).length)&&(date||kind||amount!=null));/* ملف جملة مرّ بمراحل السند (تحديث سند أو مراحل) ولم يُوقَّع سنده بعد: لا يُحسب له سريان ولا انتهاء. الملفات القديمة بدون مراحل تبقى كما كانت */
   const R=bondRule();const exp=!pending&&date&&R.enabled?addYearsISO(date,R.years):null;const left=exp?daysUntil(exp):null;
   return{date,kind,amount,exp,left,pending,expired:left!=null&&left<0,soon:left!=null&&left>=0&&left<=180}}
 const UX_BK_KIND={elec:['إلكتروني','info'],paper:['ورقي','brass'],both:['إلكتروني + ورقي','info'],none:['ما فيه سند','']};
