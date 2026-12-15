@@ -41,3 +41,6 @@ test('PDF text items are put back in right-to-left line order',()=>{
   const t=L.uxTcLines([{str:'48750',transform:[1,0,0,1,50,700]},{str:'المبلغ',transform:[1,0,0,1,400,700]},{str:'سطر ثاني',transform:[1,0,0,1,300,650]}]);
   assert.equal(t,'المبلغ 48750\nسطر ثاني');
 });
+test('a misread label word is not kept in the rep name',()=>{
+  const x=L.uxParseExecText('المندوب المتايع: سالم التجريبي');assert.equal(x.rep,'سالم التجريبي');
+});
