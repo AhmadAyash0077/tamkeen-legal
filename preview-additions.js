@@ -18,7 +18,7 @@
     const push=(lv,it)=>{if(seen.has(it.id))return;seen.add(it.id);L[lv].push(it)};
     for(const a of all.filter(a=>a.sev==='warn'))push('late',{id:a.id,t:a.title,s:a.sub,d:a.due,mod:a.mod,go:()=>uxDrawer({title:a.title,record:{mod:a.mod,r:a.r}})});
     for(const r of m.hs)push('today',{id:'h:'+r.id,t:'جلسة'+(r.time?' الساعة '+r.time:''),s:safe(()=>titleOf('cases',rec('cases',r.caseId)),'')||r.court||'',mod:'hearings',go:()=>uxDrawer({title:'جلسة اليوم',record:{mod:'hearings',r}})});
-    for(const a of all.filter(a=>a.sev==='alert'&&a.days===0))push('today',{id:a.id,t:a.title,s:a.sub,d:a.due,mod:a.mod,go:()=>uxDrawer({title:a.title,record:{mod:a.mod,r:a.r}})});
+    for(const a of all.filter(a=>a.sev==='alert'&&a.days===0&&a.kind!=='h_soon'))push('today',{id:a.id,t:a.title,s:a.sub,d:a.due,mod:a.mod,go:()=>uxDrawer({title:a.title,record:{mod:a.mod,r:a.r}})});
     for(const a of all.filter(a=>a.sev==='alert'&&a.days!=null&&a.days>0&&a.days<=7&&a.kind!=='h_soon').sort((a,b)=>a.days-b.days))push('week',{id:a.id,t:a.title,s:a.sub,d:a.due,days:a.days,mod:a.mod,go:()=>uxDrawer({title:a.title,record:{mod:a.mod,r:a.r}})});
     return L}
   function lane(key,title,emoji,items,empty){
