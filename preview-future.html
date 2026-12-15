@@ -1999,6 +1999,16 @@ html{font-size:15px!important}
 .ux-sec-h{margin-bottom:8px!important}.ux-sec-h h2{font-size:1rem!important}
 .ux-rail-brand .ux-logo-full{width:120px!important;height:46px!important}
 @media (max-width:700px){.ux-hero{padding:16px!important}.ux-hero h1{font-size:1.4rem!important}}
+/* طبقة الزجاج (glass-ui.css) كانت تكبّر الترحيب إلى 72px والأرقام إلى 40px: نرجعها لحجم معتدل */
+html[data-ui][data-ui] .ux-hero h1{font-size:clamp(1.35rem,1.9vw,1.85rem)!important;line-height:1.3!important}
+html[data-ui][data-ui] .ux-hero{border-radius:20px!important}
+html[data-ui][data-ui] .ux-kpi{padding:12px 13px 11px!important}
+html[data-ui][data-ui] .ux-kpi-v{font-size:clamp(1.1rem,1.35vw,1.55rem)!important}
+html[data-ui][data-ui] :is(.ux-grid,.ux-kpis,.grid-dash){gap:10px!important}
+html[data-ui][data-ui] .ux-panel-h h2{font-size:1rem!important}
+html[data-ui][data-ui] .page-head h1.ph{font-size:clamp(1.2rem,1.6vw,1.5rem)!important}
+html[data-ui][data-ui] .page-head p{font-size:.88rem!important}
+@media (max-width:1000px){html[data-ui][data-ui] .ux-hero h1{font-size:1.4rem!important}}
 /* رفع ملف الجملة لطلب التنفيذ */
 .ux-toexec{margin-inline-start:6px;padding:3px 10px;font-size:12px;border-color:color-mix(in srgb,#ff9f0a 55%,transparent);color:#ff9f0a;background:color-mix(in srgb,#ff9f0a 10%,transparent);white-space:nowrap}
 .ux-toexec:hover{background:color-mix(in srgb,#ff9f0a 20%,transparent)}
