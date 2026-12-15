@@ -1973,6 +1973,10 @@ html[data-skin] .rail .nav a[aria-current="page"]::before{background:var(--ux-go
 /* المحتوى بكامل العرض بدون هوامش جانبية */
 .content{max-width:none!important;width:100%!important;margin-inline:0!important;padding-inline:20px!important}
 @media (max-width:760px){.content{padding-inline:12px!important}}
+/* محاذاة أصغر: هوامش ومسافات أقل حتى يبان محتوى أكثر */
+.content{padding-inline:12px!important;padding-block:20px 64px!important;gap:18px!important}
+.panel{padding:18px 20px!important;gap:12px!important}
+@media (max-width:760px){.content{padding-inline:8px!important;padding-block:14px 56px!important;gap:14px!important}.panel{padding:14px!important}}
 /* رفع ملف الجملة لطلب التنفيذ */
 .ux-toexec{margin-inline-start:6px;padding:3px 10px;font-size:12px;border-color:color-mix(in srgb,#ff9f0a 55%,transparent);color:#ff9f0a;background:color-mix(in srgb,#ff9f0a 10%,transparent);white-space:nowrap}
 .ux-toexec:hover{background:color-mix(in srgb,#ff9f0a 20%,transparent)}
