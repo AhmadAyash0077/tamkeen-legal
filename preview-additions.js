@@ -88,7 +88,16 @@
       const ms=Math.max(1,Math.round(performance.now()-t0));
       st.dataset.fx='1';st.classList.add(ok?'fx-ok':'fx-bad');
       st.replaceChildren(el('i'),ok?(f?`✓ اشتغل فعلًا الساعة ${hhmm(new Date())} · فحص ${uxN(n)} سجل في ${ms} م.ث`:`✓ جاهز · تم التحقق الساعة ${hhmm(new Date())}`):`⚠ توقف: ${err}`);
-      if(!ok)card?.classList.add('off')}}
+      if(!ok)card?.classList.add('off')}
+    /* بطاقات صفحة «فريق تمكين» الحالية */
+    for(const card of root.querySelectorAll('.ai-emp')){
+      const em=card.querySelector('em');if(!em||em.querySelector('.fx-run'))continue;
+      const name=card.querySelector('b')?.textContent?.trim()||'';const txt=em.textContent.trim();
+      if(txt==='أعطه مهمة'||txt==='يعمل تلقائيًا')continue;
+      const f=CHECK[name];const t0=performance.now();let ok=true,err='';
+      if(f){try{f()}catch(e){ok=false;err=e.message||'خطأ'}}
+      const ms=Math.max(1,Math.round(performance.now()-t0));
+      em.append(el('span',{class:'fx-run '+(ok?'fx-ok':'fx-bad')},ok?`✓ اشتغل فعلًا الساعة ${hhmm(new Date())}`+(f?` · ${ms} م.ث`:''):`⚠ توقف: ${err}`))}}
 
   /* ---------- التركيب ---------- */
   let busy=false;
