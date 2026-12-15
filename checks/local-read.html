@@ -1,0 +1,28 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>فحص القراءة المحلية — بيانات وهمية</title>
+<style>body{font-family:system-ui,Tahoma,sans-serif;background:#0b0d11;color:#e8edf4;padding:20px}pre{background:#151a22;padding:12px;border-radius:10px;white-space:pre-wrap}canvas{background:#fff;max-width:100%;border-radius:8px}.ok{color:#7ce6c0}.bad{color:#ff7a90}</style></head>
+<body><h2>فحص قراءة ملف طلب التنفيذ والسند داخل الجهاز (بيانات وهمية)</h2><p id="st">جارٍ التشغيل…</p><canvas id="cv" width="1240" height="900"></canvas><pre id="out"></pre>
+<script>
+const st=document.getElementById('st'),out=document.getElementById('out');
+function h(t,a){const e=document.createElement(t);Object.assign(e,a||{});return e}
+(async()=>{try{
+  const src=await (await fetch('../index.html?'+Date.now())).text();
+  const one=re=>{const m=src.match(re);if(!m)throw new Error('missing '+re);return m[0]};
+  const a=src.indexOf('const uxLN='),b=src.indexOf('async function uxReadBondLocal');const e=src.indexOf('\n',src.indexOf('return x}',b))+1;
+  const code=[one(/function normDigits\(s\)\{[^\n]*\}/),one(/const LIB=\{[^\n]*\};/),one(/function libLoad\(src\)\{[^\n]*\}/),one(/async function pdfLib\(\)\{[^\n]*\}/),
+    one(/const OK_EXT=\{[^\n]*\};/),one(/const extOf=[^\n]*/),one(/const UX_OCR_LIB=[^\n]*/),'let uxOcrWorker=null;',one(/async function uxLangWorker\(\)\{[^\n]*\}/),
+    one(/const uxAr=s=>[^\n]*/),one(/function uxDates\(t\)\{[^\n]*\}/),src.slice(a,e)].join('\n');
+  const L=new Function('h',code+';return{uxReadExecLocal,uxReadBondLocal}')(h);
+  const cv=document.getElementById('cv'),g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#000';g.textAlign='right';g.direction='rtl';
+  const rows=['نموذج داخلي (طلب التنفيذ)','اسم العميل: مؤسسة الأفق التجريبية','كود العميل: CW-100999','المندوب المتابع: سالم التجريبي','جوال المندوب: 0500000001','المبلغ المطلوب لم يتم السداد: 48750','قيمة السند التنفيذي: 50000','رقم طلب التنفيذ: 4612345678','تم رفع الطلب بتاريخ: 2026/12/14'];
+  rows.forEach((r,i)=>{g.font=(i?'34px':'bold 40px')+' Tahoma, Arial';g.fillText(r,1180,80+i*90)});
+  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));const file=new File([blob],'طلب تنفيذ تجريبي.png',{type:'image/png'});
+  st.textContent='أقرأ الصورة داخل المتصفح…';const t0=performance.now();
+  const x=await L.uxReadExecLocal(file,m=>st.textContent=m);
+  const want={customerCode:'CW-100999',execReqNo:'4612345678',unpaidAmount:48750,bondValue:50000,filedDate:'G:2026-12-14'};
+  const res=Object.entries(want).map(([k,v])=>(String(x[k])===String(v)?'✓ ':'✗ ')+k+': '+x[k]+' (المتوقع '+v+')');
+  const pass=res.every(r=>r.startsWith('✓'));
+  st.className=pass?'ok':'bad';st.textContent=(pass?'نجح الفحص':'فيه حقول ما انقرت')+' — '+Math.round((performance.now()-t0)/1000)+' ثانية';
+  out.textContent=res.join('\n')+'\n\nالمندوب: '+x.rep+'\nالجوال: '+x.repPhone;
+  window.__done=pass?'PASS':'FAIL';
+}catch(err){st.className='bad';st.textContent='خطأ: '+(err.message||err);window.__done='ERR'}})();
+</script></body></html>
