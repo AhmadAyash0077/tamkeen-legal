@@ -88,7 +88,7 @@
 .uxr.fx .uxr-kpis div:nth-child(2) b{color:#b4621b}
 .uxr.fx .uxr-kpis b{color:#1f2a44}
 .uxr.fx .uxr-note{background:linear-gradient(90deg,#f4f6fa,#fbfcfe);border-inline-start-color:#8d97ad;color:#3a4458}
-.uxr.fx .uxr-t th{background:linear-gradient(180deg,#34425f,#1f2a44)}
+.uxr.fx .uxr-t thead th,.uxr.fx .uxr-t th{background:linear-gradient(180deg,#34425f,#1f2a44)!important;color:#fff!important;font-weight:600!important;letter-spacing:0}
 .uxr.fx .uxr-t td{color:#1b2033}
 .uxr.fx .uxr-t td.n{color:#1b2033;font-weight:600}
 .uxr.fx .uxr-t tr.fxg td{padding:9px 10px 7px;background:none!important;border-bottom:0}
@@ -105,7 +105,7 @@
 .uxr.fx .uxr-t tbody tr.done td{color:#4a5166}
 .uxr.fx .fxs{display:inline-block;white-space:nowrap;font-size:10px;font-weight:700;padding:1px 9px;border-radius:99px;background:#eef1f6;border:1px solid #dde2eb;color:#3a4458}
 .uxr.fx tr.hot .fxs{background:#fde9d2;border-color:#f2c48c;color:#9a4f12}
-.uxr.fx .fxc{font-weight:600;color:#1f2a44;line-height:1.6}
+.uxr.fx .fxc{display:block;min-width:180px;font-weight:500;color:#1f2a44;line-height:1.55}
 .uxr.fx .uxr-t tfoot td{background:linear-gradient(90deg,#eef1f6,#e3e8f0);border-top:2px solid #4e6488}
 .uxr.fx .uxr-f{border-top:0;background:none;position:relative}
 .uxr.fx .uxr-f::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,#9aa6bb,transparent)}
