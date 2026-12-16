@@ -84,8 +84,8 @@
     const agAmt=sum(ag,'claimAmount');
     const T=[
       {k:'exec',e:'🏛️',t:'المديونية',v:filed,n:exR.length+' طلب',go:()=>uxOpenMod('executions',exR,'المديونية')},
-      {k:'coll',e:'💰',t:'المدفوع',v:paid,n:paidR.length+' طلب ('+fullR.length+' كامل + '+partR.length+' جزء) · '+pct+'% من المديونية',ring:pct,go:()=>uxOpenMod('executions',paidR,'المدفوع')},
-      {k:'rem',e:'⏳',t:'المتبقي',v:remain,n:remR.length+' طلب ('+partR.length+' جزء + '+noneR.length+' ما اندفع شي)',go:()=>uxOpenMod('executions',remR,'المتبقي')},
+      {k:'coll',e:'💰',t:'المدفوع',v:paid,n:PV?uxMoney(sum(fullR,'paid'))+' كامل + '+uxMoney(sum(partR,'paid'))+' جزء · '+pct+'% من المديونية':paidR.length+' طلب ('+fullR.length+' كامل + '+partR.length+' جزء) · '+pct+'% من المديونية',ring:pct,go:()=>uxOpenMod('executions',paidR,'المدفوع')},
+      {k:'rem',e:'⏳',t:'المتبقي',v:remain,n:PV?uxMoney(sum(noneR,'remaining'))+' ما اندفع شي + '+uxMoney(sum(partR,'remaining'))+' باقي الجزء':remR.length+' طلب ('+partR.length+' جزء + '+noneR.length+' ما اندفع شي)',go:()=>uxOpenMod('executions',remR,'المتبقي')},
       {k:'viol',e:'🚨',t:'مخالفات غير مسددة',v:sum(vu,'amount'),n:vu.length+' مخالفة'+(vDue.length?' · '+vDue.length+' مهلتها قريبة أو فاتت':''),hot:vDue.length>0,go:()=>uxOpenMod('violations',vu,'مخالفات غير مسددة')},
       {k:'ag',e:'🛡️',t:'مطالبات ضد الشركة',v:agAmt,n:ag.length+' قضية مفتوحة',go:()=>uxOpenMod('cases',ag,'مطالبات ضد الشركة — المفتوحة')}];
     return el('section',{class:'fx-fin fx-panel','aria-label':'الفلوس باختصار'},
