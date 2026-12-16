@@ -2076,7 +2076,7 @@ html[data-ui][data-ui] .topbar{top:0!important;margin-top:0!important;border-top
 
 <script src="assets-data.js?v=1"></script>
 <script src="cases-report.js?v=3"></script>
-<script src="exec-brief.js?v=1"></script>
+<script src="exec-brief.js?v=2"></script>
 <script>
 "use strict";
 {try{const nav=performance.getEntriesByType("navigation")[0];const t=nav?nav.type:"navigate";if(t!=="back_forward"&&location.hash!=="#home"&&!/access_token|type=/.test(location.hash))history.replaceState(null,"",location.pathname+location.search+"#home")}catch(e){}}
@@ -4389,7 +4389,7 @@ function viewReports(){
   function reportSheet(R){return uxReportSheet(R)}
   async function toPrint(){const R=build();document.querySelector('.print-sheet')?.remove();const sh=reportSheet(R);document.body.append(sh);document.body.classList.add('printing');const done=()=>{document.body.classList.remove('printing');sh.remove();window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);
     try{await Promise.all([...sh.querySelectorAll('img')].map(img=>img.decode()));window.print();audit('طباعة تقرير','reports','',R.title)}catch(e){done();toast('الطباعة غير متاحة في هذا العارض؛ استخدم تصدير PDF (صور) أو Excel.')}setTimeout(()=>{if(document.body.classList.contains('printing'))done()},60000)}
-  async function toBrief(){build();const w=uxPdfWin();try{if(!window.uxExecBrief)throw new Error('ملف الملخص لم يُحمّل، حدّث الصفحة');toast('جارٍ تجهيز الملخص…',2500);const blob=await uxExecBrief.pdf(lastRs,{logo:LOGO,by:S.me.name||'',filters:lastFilters});await uxOpenPdf(blob,`ملخص التحصيل للمدير التنفيذي-${todayISO()}.pdf`,w);audit('فتح ملخص التحصيل للمدير','reports','','ملخص التحصيل')}catch(e){try{w&&w.close()}catch(_){}toast('تعذر تجهيز الملخص: '+(e.message||e.code))}}
+  async function toBrief(){build();const w=uxPdfWin();try{if(!window.uxExecBrief)throw new Error('ملف الملخص لم يُحمّل، حدّث الصفحة');toast('جارٍ تجهيز الملخص…',2500);const blob=await uxExecBrief.pdf(lastRs,{logo:LOGO,by:S.me.name||'',filters:lastFilters,lib:LIB,load:libLoad});await uxOpenPdf(blob,`ملخص التحصيل للمدير التنفيذي-${todayISO()}.pdf`,w);audit('فتح ملخص التحصيل للمدير','reports','','ملخص التحصيل')}catch(e){try{w&&w.close()}catch(_){}toast('تعذر تجهيز الملخص: '+(e.message||e.code))}}
   const briefBtn=h('button',{class:'btn primary',onclick:toBrief,style:'display:none',title:'صفحة وحدة للمدير التنفيذي: المديونية والمدفوع والمتبقي باختصار'},'⚡ ملخص للمدير (صفحة وحدة)');
   async function toPdf(){const R=build();const w=uxPdfWin();try{toast('جارٍ تجهيز التقرير…',2500);const blob=await uxReportPdf(R);await uxOpenPdf(blob,`${R.title}-${todayISO()}.pdf`,w);audit('فتح تقرير PDF','reports','',R.title)}catch(e){try{w&&w.close()}catch(_){}toast('تعذر التصدير: '+(e.message||e.code))}}
   type.onchange=()=>{fillSt();preview()};[st,from,to,vGroup,vAuth,vCity,vMode].forEach(x=>x.onchange=preview);q.oninput=debounce(preview,200);fillSt();

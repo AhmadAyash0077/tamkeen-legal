@@ -160,15 +160,24 @@ ${D.top.map((t,i)=>`<tr><td class="k">${i+1}</td><td class="nm">${esc(t.name)}${
 
   function node(rows,o){const w=document.createElement('div');w.innerHTML='<style>'+CSS+'</style>'+html(compute(rows,o&&o.today),o);return w}
 
+  const DEF_LIB={h2c:'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',jspdf:'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'};
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const limit=(p,ms,msg)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error(msg)),ms))]);
+  function ownLoad(src){return new Promise((res,rej)=>{if(!src)return rej(new Error('رابط المكتبة ناقص'));const x=document.createElement('script');x.src=src;x.onload=()=>res();x.onerror=()=>rej(new Error('تعذر تحميل المكتبة'));document.head.append(x)})}
+
   /* PDF من صفحة وحدة — نفس أسلوب تقارير البرنامج (html2canvas + jsPDF) */
   async function pdf(rows,o){
-    o=o||{};const load=root.libLoad,L=root.LIB||{};
-    await load(L.h2c);await load(L.jspdf);
+    o=o||{};
+    // روابط المكتبات تجي من البرنامج نفسه (o.lib/o.load)، ولو ما جات نستخدم نفس الروابط هنا، ومع حد زمني عشان ما يعلق
+    const L=Object.assign({},DEF_LIB,root.LIB||{},o.lib||{});const load=o.load||root.libLoad||ownLoad;
+    if(!root.html2canvas)await limit(load(L.h2c),20000,'تعذر تحميل أداة الصور');
+    if(!(root.jspdf&&root.jspdf.jsPDF))await limit(load(L.jspdf),20000,'تعذر تحميل أداة الـ PDF');
+    if(!root.html2canvas||!(root.jspdf&&root.jspdf.jsPDF))throw new Error('أدوات الـ PDF ما تحملت، جرّب مرة ثانية');
     const fr=document.createElement('iframe');fr.setAttribute('aria-hidden','true');fr.style.cssText='position:fixed;left:-30000px;top:0;width:1163px;height:834px;border:0';document.body.append(fr);
     try{
       const D=fr.contentDocument;D.open();D.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@500;600;700&display=swap"><style>${CSS}</style></head><body style="margin:0;background:#fff">${html(compute(rows,o.today),o)}</body></html>`);D.close();
-      await new Promise(r=>{if(D.readyState==='complete')r();else fr.onload=r;setTimeout(r,2500)});try{await D.fonts.ready}catch(e){}
-      await Promise.all([...D.images].map(i=>i.decode().catch(()=>{})));
+      await new Promise(r=>{if(D.readyState==='complete')r();else fr.onload=r;setTimeout(r,2500)});try{await Promise.race([D.fonts.ready,wait(4000)])}catch(e){}
+      await Promise.race([Promise.all([...D.images].map(i=>i.decode().catch(()=>{}))),wait(4000)]);
       const pg=D.querySelector('.xb');const cv=await root.html2canvas(pg,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false,windowWidth:1163});
       const{jsPDF}=root.jspdf;const doc=new jsPDF({orientation:'l',unit:'pt',format:'a4',compress:true});
       doc.addImage(cv.toDataURL('image/jpeg',.93),'JPEG',0,0,doc.internal.pageSize.getWidth(),doc.internal.pageSize.getHeight());
