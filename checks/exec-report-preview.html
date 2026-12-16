@@ -1,13 +1,13 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>معاينة — تقرير طلبات التنفيذ (بيانات وهمية)</title>
 <style>body{margin:0;background:#e9edf3;font-family:system-ui,Tahoma,sans-serif}#bar{position:sticky;top:0;z-index:5;background:#0b1220;color:#e6f1ff;padding:10px 18px;font-size:14px}#out{display:flex;flex-direction:column;align-items:center;gap:18px;padding:18px}#out canvas{width:1123px;max-width:96vw;background:#fff;box-shadow:0 6px 30px #0002}</style></head>
 <body><div id="bar">معاينة تقرير طلبات التنفيذ ببيانات وهمية — <span id="st">جارٍ التشغيل…</span></div><div id="out"></div>
-<script src="../assets-data.js?v=2"></script><script src="../exec-brief.js?v=3"></script>
+<script src="../assets-data.js?v=2"></script><script src="../exec-brief.js?v=4"></script>
 <script>
 /* يسحب دوال التقرير الحقيقية من index.html ويشغّلها على بيانات مختلقة */
 (async()=>{const st=document.getElementById('st');try{
   const src=await (await fetch('../index.html?'+Date.now())).text();
   const block=name=>{let i=src.search(new RegExp('\\n(async )?function '+name+'\\(|\\nconst '+name+'='));if(i<0)throw new Error('missing '+name);i++;const rest=src.slice(i+1);const k=rest.search(/\n(?=[^\s}\])])/);return src.slice(i,i+1+(k<0?rest.length:k))};
-  const names=['h','nf','nfi','uxN','fmtTs','HM','fmtG','fmtH','hijriFmt','g2h','todayISO','dateG','execPeriod','LIB','libLoad','uxReportKpis','uxReportHead','uxReportMeta','uxReportTable','uxReportGrp','uxReportCell','uxReportWm','uxReportFoot','uxReportPdf'];
+  const names=['h','nf','nfi','uxN','fmtTs','HM','fmtG','fmtH','hijriFmt','g2h','todayISO','dateG','execPeriod','LIB','libLoad','uxMainFonts','uxReportKpis','uxReportHead','uxReportMeta','uxReportTable','uxReportGrp','uxReportCell','uxReportWm','uxReportFoot','uxReportPdf'];
   const code='const S={me:{name:"أحمد عياش"}};\n'+names.map(block).join('\n')+'\nreturn{uxReportPdf,execPeriod,todayISO,LIB,libLoad};';
   const X=new Function(code)();
   // بيانات وهمية بنفس شكل طلبات التنفيذ

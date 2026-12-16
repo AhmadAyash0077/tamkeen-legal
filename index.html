@@ -2077,7 +2077,7 @@ html[data-ui][data-ui] .topbar{top:0!important;margin-top:0!important;border-top
 
 <script src="assets-data.js?v=2"></script>
 <script src="cases-report.js?v=4"></script>
-<script src="exec-brief.js?v=7"></script>
+<script src="exec-brief.js?v=8"></script>
 <script src="full-report.js?v=11"></script>
 <script>
 "use strict";
@@ -5042,11 +5042,16 @@ function uxReportCell(R,i,c){if(!R.fx)return c.s;const hd=R.head[i];return hd===
 function uxReportWm(R){return R.fx?[h('img',{class:'fxwm',src:LOGO,alt:''}),h('div',{class:'fxwm-t'},'تمكين الدولية')]:[]}
 function uxReportFoot(n,tot){return h('footer',{class:'uxr-f'},h('span',null,'مستند داخلي — للاستخدام داخل إدارة الشؤون القانونية · المساعد القانوني'),h('span',{class:'uxr-pg'},tot?`صفحة ${n} من ${tot}`:''))}
 function uxReportSheet(R){const land=R.head.length>7;return h('div',{class:'sheet print-sheet uxr'+(land?' land':'')+(R.fx?' fx':''),dir:'rtl'},h('style',null,`@page{size:A4 ${land?'landscape':'portrait'};margin:12mm 10mm 16mm}`+(R.fx&&typeof UXR_FX_CSS!=='undefined'?UXR_FX_CSS:'')),...uxReportWm(R),uxReportHead(R,true,land),...uxReportMeta(R),uxReportTable(R,R.rows.map((r,i)=>[r,i]),true),h('div',{class:'uxr-sign'},h('div',null,'أعدّه: ',h('b',null,S.me.name||''))),uxReportFoot(0,0))}
+/* html2canvas يرسم النص على لوحة في الصفحة الرئيسية، فلازم نفس الخطوط محمّلة فيها وإلا تتلاصق الكلمات العربية */
+async function uxMainFonts(){try{if(!document.getElementById('uxh2c-fonts')){const l=document.createElement('link');l.id='uxh2c-fonts';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@600;700&family=Readex+Pro:wght@500;600;700&display=swap';document.head.append(l);await new Promise(r=>{l.onload=l.onerror=r;setTimeout(r,4000)})}
+  const fs=['400 12px "IBM Plex Sans Arabic"','500 12px "IBM Plex Sans Arabic"','600 12px "IBM Plex Sans Arabic"','700 12px "IBM Plex Sans Arabic"','600 12px "Noto Kufi Arabic"','700 12px "Noto Kufi Arabic"','600 12px "Readex Pro"','700 12px "Readex Pro"'];
+  await Promise.race([Promise.all(fs.map(f=>document.fonts.load(f,'تقرير طلبات').catch(()=>{}))),new Promise(r=>setTimeout(r,5000))])}catch(e){}}
 async function uxReportPdf(R){await libLoad(LIB.h2c);await libLoad(LIB.jspdf);const land=R.head.length>7;const W=land?1123:794,H=land?794:1123;
   const fr=h('iframe',{'aria-hidden':'true',style:`position:fixed;left:-30000px;top:0;width:${W+40}px;height:${H+40}px;border:0`});document.body.append(fr);
   const D=fr.contentDocument;D.open();D.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Noto+Kufi+Arabic:wght@600;700&display=swap"><style>${UXR_CSS}${R.fx&&typeof UXR_FX_CSS!=='undefined'?UXR_FX_CSS:''}</style></head><body style="margin:0;background:#fff"></body></html>`);D.close();
   await new Promise(r=>{if(D.readyState==='complete')r();else fr.onload=r;setTimeout(r,2500)});try{await D.fonts.ready}catch(e){}
   try{await Promise.race([Promise.all(['400','600','700'].map(w=>D.fonts.load(w+' 12px "IBM Plex Sans Arabic"','تقرير طلبات'))).then(()=>D.fonts.load('700 12px "Noto Kufi Arabic"','تقرير طلبات')),new Promise(r=>setTimeout(r,5000))])}catch(e){}
+  await uxMainFonts();
   const host=D.body;const pages=[];const imp=n=>D.importNode(n,true);
   const mk=first=>{const pg=D.createElement('div');pg.className='uxr uxr-page'+(land?' land':'')+(R.fx?' fx':'');pg.style.cssText=`width:${W}px;height:${H}px`;pg.dir='rtl';pg.append(imp(h('div',{class:'uxr-wm'})),...uxReportWm(R).map(imp),imp(uxReportHead(R,first,land)));if(first)for(const n of uxReportMeta(R))if(n)pg.append(imp(n));const tb=imp(uxReportTable(R,[],false));pg.append(tb,imp(uxReportFoot(pages.length+1,0)));host.append(pg);pages.push(pg);return{pg,tbody:tb.tBodies[0],tb}};
   let cur=mk(true);const all=R.rows.map((r,i)=>[r,i]);const over=c=>{const f=c.pg.querySelector('.uxr-f');return c.tb.offsetTop+c.tb.offsetHeight>f.offsetTop-6};

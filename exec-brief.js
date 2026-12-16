@@ -178,7 +178,7 @@ ${D.top.map((t,i)=>`<tr><td class="k">${i+1}</td><td class="nm">${esc(cut(t.name
     const fr=document.createElement('iframe');fr.setAttribute('aria-hidden','true');fr.style.cssText='position:fixed;left:-30000px;top:0;width:1163px;height:834px;border:0';document.body.append(fr);
     try{
       const D=fr.contentDocument;D.open();D.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@500;600;700&display=swap"><style>${CSS}</style></head><body style="margin:0;background:#fff">${html(compute(rows,o.today),o)}</body></html>`);D.close();
-      await new Promise(r=>{if(D.readyState==='complete')r();else fr.onload=r;setTimeout(r,2500)});try{await Promise.race([D.fonts.ready,wait(4000)])}catch(e){}
+      await new Promise(r=>{if(D.readyState==='complete')r();else fr.onload=r;setTimeout(r,2500)});if(typeof root.uxMainFonts==='function')await root.uxMainFonts();try{await Promise.race([D.fonts.ready,wait(4000)])}catch(e){}
       await Promise.race([Promise.all([...D.images].map(i=>i.decode().catch(()=>{}))),wait(4000)]);
       const pg=D.querySelector('.xb');const cv=await root.html2canvas(pg,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false,windowWidth:1163});
       const{jsPDF}=root.jspdf;const doc=new jsPDF({orientation:'l',unit:'pt',format:'a4',compress:true});
