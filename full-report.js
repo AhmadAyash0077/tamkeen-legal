@@ -6,7 +6,8 @@
   'use strict';
   const num=v=>{const n=Number(String(v??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d.-]/g,''));return Number.isFinite(n)?n:0};
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  // نقص النص الطويل بالحروف (مو بـ CSS): مكتبة الصور تفكك الحروف العربية لو انقص النص بـ ellipsis فيطلع الكلام فوق بعض
+  // اسم الجهة في جدول المهل نربط كلماته بمسافة ما تنكسر عشان مكتبة الصور ترسمه كتلة وحدة وما تركب الكلمتين على بعض
+// نقص النص الطويل بالحروف (مو بـ CSS): مكتبة الصور تفكك الحروف العربية لو انقص النص بـ ellipsis فيطلع الكلام فوق بعض
   const cut=(s,n)=>{s=String(s??'').replace(/\s+/g,' ').trim();if(s.length<=n)return s;const t=s.slice(0,n-1);return(t.includes(' ')?t.replace(/\s+\S*$/,''):t).replace(/[\s\-—–،,:·(]+$/,'')+'…'};
   const soonFirst=(dl,n)=>{const up=dl.filter(d=>d.days>=0).sort((a,b)=>a.g.localeCompare(b.g));const past=dl.filter(d=>d.days<0).sort((a,b)=>b.g.localeCompare(a.g));return up.concat(past).slice(0,n)};
   const fmt=v=>Math.round(v).toLocaleString('en-US');
@@ -240,7 +241,7 @@ ${cnt('مهل جاية خلال 7 أيام','#fb7185',v.soon,v.soon===1?'مهل�
 <div class="sp" style="--n:5">${v.groups.map(g=>`<div style="--c:${g.c}"><em>${g.t}</em><b>${fmt(g.n)}</b><small>${shortTxt(g.v)} ريال</small></div>`).join('')}</div>
 <h2 style="margin-top:10px">أقرب المهل الجاية<span>اللي فيها مبالغ · الموارد البشرية أول</span></h2>
 <table><thead><tr><th></th><th>الجهة</th><th>رقم المخالفة</th><th>المهلة</th><th>التاريخ</th><th>كم باقي</th><th style="text-align:left">القيمة</th></tr></thead><tbody>
-${v.deadlines.map((d,i)=>`<tr${d.hr?' class="hr"':''}><td class="k">${i+1}</td><td class="nm">${esc(cut(d.auth,20))}</td><td>${esc(cut(d.no,16))}</td><td>${d.k}</td><td>${fmtD(d.g)}</td><td><span class="pill ${d.days<0?'bad':d.days<=7?'warn':'in'}">${when(d.days)}</span></td><td class="m">${fmt(d.v)}</td></tr>`).join('')||'<tr><td colspan="7">ما فيه مهل مفتوحة فيها مبالغ</td></tr>'}
+${v.deadlines.map((d,i)=>`<tr${d.hr?' class="hr"':''}><td class="k">${i+1}</td><td class="nm" style="white-space:nowrap">${esc(cut(d.auth,20)).replace(/ /g,'\u00a0')}</td><td>${esc(cut(d.no,16))}</td><td>${d.k}</td><td>${fmtD(d.g)}</td><td><span class="pill ${d.days<0?'bad':d.days<=7?'warn':'in'}">${when(d.days)}</span></td><td class="m">${fmt(d.v)}</td></tr>`).join('')||'<tr><td colspan="7">ما فيه مهل مفتوحة فيها مبالغ</td></tr>'}
 </tbody></table></div>
 <div class="card"><h2>غير المسدد حسب الجهة<span>ريال</span></h2>${bars(v.auth,'#f43f5e','#f59e0b')}
 <h2 style="margin-top:12px">غير المسدد حسب المدينة<span>ريال</span></h2>${bars(v.city,'#818cf8','#38bdf8')}</div>
