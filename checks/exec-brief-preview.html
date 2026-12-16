@@ -1,0 +1,29 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>معاينة — ملخص التحصيل للمدير التنفيذي (بيانات وهمية)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@500;600;700&display=swap">
+<style>body{margin:0;background:#dfe5ee;font-family:'IBM Plex Sans Arabic',sans-serif}.bar{position:sticky;top:0;z-index:5;background:#0b1220;color:#e8eef8;padding:8px 16px;font-size:13px;display:flex;gap:12px;align-items:center}.bar button{font:inherit;padding:5px 12px;border-radius:8px;border:0;background:#38bdf8;color:#0b1220;cursor:pointer}
+.wrap{padding:24px;display:flex;flex-direction:column;align-items:center;gap:24px}.page{box-shadow:0 10px 40px rgba(15,23,42,.18)}#pdfimg{width:1123px;box-shadow:0 10px 40px rgba(15,23,42,.18);background:#fff}</style>
+</head><body>
+<div class="bar">معاينة ببيانات وهمية — كل الأسماء والأرقام مختلقة<button id="mk">جرّب نسخة PDF</button><span id="st"></span></div>
+<div class="wrap"><div class="page" id="pv"></div><img id="pdfimg" alt="" hidden></div>
+<script src="../assets-data.js"></script>
+<script src="../exec-brief.js?v=1"></script>
+<script>
+(function(){
+  let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+  const A=['مؤسسة','شركة','محلات','متجر','مؤسسة'],B=['الأفق','المدار','النموذج','البيان','الواحة','الريادة','الضياء','السحاب','النخبة','الرواد','المسار','الفجر','الصفوة','الشروق','البريق','الأمل'],C=['التجريبية','الوهمية','النموذجية','للتجربة'];
+  const BR=['جدة','الرياض','الدمام','مكة','المدينة','أبها','تبوك','القصيم'];const W=[30,26,16,9,7,5,4,3];
+  const pick=()=>{let x=rnd()*100;for(let i=0;i<W.length;i++){if((x-=W[i])<0)return BR[i]}return BR[0]};
+  const T=Date.parse('2026-12-16T00:00:00Z');const rows=[];
+  for(let i=0;i<372;i++){const claim=Math.round((rnd()<.08?250000+rnd()*900000:8000+rnd()*140000)*100)/100;const k=rnd();
+    const paid=k<.33?claim:k<.58?Math.round(claim*(.1+rnd()*.7)):0;const filed=new Date(T-Math.floor(rnd()*rnd()*1300+10)*864e5).toISOString().slice(0,10);
+    rows.push({respondent:A[i%5]+' '+B[Math.floor(rnd()*B.length)]+' '+C[i%4],branch:rnd()<.03?'':pick(),claimAmount:claim,paid,remaining:Math.round((claim-paid)*100)/100,filed,status:paid>=claim?'منتهي':k>.9?'تم الإمهال':'قيد التنفيذ'})}
+  for(let i=0;i<9;i++)rows.push({respondent:'سجل ملغى تجريبي',claimAmount:50000,paid:0,remaining:50000,status:'ملغى'});
+  const o={logo:typeof LOGO!=='undefined'?LOGO:'',by:'أحمد عياش',today:'2026-12-16',now:new Date('2026-12-16T09:30:00Z')};
+  document.getElementById('pv').append(uxExecBrief.node(rows,o));
+  window.libLoad=src=>new Promise((res,rej)=>{const x=document.createElement('script');x.src=src;x.onload=res;x.onerror=rej;document.head.append(x)});
+  window.LIB={h2c:'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',jspdf:'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'};
+  document.getElementById('mk').onclick=async()=>{const st=document.getElementById('st');st.textContent='جاري التجهيز…';try{const blob=await uxExecBrief.pdf(rows,o);st.textContent='تم: '+Math.round(blob.size/1024)+' ك.ب — صفحة وحدة';
+    const fr=document.createElement('iframe');fr.style.cssText='width:1123px;height:820px;border:0;background:#fff';fr.src=URL.createObjectURL(blob);document.querySelector('.wrap').append(fr)}catch(e){st.textContent='خطأ: '+(e.message||e)}};
+})();
+</script></body></html>
