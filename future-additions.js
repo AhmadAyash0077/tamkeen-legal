@@ -67,7 +67,7 @@
         against.length?el('span',null,'🛡️ مطالبات ضد الشركة (منفصلة): ',el('b',null,uxMoney(sum(against,'claimAmount'))+' ر.س'),' في '+against.length+' قضية'):null))}
 
   /* ---------- 2ب) الفلوس باختصار (معاينة أولًا) ---------- */
-  const PV=/preview-future/.test(location.pathname);
+  const PV=true; // approved by Ahmad 2026-12-16: 3-card layout is default
   function finPanel(){
     const ex=statRecs('executions').filter(r=>r.status!=='ملغى');
     const exR=ex.filter(r=>num(r.claimAmount)>0),paidR=ex.filter(r=>num(r.paid)>0),remR=ex.filter(r=>num(r.remaining)>0);
