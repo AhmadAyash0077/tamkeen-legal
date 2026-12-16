@@ -156,7 +156,7 @@
 .fr .sc h3 span{font:600 10.5px 'Readex Pro',sans-serif;color:var(--mut);background:#f1f5f9;border-radius:8px;padding:1px 8px}
 .fr .sc ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:5px}
 .fr .sc li{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--ink2);border-bottom:1px dashed #eef2f7;padding-bottom:4px}
-.fr .sc li b{font:700 13px 'Readex Pro',sans-serif;color:var(--ink);direction:ltr;white-space:nowrap}
+.fr .sc li b{font:700 13px 'Readex Pro',sans-serif;color:var(--ink);direction:rtl;unicode-bidi:isolate;white-space:nowrap}
 .fr .sc .ring{display:flex;align-items:center;gap:10px;margin-top:6px}
 .fr .att{display:flex;flex-direction:column;gap:6px}
 .fr .att div{display:grid;grid-template-columns:54px 1fr auto;gap:10px;align-items:center;padding:6px 10px;border-radius:12px;background:#f8fafc;border-inline-start:4px solid var(--c);font-size:12px}
@@ -201,7 +201,7 @@ ${x?big('المتبقي في التنفيذ','#f59e0b',x.remain,`اندفع ${x.
 </div>
 <div class="sec">
 <div class="sc" style="--c1:#f43f5e;--c2:#f59e0b"><h3>المخالفات<span>صفحة 2</span></h3><ul>
-<li>غير مسدد<b>${fmt(v.unpaid.n)} · ${shortTxt(v.unpaid.v)}</b></li><li>قيد الاعتراض<b>${fmt(v.groups[1].n)}</b></li><li>مسدد<b>${fmt(v.groups[2].n)} · ${shortTxt(v.groups[2].v)}</b></li><li>أكبر جهة<b style="direction:rtl">${esc(v.auth[0]?v.auth[0].k:'—')}</b></li></ul></div>
+<li>غير مسدد<b>${fmt(v.unpaid.n)} · ${shortTxt(v.unpaid.v)}</b></li><li>قيد الاعتراض<b>${fmt(v.groups[1].n)}</b></li><li>مسدد<b>${fmt(v.groups[2].n)} · ${shortTxt(v.groups[2].v)}</b></li><li>أكبر جهة<b>${esc(v.auth[0]?v.auth[0].k:'—')}</b></li></ul></div>
 <div class="sc" style="--c1:#38bdf8;--c2:#818cf8"><h3>القضايا<span>صفحة 3</span></h3><ul>
 <li>مطالبات علينا<b>${shortTxt(c.side.them.v)} · ${fmt(c.side.them.n)}</b></li><li>مطالباتنا على الغير<b>${shortTxt(c.side.us.v)} · ${fmt(c.side.us.n)}</b></li><li>صدر فيها حكم / في التنفيذ<b>${fmt(c.judged)}</b></li><li>الجلسة الجاية<b>${c.next[0]?fmtD(c.next[0].g):'—'}</b></li></ul></div>
 <div class="sc" style="--c1:#10b981;--c2:#38bdf8"><h3>التنفيذ<span>صفحة 4</span></h3><ul>
