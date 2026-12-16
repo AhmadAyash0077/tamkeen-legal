@@ -200,3 +200,19 @@ html[data-skin="silver"] .dual>span>input[type=date]{padding-inline:8px 6px!impo
 .ux-kpis.fx-kpi4{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 @media (max-width:1280px){.fx-fin-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:640px){.fx-fin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fx-fin-t:last-child{grid-column:1/-1}.fx-fin-v{font-size:20px}.ux-kpis.fx-kpi4{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+/* تفصيل الطلبات: كامل / جزء / ما انسدد */
+.fx-fin-split{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.fx-split{all:unset;cursor:pointer;min-width:0;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:13px;background:rgba(255,255,255,.035);border:1px solid rgba(223,229,238,.1);transition:.25s;animation:fxIn .5s both;animation-delay:calc(var(--i)*70ms)}
+.fx-split:hover{border-color:rgba(223,229,238,.35);transform:translateY(-2px)}
+.fx-split:focus-visible{outline:2px solid #dfe5ee;outline-offset:2px}
+.fx-split-e{font-size:18px}
+.fx-split-t{display:flex;flex-direction:column;min-width:0;flex:1}
+.fx-split-t b{font-size:16px;color:#fff;font-variant-numeric:tabular-nums}
+.fx-split-t small{font-size:11.5px;color:#9aa6b8}
+.fx-split-v{display:flex;flex-direction:column;align-items:flex-end;text-align:left;white-space:nowrap}
+.fx-split-v small{font-size:10.5px;color:#8a95a6}
+.fx-split-v b{font-size:14px;font-variant-numeric:tabular-nums}
+.fx-split-full{border-color:rgba(124,230,192,.25)}.fx-split-full .fx-split-v b{color:#7ce6c0}
+.fx-split-part{border-color:rgba(255,210,122,.25)}.fx-split-part .fx-split-v b{color:#ffd27a}
+.fx-split-none{border-color:rgba(255,154,143,.25)}.fx-split-none .fx-split-v b{color:#ff9a8f}
+@media (max-width:640px){.fx-fin-split{grid-template-columns:minmax(0,1fr)}}

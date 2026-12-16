@@ -73,14 +73,19 @@
     const exR=ex.filter(r=>num(r.claimAmount)>0),paidR=ex.filter(r=>num(r.paid)>0),remR=ex.filter(r=>num(r.remaining)>0);
     const filed=sum(exR,'claimAmount'),paid=sum(paidR,'paid'),remain=sum(remR,'remaining');
     const pct=filed>0?Math.min(100,Math.round(paid/filed*100)):0;
+    const fullR=ex.filter(r=>num(r.paid)>0&&num(r.remaining)<=0),partR=ex.filter(r=>num(r.paid)>0&&num(r.remaining)>0),noneR=ex.filter(r=>num(r.paid)<=0&&num(r.remaining)>0);
+    const SP=[
+      {k:'full',e:'✅',t:'انسددت كامل',rows:fullR,v:sum(fullR,'paid'),vl:'انسدد'},
+      {k:'part',e:'🟡',t:'انسدد جزء منها',rows:partR,v:sum(partR,'remaining'),vl:'باقي',x:'انسدد '+uxMoney(sum(partR,'paid'))},
+      {k:'none',e:'🔴',t:'ما انسدد منها شي',rows:noneR,v:sum(noneR,'remaining'),vl:'باقي'}];
     const vu=safe(()=>mrecs('v_unpaid'),[]);
     const vDue=vu.filter(r=>safe(()=>{const n=violNext(r);return!!n&&daysUntil(n.g)<=7},false));
     const ag=statRecs('cases').filter(r=>r.side==='مدعى عليها'&&isOpen('cases',r));
     const agAmt=sum(ag,'claimAmount');
     const T=[
       {k:'exec',e:'🏛️',t:'المرفوع للتنفيذ',v:filed,n:exR.length+' طلب',go:()=>uxOpenMod('executions',exR,'المرفوع للتنفيذ')},
-      {k:'coll',e:'💰',t:'المحصّل',v:paid,n:paidR.length+' طلب · '+pct+'% من المرفوع',ring:pct,go:()=>uxOpenMod('executions',paidR,'المحصّل فعلًا')},
-      {k:'rem',e:'⏳',t:'المتبقي للتحصيل',v:remain,n:remR.length+' طلب لسا ما انسدد كامل',go:()=>uxOpenMod('executions',remR,'المتبقي للتحصيل')},
+      {k:'coll',e:'💰',t:'المحصّل',v:paid,n:paidR.length+' طلب ('+fullR.length+' كامل + '+partR.length+' جزء) · '+pct+'% من المرفوع',ring:pct,go:()=>uxOpenMod('executions',paidR,'المحصّل فعلًا')},
+      {k:'rem',e:'⏳',t:'المتبقي للتحصيل',v:remain,n:remR.length+' طلب ('+partR.length+' جزء + '+noneR.length+' ما انسدد شي)',go:()=>uxOpenMod('executions',remR,'المتبقي للتحصيل')},
       {k:'viol',e:'🚨',t:'مخالفات غير مسددة',v:sum(vu,'amount'),n:vu.length+' مخالفة'+(vDue.length?' · '+vDue.length+' مهلتها قريبة أو فاتت':''),hot:vDue.length>0,go:()=>uxOpenMod('violations',vu,'مخالفات غير مسددة')},
       {k:'ag',e:'🛡️',t:'مطالبات ضد الشركة',v:agAmt,n:ag.length+' قضية مفتوحة',go:()=>uxOpenMod('cases',ag,'مطالبات ضد الشركة — المفتوحة')}];
     return el('section',{class:'fx-fin fx-panel','aria-label':'الفلوس باختصار'},
@@ -88,6 +93,10 @@
       el('div',{class:'fx-fin-bar',title:'المحصّل '+pct+'%'},
         el('div',{class:'fx-fin-bar-in',style:'--p:'+pct+'%'}),
         el('div',{class:'fx-fin-bar-l'},el('span',null,'💰 انسدد ',el('b',null,pct+'%')),el('span',null,'⏳ باقي ',el('b',null,(100-pct)+'%')))),
+      el('div',{class:'fx-fin-split'},SP.map((p,i)=>el('button',{type:'button',class:'fx-split fx-split-'+p.k,style:'--i:'+i,onclick:()=>uxOpenMod('executions',p.rows,'طلبات '+p.t)},
+        el('span',{class:'fx-split-e'},p.e),
+        el('span',{class:'fx-split-t'},el('b',null,uxN(p.rows.length)+' طلب'),el('small',null,p.t)),
+        el('span',{class:'fx-split-v'},el('small',null,p.vl),el('b',null,uxMoney(p.v)),p.x?el('small',null,p.x):null)))),
       el('div',{class:'fx-fin-grid'},T.map((s,i)=>el('button',{type:'button',class:'fx-fin-t fx-fin-'+s.k+(s.hot?' fx-hot':''),style:'--i:'+i,onclick:s.go},
         el('div',{class:'fx-fin-top'},el('span',{class:'fx-stage-e'},s.e),s.ring!=null?el('span',{class:'fx-ring',style:'--p:'+s.ring},el('i',null,s.ring+'%')):null),
         el('b',{class:'fx-fin-l'},s.t),
