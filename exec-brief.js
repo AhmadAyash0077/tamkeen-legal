@@ -130,7 +130,7 @@
     const bmax=Math.max(1,...D.branches.map(b=>b.v));
     const amax=Math.max(1,...D.ages.map(a=>a.v));
     return`<div class="xb">${logo?`<img class="wm" src="${logo}" alt="">`:''}<div class="wmt">تمكين الدولية</div>
-<div class="hd"><div class="tt"><small>للمدير التنفيذي · صفحة وحدة</small><h1>ملخص التحصيل — طلبات التنفيذ</h1><div class="dt">${esc(hijri(now))} · ${greg(now)}م${o.filters?' · '+esc(o.filters):''}</div></div>
+<div class="hd"><div class="tt"><small>${esc(o.kicker||'للمدير التنفيذي · صفحة وحدة')}</small><h1>${esc(o.title||'ملخص التحصيل — طلبات التنفيذ')}</h1><div class="dt">${esc(hijri(now))} · ${greg(now)}م${o.filters?' · '+esc(o.filters):''}</div></div>
 <div class="lg">${logo?`<img src="${logo}" alt="تمكين">`:''}<div class="org">إدارة الشؤون القانونية<br>شركة تمكين الدولية للأجهزة المنزلية</div></div></div>
 <div class="rule"></div>
 <div class="hero"><div class="glow"></div><div class="glow b"></div>
@@ -154,7 +154,7 @@ ${D.top.map((t,i)=>`<tr><td class="k">${i+1}</td><td class="nm">${esc(t.name)}${
 </tbody></table></div>
 </div>
 <div class="ins" style="--n:${D.notes.length}">${D.notes.map((n,i)=>`<div><b>${['الخلاصة','انتبه','تركيز','للمتابعة'][i]||''}</b>${esc(n)}</div>`).join('')}</div>
-<div class="ft"><span>مستند داخلي — إدارة الشؤون القانونية · المساعد القانوني</span><span>أعدّه: ${esc(o.by||'')}</span></div>
+<div class="ft"><span>مستند داخلي — إدارة الشؤون القانونية · المساعد القانوني</span><span>${o.page?esc(o.page)+' · ':''}أعدّه: ${esc(o.by||'')}</span></div>
 </div>`;
   }
 
