@@ -6,7 +6,7 @@
   const sum=(a,k)=>a.reduce((s,r)=>s+Math.max(0,num(r[k])),0);
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   // نقص النص الطويل بالحروف (مو بـ CSS): مكتبة الصور تفكك الحروف العربية لو انقص النص بـ ellipsis فيطلع الكلام فوق بعض
-  const cut=(s,n)=>{s=String(s??'').replace(/\s+/g,' ').trim();if(s.length<=n)return s;const t=s.slice(0,n-1);return(t.includes(' ')?t.replace(/\s+\S*$/,''):t)+'…'};
+  const cut=(s,n)=>{s=String(s??'').replace(/\s+/g,' ').trim();if(s.length<=n)return s;const t=s.slice(0,n-1);return(t.includes(' ')?t.replace(/\s+\S*$/,''):t).replace(/[\s\-—–،,:·(]+$/,'')+'…'};
   const fmt=v=>Math.round(v).toLocaleString('en-US');
   const short=v=>{const a=Math.abs(v);if(a>=1e6)return{n:(v/1e6).toLocaleString('en-US',{maximumFractionDigits:2}),u:'مليون'};if(a>=1e3)return{n:(v/1e3).toLocaleString('en-US',{maximumFractionDigits:1}),u:'ألف'};return{n:fmt(v),u:''}};
   const shortTxt=v=>{const s=short(v);return s.n+(s.u?' '+s.u:'')};
