@@ -66,6 +66,38 @@
         el('span',null,'⏳ المتبقي للتحصيل: ',el('b',null,uxMoney(remain)+' ر.س'),' — من حقل «المتبقي»'),
         against.length?el('span',null,'🛡️ مطالبات ضد الشركة (منفصلة): ',el('b',null,uxMoney(sum(against,'claimAmount'))+' ر.س'),' في '+against.length+' قضية'):null))}
 
+  /* ---------- 2ب) الفلوس باختصار (معاينة أولًا) ---------- */
+  const PV=/preview-future/.test(location.pathname);
+  function finPanel(){
+    const ex=statRecs('executions').filter(r=>r.status!=='ملغى');
+    const exR=ex.filter(r=>num(r.claimAmount)>0),paidR=ex.filter(r=>num(r.paid)>0),remR=ex.filter(r=>num(r.remaining)>0);
+    const filed=sum(exR,'claimAmount'),paid=sum(paidR,'paid'),remain=sum(remR,'remaining');
+    const pct=filed>0?Math.min(100,Math.round(paid/filed*100)):0;
+    const vu=safe(()=>mrecs('v_unpaid'),[]);
+    const vDue=vu.filter(r=>safe(()=>{const n=violNext(r);return!!n&&daysUntil(n.g)<=7},false));
+    const ag=statRecs('cases').filter(r=>r.side==='مدعى عليها'&&isOpen('cases',r));
+    const agAmt=sum(ag,'claimAmount');
+    const T=[
+      {k:'exec',e:'🏛️',t:'المرفوع للتنفيذ',v:filed,n:exR.length+' طلب',go:()=>uxOpenMod('executions',exR,'المرفوع للتنفيذ')},
+      {k:'coll',e:'💰',t:'المحصّل',v:paid,n:paidR.length+' طلب · '+pct+'% من المرفوع',ring:pct,go:()=>uxOpenMod('executions',paidR,'المحصّل فعلًا')},
+      {k:'rem',e:'⏳',t:'المتبقي للتحصيل',v:remain,n:remR.length+' طلب لسا ما انسدد كامل',go:()=>uxOpenMod('executions',remR,'المتبقي للتحصيل')},
+      {k:'viol',e:'🚨',t:'مخالفات غير مسددة',v:sum(vu,'amount'),n:vu.length+' مخالفة'+(vDue.length?' · '+vDue.length+' مهلتها قريبة أو فاتت':''),hot:vDue.length>0,go:()=>uxOpenMod('violations',vu,'مخالفات غير مسددة')},
+      {k:'ag',e:'🛡️',t:'مطالبات ضد الشركة',v:agAmt,n:ag.length+' قضية مفتوحة',go:()=>uxOpenMod('cases',ag,'مطالبات ضد الشركة — المفتوحة')}];
+    return el('section',{class:'fx-fin fx-panel','aria-label':'الفلوس باختصار'},
+      el('div',{class:'fx-panel-h'},el('div',null,el('div',{class:'fx-kick'},'💼 الفلوس باختصار'),el('h2',null,'وين واقفة فلوس الشركة'),el('p',{class:'fx-sub'},'اضغط أي بطاقة تشوف السجلات اللي طلع منها الرقم.'))),
+      el('div',{class:'fx-fin-bar',title:'المحصّل '+pct+'%'},
+        el('div',{class:'fx-fin-bar-in',style:'--p:'+pct+'%'}),
+        el('div',{class:'fx-fin-bar-l'},el('span',null,'💰 انسدد ',el('b',null,pct+'%')),el('span',null,'⏳ باقي ',el('b',null,(100-pct)+'%')))),
+      el('div',{class:'fx-fin-grid'},T.map((s,i)=>el('button',{type:'button',class:'fx-fin-t fx-fin-'+s.k+(s.hot?' fx-hot':''),style:'--i:'+i,onclick:s.go},
+        el('div',{class:'fx-fin-top'},el('span',{class:'fx-stage-e'},s.e),s.ring!=null?el('span',{class:'fx-ring',style:'--p:'+s.ring},el('i',null,s.ring+'%')):null),
+        el('b',{class:'fx-fin-l'},s.t),
+        el('div',{class:'fx-fin-v'},uxMoney(s.v),el('small',null,' ر.س')),
+        el('small',{class:'fx-fin-n'},s.n)))))}
+  function trimKpis(){
+    const k=document.querySelector('.ux-home .ux-kpis');if(!k)return;
+    k.classList.add('fx-kpi4');
+    k.querySelectorAll('.ux-kpi-l').forEach(l=>{if(/المتبقي للتحصيل|مخالفات غير مسددة/.test(l.textContent)){const c=l.closest('.ux-kpis > *');if(c)c.style.display='none'}})}
+
   /* ---------- 3) زر تقرير سريع ---------- */
   const QR=[['_deadlines','📅','المواعيد والمهل'],['_risk','⚠️','المخاطر'],['executions','💰','طلبات التنفيذ والتحصيل'],['cases','⚖️','القضايا']];
   function openReport(type){location.hash='reports';let n=0;const t=setInterval(()=>{const s=document.querySelector('select[aria-label="نوع التقرير"]');if(s||++n>40){clearInterval(t);if(s){s.value=type;s.dispatchEvent(new Event('change',{bubbles:true}));s.dispatchEvent(new Event('input',{bubbles:true}));s.closest('.ux-page,main,section')?.scrollIntoView({behavior:'smooth'});if(typeof toast==='function')toast('التقرير جاهز — اضغط طباعة أو PDF',2500)}}},120)}
@@ -104,8 +136,9 @@
   function mount(){if(busy)return;busy=true;try{
     const home=document.querySelector('.ux-home');
     if(home&&!home.querySelector('.fx-today')&&home.querySelector('.ux-hero')){
-      const hero=home.querySelector('.ux-hero');const t=safe(todayPanel,null),m=safe(moneyPanel,null);
+      const hero=home.querySelector('.ux-hero');const t=safe(todayPanel,null),m=safe(PV?finPanel:moneyPanel,null);
       if(t)hero.after(t);if(m)(t||hero).after(m)}
+    if(PV)safe(trimKpis,null);
     empStatus(document);
     document.querySelectorAll('.fx-qr-float').forEach(b=>b.remove()); /* زر واحد فقط: اللي داخل شاشة اليوم */
   }finally{busy=false}}
