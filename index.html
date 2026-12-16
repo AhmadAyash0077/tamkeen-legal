@@ -1842,7 +1842,7 @@ html[data-skin] .rail .nav a[aria-current="page"]::before{background:var(--ux-go
 .uxr-title{text-align:right}.uxr-wm{display:none!important}.uxr-title span{display:inline-block;font-size:10px;line-height:18px;color:#fff;background:var(--gd);padding:1px 10px;border-radius:99px;letter-spacing:0}.uxr-title h1{margin:4px 0 0;font:700 22px/1.3 "Noto Kufi Arabic","IBM Plex Sans Arabic",sans-serif;color:var(--nv)}.uxr-title p{margin:3px 0 0;font-size:11px;color:#5a6178}
 .uxr-h.mini{padding-bottom:8px;margin-bottom:10px}.uxr-h.mini .uxr-brand img{height:34px}.uxr-h.mini .uxr-brand div{display:none}.uxr-h.mini h1{font-size:15px}
 .uxr-meta{display:grid;grid-template-columns:1fr 1fr 2fr;gap:0;border:1px solid #e1e4ee;border-radius:10px;overflow:hidden;margin-bottom:12px}
-.uxr-meta div{padding:8px 12px;background:#f6f7fb;border-inline-start:1px solid #e1e4ee}.uxr-meta div:first-child{border:0}.uxr-meta small{display:block;font-size:9.5px;color:#6b7290}.uxr-meta b{font-size:11.5px}
+.uxr-meta div{padding:8px 12px;background:#f6f7fb;border-inline-start:1px solid #e1e4ee}.uxr-meta div:first-child{border:0}.uxr-meta small{display:block;font-size:9.5px;color:#6b7290}.uxr-meta div{min-height:50px;box-sizing:border-box}.uxr-meta b{display:block;font-size:11.5px;line-height:1.6}
 .uxr-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
 .uxr-kpis div{padding:10px 12px;border-radius:10px;border:1px solid #e1e4ee;border-top:3px solid var(--nv)}.uxr-kpis div:nth-child(2){border-top-color:var(--gd)}.uxr-kpis div:nth-child(3){border-top-color:#1f8f73}.uxr-kpis div:nth-child(4){border-top-color:#c0533f}
 .uxr-kpis small{display:block;font-size:10px;color:#6b7290}.uxr-kpis b{font:700 18px/1.3 "Noto Kufi Arabic",sans-serif;color:#1b2033;font-variant-numeric:tabular-nums}
@@ -2075,7 +2075,7 @@ html[data-ui][data-ui] .topbar{top:0!important;margin-top:0!important;border-top
   </div>
 </div>
 
-<script src="assets-data.js?v=2"></script>
+<script src="assets-data.js?v=3"></script>
 <script src="cases-report.js?v=4"></script>
 <script src="exec-brief.js?v=8"></script>
 <script src="full-report.js?v=11"></script>
@@ -5046,6 +5046,8 @@ function uxReportSheet(R){const land=R.head.length>7;return h('div',{class:'shee
 async function uxMainFonts(){try{if(!document.getElementById('uxh2c-fonts')){const l=document.createElement('link');l.id='uxh2c-fonts';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@600;700&family=Readex+Pro:wght@500;600;700&display=swap';document.head.append(l);await new Promise(r=>{l.onload=l.onerror=r;setTimeout(r,4000)})}
   const fs=['400 12px "IBM Plex Sans Arabic"','500 12px "IBM Plex Sans Arabic"','600 12px "IBM Plex Sans Arabic"','700 12px "IBM Plex Sans Arabic"','600 12px "Noto Kufi Arabic"','700 12px "Noto Kufi Arabic"','600 12px "Readex Pro"','700 12px "Readex Pro"'];
   await Promise.race([Promise.all(fs.map(f=>document.fonts.load(f,'تقرير طلبات').catch(()=>{}))),new Promise(r=>setTimeout(r,5000))])}catch(e){}}
+/* ننتظر خطوط النسخة اللي ترسمها مكتبة الصور، عشان المقاسات تطلع نفس الصفحة وما ينقص شي */
+function uxCloneFonts(d){try{const fs=['400 12px "IBM Plex Sans Arabic"','600 12px "IBM Plex Sans Arabic"','700 12px "IBM Plex Sans Arabic"','700 12px "Noto Kufi Arabic"'];return Promise.race([Promise.all(fs.map(f=>d.fonts.load(f,'تقرير طلبات').catch(()=>{}))).then(()=>d.fonts.ready),new Promise(r=>setTimeout(r,4000))]).catch(()=>{})}catch(e){return Promise.resolve()}}
 async function uxReportPdf(R){await libLoad(LIB.h2c);await libLoad(LIB.jspdf);const land=R.head.length>7;const W=land?1123:794,H=land?794:1123;
   const fr=h('iframe',{'aria-hidden':'true',style:`position:fixed;left:-30000px;top:0;width:${W+40}px;height:${H+40}px;border:0`});document.body.append(fr);
   const D=fr.contentDocument;D.open();D.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Noto+Kufi+Arabic:wght@600;700&display=swap"><style>${UXR_CSS}${R.fx&&typeof UXR_FX_CSS!=='undefined'?UXR_FX_CSS:''}</style></head><body style="margin:0;background:#fff"></body></html>`);D.close();
@@ -5061,7 +5063,7 @@ async function uxReportPdf(R){await libLoad(LIB.h2c);await libLoad(LIB.jspdf);co
   pages.forEach((p,i)=>p.querySelector('.uxr-pg').textContent=`صفحة ${i+1} من ${pages.length}`);
   await Promise.all([...host.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));
   const{jsPDF}=window.jspdf;const pdf=new jsPDF({orientation:land?'l':'p',unit:'pt',format:'a4',compress:true});const pw=pdf.internal.pageSize.getWidth(),ph2=pdf.internal.pageSize.getHeight();
-  try{for(let i=0;i<pages.length;i++){const c=await window.html2canvas(pages[i],{scale:2,backgroundColor:'#ffffff',windowWidth:W+40,windowHeight:H+40});if(i)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',0.9),'JPEG',0,0,pw,ph2)}}finally{fr.remove()}
+  try{for(let i=0;i<pages.length;i++){const c=await window.html2canvas(pages[i],{scale:2,backgroundColor:'#ffffff',windowWidth:W+40,windowHeight:H+40,onclone:uxCloneFonts});if(i)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',0.9),'JPEG',0,0,pw,ph2)}}finally{fr.remove()}
   pdf.setProperties({title:R.title,author:S.me.name||'',creator:'المساعد القانوني — تمكين'});return pdf.output('blob')}
 /* ملف العقد PDF بدل Word */
 async function uxContractPdfBlob(r){await libLoad(LIB.h2c);await libLoad(LIB.jspdf);const host=h('div',{class:'doc-host',style:'position:fixed;left:-30000px;top:0;zoom:1'},contractPages(formValues(r)));document.body.append(host);
