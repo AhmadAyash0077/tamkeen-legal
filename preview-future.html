@@ -4672,7 +4672,7 @@ function uxDonut(parts,center,sub,onPick){const tot=parts.reduce((s,p)=>s+p.v,0)
     h('ul',{class:'ux-legend'},parts.map(p=>h('li',null,h('button',{type:'button',onclick:()=>onPick(p),disabled:!p.v},h('i',{style:'background:'+p.c}),h('span',null,p.l),h('b',null,uxN(p.v)))))))}
 function uxHBars(rows,fmt,onPick,stack){const max=Math.max(1,...rows.map(r=>stack?r.a+r.b:r.v));
   return h('div',{class:'ux-hbars'},rows.map((r,i)=>h('button',{type:'button',class:'ux-hbar',style:'--i:'+i,onclick:()=>onPick(r)},h('span',{class:'ux-hb-l'},h('span',null,r.l),h('b',null,fmt(stack?r.a+r.b:r.v))),
-    h('span',{class:'ux-hb-t'},stack?[h('i',{class:'a',style:`width:${r.a/max*100}%`,title:'المسدد: '+uxN(r.a)}),h('i',{class:'b',style:`width:${r.b/max*100}%`,title:'المتبقي: '+uxN(r.b)})]:h('i',{style:`width:${r.v/max*100}%;background:${r.c||'var(--c1)'}`})))))}
+    h('span',{class:'ux-hb-t'},stack?[h('i',{class:'a',style:`width:${r.a/max*100}%`,title:'المدفوع: '+uxN(r.a)}),h('i',{class:'b',style:`width:${r.b/max*100}%`,title:'المتبقي: '+uxN(r.b)})]:h('i',{style:`width:${r.v/max*100}%;background:${r.c||'var(--c1)'}`})))))}
 function uxTrend(series,labels,onPick){const W=560,H=190,P=26,n=labels.length;const max=Math.max(1,...series.flatMap(s=>s.v));const X=i=>W-P-(i*(W-2*P)/(n-1)),Y=v=>H-P-(v/max*(H-2*P));
   const svg=sv('svg',{viewBox:`0 0 ${W} ${H}`,class:'ux-trend',role:'img','aria-label':'اتجاه القيد الشهري'},
     [0,.5,1].map(f=>sv('line',{x1:P,x2:W-P,y1:Y(max*f),y2:Y(max*f),class:'ux-grid'})),
@@ -4738,8 +4738,8 @@ function viewHomeUX(mode){const el=h('div',{class:'ux-page ux-home'});const v={k
     const donut=uxDonut(caseParts,uxN(cs.length),'قضية',p=>uxOpenMod('cases',cs.filter(r=>r.status===p.l),'القضايا — '+p.l));
     const brs={};for(const r of ex){const k=r.branch||'غير محدد';(brs[k]=brs[k]||{l:k,a:0,b:0,rows:[]});brs[k].a+=Number(r.paid)||0;brs[k].b+=Number(r.remaining)||0;brs[k].rows.push(r)}
     const brRows=Object.values(brs).sort((a,b)=>b.b-a.b).slice(0,7);
-    const money=h('div',{class:'ux-money'},uxRing(claim?paid/claim:0,'نسبة السداد','var(--c3)'),h('div',{class:'ux-money-legend'},h('span',null,h('i',{class:'a'}),'المسدد ',h('b',null,uxMoney(paid))),h('span',null,h('i',{class:'b'}),'المتبقي ',h('b',null,uxMoney(remain))),h('span',null,h('i',{class:'c'}),'المطالبات ',h('b',null,uxMoney(claim)))));
-    const bars=brRows.length?uxHBars(brRows,uxMoney,r=>uxOpenMod('executions',r.rows,'طلبات التنفيذ — '+r.l,{stats:[['المسدد',uxMoney(r.a),'var(--ok)'],['المتبقي',uxMoney(r.b),'var(--bad)'],['الطلبات',uxN(r.rows.length)]]}),true):h('div',{class:'ux-empty'},'لا طلبات تنفيذ بعد.');
+    const money=h('div',{class:'ux-money'},uxRing(claim?paid/claim:0,'المدفوع','var(--c3)'),h('div',{class:'ux-money-legend'},h('span',null,h('i',{class:'c'}),'المديونية ',h('b',null,uxMoney(claim))),h('span',null,h('i',{class:'a'}),'المدفوع ',h('b',null,uxMoney(paid))),h('span',null,h('i',{class:'b'}),'المتبقي ',h('b',null,uxMoney(remain)))));
+    const bars=brRows.length?uxHBars(brRows,uxMoney,r=>uxOpenMod('executions',r.rows,'طلبات التنفيذ — '+r.l,{stats:[['المدفوع',uxMoney(r.a),'var(--ok)'],['المتبقي',uxMoney(r.b),'var(--bad)'],['الطلبات',uxN(r.rows.length)]]}),true):h('div',{class:'ux-empty'},'لا طلبات تنفيذ بعد.');
     const months=[...Array(12)].map((_,i)=>{const d=new Date(t+'T00:00:00Z');d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-(11-i));const k=d.toISOString().slice(0,7);return{k,s:d.toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{month:'short'}),f:d.toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{month:'long',year:'numeric'})}}).reverse();
     const tm=[['cases','القضايا','filed','var(--c1)'],['executions','طلبات التنفيذ','filed','var(--c2)'],['violations','المخالفات','date','var(--c4)']];
     const series=tm.map(([m,n,k,c])=>({m,n,c,v:months.map(mo=>statRecs(m).filter(r=>(dateG(r[k])||'').startsWith(mo.k)).length)}));
