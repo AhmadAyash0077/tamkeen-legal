@@ -25,6 +25,7 @@
   /* ---------- المخالفات: نفس قواعد البرنامج (violationGroup / violDeadlines) ---------- */
   function vGroup(r){if(r.sourceSheet==='Sheet1'||r.recordKind==='تفاصيل إضافية')return'review';if(r.recordKind==='إنذار'||r.sourceSheet==='الانذارات')return'warning';if(r.status==='ملغاة')return'cancelled';if(r.status==='مسددة')return'paid';return'unpaid'}
   const vAuth=r=>r.authority==='غير مذكورة في المصدر'?(r.sourceSheet==='الانذارات'?'الموارد البشرية':''):(r.authority||'');
+  const isHR=a=>/الموارد البشرية|مكتب العمل|وزارة العمل/.test(String(a||''));
   const vCity=r=>r.city||(/^المدينة: (.*)$/m.exec(r.description||'')?.[1]||'').trim();
   function vDeadlines(r){const o=[];const sub=!!(r.objRef||dG(r.objDate));
     if(dG(r.objDeadline))o.push({k:'اعتراض',g:dG(r.objDeadline),done:sub||r.status==='قيد الاعتراض'});
@@ -38,7 +39,7 @@
     const amt=a=>a.reduce((s,r)=>s+Math.max(0,num(r.amount)),0);
     const groups=[['unpaid','غير مسدد','#f43f5e'],['objection','قيد الاعتراض','#f59e0b'],['paid','مسدد','#10b981'],['warning','إنذارات','#818cf8'],['cancelled','ملغى','#94a3b8']].map(([k,t,c])=>({k,t,c,n:G[k].length,v:amt(G[k])}));
     const am=new Map(),cm=new Map();for(const r of G.unpaid){bump(am,vAuth(r)||'جهة غير مذكورة',num(r.amount));bump(cm,vCity(r)||'مدينة غير مذكورة',num(r.amount))}
-    const dl=[];for(const r of all){const g=vGroup(r);if(g==='review'||V_CLOSED.includes(r.status))continue;for(const d of vDeadlines(r)){if(d.done)continue;const days=Math.round((Date.parse(d.g+'T00:00:00Z')-T)/DAY);dl.push({k:d.k,g:d.g,days,auth:vAuth(r)||'—',no:r.number||'—',v:num(r.amount)})}}
+    const dl=[];for(const r of all){const g=vGroup(r);if(g==='review'||V_CLOSED.includes(r.status))continue;for(const d of vDeadlines(r)){if(d.done)continue;const days=Math.round((Date.parse(d.g+'T00:00:00Z')-T)/DAY);dl.push({k:d.k,g:d.g,days,auth:vAuth(r)||'—',hr:isHR(vAuth(r)),no:r.number||'—',v:sar(r)?Math.max(0,num(r.amount)):0})}}
     dl.sort((a,b)=>a.g.localeCompare(b.g));
     // أقرب المهل = الجاية من اليوم (الأقرب أول)، ولو ما كفت نكمل بأحدث اللي فاتت (مو أقدمها)
     const late=dl.filter(d=>d.days<0),soon=dl.filter(d=>d.days>=0&&d.days<=7);
@@ -49,7 +50,10 @@
     if(soon.length)notes.push(`${fmt(soon.length)} ${word(soon.length,'مهلة','مهلتين','مهل','مهلة')} تنتهي خلال 7 أيام.`);
     const ta=topN(am,5);if(ta[0]&&unpaid.v>0)notes.push(`أكبر جهة: ${cut(ta[0].k,30)} بـ ${Math.round(ta[0].v/unpaid.v*100)}% من غير المسدد.`);
     if(groups[1].n)notes.push(`${fmt(groups[1].n)} ${vW(groups[1].n)} قيد الاعتراض بانتظار القرار.`);
-    return{total:all.length,groups,unpaid,auth:ta,city:topN(cm,5),deadlines:soonFirst(dl,6),late:late.length,soon:soon.length,review:G.review.length,notes:notes.slice(0,3)};
+    // القائمة للي فيها مبالغ بس، ومخالفات الموارد البشرية أول (طلب أحمد)
+    const withAmt=dl.filter(d=>d.v>0),hrDl=soonFirst(withAmt.filter(d=>d.hr),6);
+    const shownDl=hrDl.concat(soonFirst(withAmt.filter(d=>!d.hr),6-hrDl.length));
+    return{total:all.length,groups,unpaid,auth:ta,city:topN(cm,5),deadlines:shownDl,late:late.length,soon:soon.length,review:G.review.length,notes:notes.slice(0,3)};
   }
 
   /* ---------- القضايا والجلسات ---------- */
@@ -57,7 +61,7 @@
   const C_COL=['#94a3b8','#38bdf8','#818cf8','#a78bfa','#f59e0b','#fb7185','#10b981'];
   const party=(r,role)=>{const l=String(r.parties||'').split('\n').find(x=>x.includes('— '+role));return l?l.split(' — ')[0].trim():''};
   const caseTitle=r=>{const p=r.plaintiff||party(r,'مدعٍ')||'—',d=r.defendant||party(r,'مدعى عليه')||'—';return p+' ضد '+d};
-  function cases(rows,hearings,T){
+  function cases(rows,hearings,T,NOW){
     const all=(rows||[]).filter(Boolean).map(r=>r.status==='منظورة'?Object.assign({},r,{status:'قيد النظر'}):r);
     const open=all.filter(r=>r.status!=='منتهية');
     const pipe=C_ST.map((t,i)=>({t,c:C_COL[i],n:all.filter(r=>(r.status||'قيد الإعداد')===t).length}));
@@ -65,7 +69,8 @@
     const side={us:{n:open.filter(r=>r.side==='مدعية').length,v:sideAmt('مدعية')},them:{n:open.filter(r=>r.side==='مدعى عليها').length,v:sideAmt('مدعى عليها')},other:open.filter(r=>r.side!=='مدعية'&&r.side!=='مدعى عليها').length};
     const byId=new Map(all.map(r=>[r.id,r]));
     const ts=h=>{const g=dG(h.date);if(!g)return null;return Date.parse(`${g}T${/^\d{2}:\d{2}$/.test(h.time||'')?h.time:'09:00'}:00+03:00`)};
-    const up=(hearings||[]).filter(h=>h&&h.status==='مجدولة'&&ts(h)!=null&&ts(h)>=T).sort((a,b)=>ts(a)-ts(b));
+    const N=NOW||T;const live=h=>{const c=byId.get(h.caseId);return!c||c.status!=='منتهية'};
+    const up=(hearings||[]).filter(h=>h&&h.status==='مجدولة'&&live(h)&&ts(h)!=null&&ts(h)>=N).sort((a,b)=>ts(a)-ts(b));
     const in30=up.filter(h=>ts(h)<T+30*DAY);const in7=up.filter(h=>ts(h)<T+7*DAY);
     const next=up.slice(0,6).map(h=>{const c=byId.get(h.caseId);const g=dG(h.date);return{g,time:h.time||'',days:Math.max(0,Math.round((Date.parse(g+'T00:00:00Z')-T)/DAY)),title:c?caseTitle(c):'قضية غير مربوطة',court:c?(c.court||c.circuit||'—'):'—',who:h.attendee||'—'}});
     const big=open.filter(r=>sar(r)&&num(r.claimAmount)>0).sort((a,b)=>num(b.claimAmount)-num(a.claimAmount)).slice(0,5).map(r=>({title:caseTitle(r),side:r.side||'—',status:r.status||'—',v:num(r.claimAmount)}));
@@ -80,10 +85,10 @@
     return{total:all.length,open:open.length,pipe,side,next,in30:in30.length,in7:in7.length,big,awarded,judged:judged.length,lateDl,notes:notes.slice(0,3)};
   }
 
-  function compute(data,today){
+  function compute(data,today,now){
     data=data||{};const T=Date.parse((today||new Date().toISOString().slice(0,10))+'T00:00:00Z');
     const EB=root.uxExecBrief;
-    return{v:violations(data.violations,T),c:cases(data.cases,data.hearings,T),x:EB?EB.compute(data.executions||[],today):null,today};
+    return{v:violations(data.violations,T),c:cases(data.cases,data.hearings,T,now!=null?now:today?T:Date.now()),x:EB?EB.compute(data.executions||[],today):null,today};
   }
 
   const CSS=`
@@ -134,6 +139,7 @@
 .fr td{padding:4px 6px;border-bottom:1px solid #f0f3f7;color:var(--ink2);white-space:nowrap}
 .fr td.k{font:700 12px 'Readex Pro',sans-serif;color:var(--ice2);width:20px}
 .fr td.nm{color:var(--ink);font-weight:600;white-space:normal;line-height:1.3}
+.fr td.nm i.hr{font-style:normal;font-size:9px;font-weight:700;color:#fff;background:linear-gradient(135deg,#6366f1,#0ea5e9);border-radius:6px;padding:1px 5px;vertical-align:1px}
 .fr td.w{white-space:normal;line-height:1.3}
 .fr td.m{font:700 12.5px 'Readex Pro',sans-serif;color:var(--ink);direction:ltr;text-align:left}
 .fr .pill{display:inline-block;font-size:10.5px;padding:1px 8px;border-radius:9px;background:#eef2f7;color:var(--ink2)}
@@ -232,9 +238,9 @@ ${cnt('مهل جاية خلال 7 أيام','#fb7185',v.soon,v.soon===1?'مهل�
 <div class="card"><h2>توزيع السجلات<span>${fmt(v.total)} سجل${v.review?' · '+fmt(v.review)+' تحتاج مطابقة (خارج الأرقام)':''}</span></h2>
 <div class="xbar">${v.groups.filter(g=>g.k!=='objection').map(g=>`<div style="width:${(g.n/tot*100).toFixed(2)}%;background:${g.c}"></div>`).join('')}</div>
 <div class="sp" style="--n:5">${v.groups.map(g=>`<div style="--c:${g.c}"><em>${g.t}</em><b>${fmt(g.n)}</b><small>${shortTxt(g.v)} ريال</small></div>`).join('')}</div>
-<h2 style="margin-top:10px">أقرب المهل الجاية<span>اللي ما انقفلت</span></h2>
+<h2 style="margin-top:10px">أقرب المهل الجاية<span>اللي فيها مبالغ · الموارد البشرية أول</span></h2>
 <table><thead><tr><th></th><th>الجهة</th><th>رقم المخالفة</th><th>المهلة</th><th>التاريخ</th><th>كم باقي</th><th style="text-align:left">القيمة</th></tr></thead><tbody>
-${v.deadlines.map((d,i)=>`<tr><td class="k">${i+1}</td><td class="nm">${esc(cut(d.auth,22))}</td><td>${esc(cut(d.no,16))}</td><td>${d.k}</td><td>${fmtD(d.g)}</td><td><span class="pill ${d.days<0?'bad':d.days<=7?'warn':'in'}">${when(d.days)}</span></td><td class="m">${fmt(d.v)}</td></tr>`).join('')||'<tr><td colspan="7">ما فيه مهل مفتوحة</td></tr>'}
+${v.deadlines.map((d,i)=>`<tr><td class="k">${i+1}</td><td class="nm">${d.hr?'<i class="hr">م.ب</i> ':''}${esc(cut(d.auth,20))}</td><td>${esc(cut(d.no,16))}</td><td>${d.k}</td><td>${fmtD(d.g)}</td><td><span class="pill ${d.days<0?'bad':d.days<=7?'warn':'in'}">${when(d.days)}</span></td><td class="m">${fmt(d.v)}</td></tr>`).join('')||'<tr><td colspan="7">ما فيه مهل مفتوحة فيها مبالغ</td></tr>'}
 </tbody></table></div>
 <div class="card"><h2>غير المسدد حسب الجهة<span>ريال</span></h2>${bars(v.auth,'#f43f5e','#f59e0b')}
 <h2 style="margin-top:12px">غير المسدد حسب المدينة<span>ريال</span></h2>${bars(v.city,'#818cf8','#38bdf8')}</div>

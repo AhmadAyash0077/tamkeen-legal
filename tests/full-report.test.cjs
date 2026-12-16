@@ -33,3 +33,12 @@ test('nearest deadlines: upcoming first, then the most recent overdue (not the o
 test('long names are shortened in text, not clipped by CSS',()=>{const long='اسم طويل جدا '.repeat(12);
  const P=F.pages(F.compute({violations:[{authority:long,amount:5,status:'غير مسدد',payDeadline:'2026-12-20'}],cases:[{id:'c',plaintiff:long,defendant:'تمكين',side:'مدعى عليها',claimAmount:9,status:'منظورة',court:long}],hearings:[{caseId:'c',date:'2026-12-20',status:'مجدولة'}],executions:[{respondent:long,branch:long,claimAmount:9,paid:0,remaining:9}]},T),{}).join('');
  assert.ok(!P.includes(long.trim()));assert.ok(P.includes('…'));assert.ok(!/text-overflow:ellipsis/.test(F.css));assert.ok(!/text-overflow:ellipsis/.test(globalThis.uxExecBrief.css));});
+test('nearest deadlines: only rows with an amount, Human Resources first',()=>{
+ const v=[{authority:'البلدية',amount:0,status:'غير مسدد',payDeadline:'2026-12-17'},{authority:'البلدية',amount:300,status:'غير مسدد',payDeadline:'2026-12-18'},{authority:'وزارة الموارد البشرية والتنمية الاجتماعية',amount:5000,status:'غير مسدد',payDeadline:'2026-12-30'},{authority:'مكتب العمل',amount:1000,status:'غير مسدد',payDeadline:'2026-12-20'}];
+ const D=F.compute({violations:v},T).v;assert.deepEqual(D.deadlines.map(d=>d.v),[1000,5000,300]);assert.deepEqual(D.deadlines.map(d=>d.hr),[true,true,false]);
+ assert.ok(F.pages(F.compute({violations:v},T),{}).join('').includes('م.ب'));});
+test('hearings of a closed case, or already past today, are not upcoming',()=>{
+ const c=[{id:'a',plaintiff:'س',defendant:'تمكين',status:'منتهية'},{id:'b',plaintiff:'ص',defendant:'تمكين',status:'قيد النظر'}];
+ const h=[{caseId:'a',date:'2026-12-20',time:'10:00',status:'مجدولة'},{caseId:'b',date:'2026-12-16',time:'11:30',status:'مجدولة'},{caseId:'b',date:'2026-12-22',time:'09:00',status:'مجدولة'}];
+ const now=Date.parse('2026-12-16T14:00:00+03:00');const D=F.compute({cases:c,hearings:h},T,now).c;
+ assert.deepEqual(D.next.map(x=>x.g),['2026-12-22']);assert.equal(D.in7,1);});
