@@ -139,7 +139,7 @@
 .fr td{padding:4px 6px;border-bottom:1px solid #f0f3f7;color:var(--ink2);white-space:nowrap}
 .fr td.k{font:700 12px 'Readex Pro',sans-serif;color:var(--ice2);width:20px}
 .fr td.nm{color:var(--ink);font-weight:600;white-space:normal;line-height:1.3}
-.fr td.nm .au{display:flex;align-items:center;gap:6px}.fr td.nm .au>span{white-space:nowrap}.fr td.nm i.hr{display:block;flex:none;font-style:normal;font-size:9px;line-height:14px;font-weight:700;color:#fff;background:linear-gradient(135deg,#6366f1,#0ea5e9);border-radius:6px;padding:0 5px}
+.fr tr.hr td{background:rgba(99,102,241,.07)}.fr tr.hr td.k{color:#4f46e5;font-weight:800;border-right:3px solid #6366f1}
 .fr td.w{white-space:normal;line-height:1.3}
 .fr td.m{font:700 12.5px 'Readex Pro',sans-serif;color:var(--ink);direction:ltr;text-align:left}
 .fr .pill{display:inline-block;font-size:10.5px;padding:1px 8px;border-radius:9px;background:#eef2f7;color:var(--ink2)}
@@ -240,7 +240,7 @@ ${cnt('مهل جاية خلال 7 أيام','#fb7185',v.soon,v.soon===1?'مهل�
 <div class="sp" style="--n:5">${v.groups.map(g=>`<div style="--c:${g.c}"><em>${g.t}</em><b>${fmt(g.n)}</b><small>${shortTxt(g.v)} ريال</small></div>`).join('')}</div>
 <h2 style="margin-top:10px">أقرب المهل الجاية<span>اللي فيها مبالغ · الموارد البشرية أول</span></h2>
 <table><thead><tr><th></th><th>الجهة</th><th>رقم المخالفة</th><th>المهلة</th><th>التاريخ</th><th>كم باقي</th><th style="text-align:left">القيمة</th></tr></thead><tbody>
-${v.deadlines.map((d,i)=>`<tr><td class="k">${i+1}</td><td class="nm"><span class="au">${d.hr?'<i class="hr">م.ب</i>':''}<span>${esc(cut(d.auth,20))}</span></span></td><td>${esc(cut(d.no,16))}</td><td>${d.k}</td><td>${fmtD(d.g)}</td><td><span class="pill ${d.days<0?'bad':d.days<=7?'warn':'in'}">${when(d.days)}</span></td><td class="m">${fmt(d.v)}</td></tr>`).join('')||'<tr><td colspan="7">ما فيه مهل مفتوحة فيها مبالغ</td></tr>'}
+${v.deadlines.map((d,i)=>`<tr${d.hr?' class="hr"':''}><td class="k">${i+1}</td><td class="nm">${esc(cut(d.auth,20))}</td><td>${esc(cut(d.no,16))}</td><td>${d.k}</td><td>${fmtD(d.g)}</td><td><span class="pill ${d.days<0?'bad':d.days<=7?'warn':'in'}">${when(d.days)}</span></td><td class="m">${fmt(d.v)}</td></tr>`).join('')||'<tr><td colspan="7">ما فيه مهل مفتوحة فيها مبالغ</td></tr>'}
 </tbody></table></div>
 <div class="card"><h2>غير المسدد حسب الجهة<span>ريال</span></h2>${bars(v.auth,'#f43f5e','#f59e0b')}
 <h2 style="margin-top:12px">غير المسدد حسب المدينة<span>ريال</span></h2>${bars(v.city,'#818cf8','#38bdf8')}</div>

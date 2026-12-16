@@ -36,7 +36,7 @@ test('long names are shortened in text, not clipped by CSS',()=>{const long='ا�
 test('nearest deadlines: only rows with an amount, Human Resources first',()=>{
  const v=[{authority:'البلدية',amount:0,status:'غير مسدد',payDeadline:'2026-12-17'},{authority:'البلدية',amount:300,status:'غير مسدد',payDeadline:'2026-12-18'},{authority:'وزارة الموارد البشرية والتنمية الاجتماعية',amount:5000,status:'غير مسدد',payDeadline:'2026-12-30'},{authority:'مكتب العمل',amount:1000,status:'غير مسدد',payDeadline:'2026-12-20'}];
  const D=F.compute({violations:v},T).v;assert.deepEqual(D.deadlines.map(d=>d.v),[1000,5000,300]);assert.deepEqual(D.deadlines.map(d=>d.hr),[true,true,false]);
- assert.ok(F.pages(F.compute({violations:v},T),{}).join('').includes('م.ب'));});
+ assert.ok(F.pages(F.compute({violations:v},T),{}).join('').includes('class="hr"'));});
 test('hearings of a closed case, or already past today, are not upcoming',()=>{
  const c=[{id:'a',plaintiff:'س',defendant:'تمكين',status:'منتهية'},{id:'b',plaintiff:'ص',defendant:'تمكين',status:'قيد النظر'}];
  const h=[{caseId:'a',date:'2026-12-20',time:'10:00',status:'مجدولة'},{caseId:'b',date:'2026-12-16',time:'11:30',status:'مجدولة'},{caseId:'b',date:'2026-12-22',time:'09:00',status:'مجدولة'}];
