@@ -6,6 +6,9 @@
   'use strict';
   const num=v=>{const n=Number(String(v??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d.-]/g,''));return Number.isFinite(n)?n:0};
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  // نقص النص الطويل بالحروف (مو بـ CSS): مكتبة الصور تفكك الحروف العربية لو انقص النص بـ ellipsis فيطلع الكلام فوق بعض
+  const cut=(s,n)=>{s=String(s??'').replace(/\s+/g,' ').trim();if(s.length<=n)return s;const t=s.slice(0,n-1);return(t.includes(' ')?t.replace(/\s+\S*$/,''):t)+'…'};
+  const soonFirst=(dl,n)=>{const up=dl.filter(d=>d.days>=0).sort((a,b)=>a.g.localeCompare(b.g));const past=dl.filter(d=>d.days<0).sort((a,b)=>b.g.localeCompare(a.g));return up.concat(past).slice(0,n)};
   const fmt=v=>Math.round(v).toLocaleString('en-US');
   const short=v=>{const a=Math.abs(v);if(a>=1e6)return{n:(v/1e6).toLocaleString('en-US',{maximumFractionDigits:2}),u:'مليون'};if(a>=1e3)return{n:(v/1e3).toLocaleString('en-US',{maximumFractionDigits:1}),u:'ألف'};return{n:fmt(v),u:''}};
   const shortTxt=v=>{const s=short(v);return s.n+(s.u?' '+s.u:'')};
@@ -37,15 +40,16 @@
     const am=new Map(),cm=new Map();for(const r of G.unpaid){bump(am,vAuth(r)||'جهة غير مذكورة',num(r.amount));bump(cm,vCity(r)||'مدينة غير مذكورة',num(r.amount))}
     const dl=[];for(const r of all){const g=vGroup(r);if(g==='review'||V_CLOSED.includes(r.status))continue;for(const d of vDeadlines(r)){if(d.done)continue;const days=Math.round((Date.parse(d.g+'T00:00:00Z')-T)/DAY);dl.push({k:d.k,g:d.g,days,auth:vAuth(r)||'—',no:r.number||'—',v:num(r.amount)})}}
     dl.sort((a,b)=>a.g.localeCompare(b.g));
+    // أقرب المهل = الجاية من اليوم (الأقرب أول)، ولو ما كفت نكمل بأحدث اللي فاتت (مو أقدمها)
     const late=dl.filter(d=>d.days<0),soon=dl.filter(d=>d.days>=0&&d.days<=7);
     const unpaid=groups[0];
     const notes=[];
     if(unpaid.n)notes.push(`غير المسدد ${fmt(unpaid.n)} ${vW(unpaid.n)} بقيمة ${shortTxt(unpaid.v)} ريال.`);
     if(late.length)notes.push(`${fmt(late.length)} ${word(late.length,'مهلة','مهلتين','مهل','مهلة')} فاتت وما انقفلت.`);
     if(soon.length)notes.push(`${fmt(soon.length)} ${word(soon.length,'مهلة','مهلتين','مهل','مهلة')} تنتهي خلال 7 أيام.`);
-    const ta=topN(am,5);if(ta[0]&&unpaid.v>0)notes.push(`أكبر جهة: ${ta[0].k} بـ ${Math.round(ta[0].v/unpaid.v*100)}% من غير المسدد.`);
+    const ta=topN(am,5);if(ta[0]&&unpaid.v>0)notes.push(`أكبر جهة: ${cut(ta[0].k,30)} بـ ${Math.round(ta[0].v/unpaid.v*100)}% من غير المسدد.`);
     if(groups[1].n)notes.push(`${fmt(groups[1].n)} ${vW(groups[1].n)} قيد الاعتراض بانتظار القرار.`);
-    return{total:all.length,groups,unpaid,auth:ta,city:topN(cm,5),deadlines:dl.slice(0,6),late:late.length,soon:soon.length,review:G.review.length,notes:notes.slice(0,3)};
+    return{total:all.length,groups,unpaid,auth:ta,city:topN(cm,5),deadlines:soonFirst(dl,6),late:late.length,soon:soon.length,review:G.review.length,notes:notes.slice(0,3)};
   }
 
   /* ---------- القضايا والجلسات ---------- */
@@ -63,7 +67,7 @@
     const ts=h=>{const g=dG(h.date);if(!g)return null;return Date.parse(`${g}T${/^\d{2}:\d{2}$/.test(h.time||'')?h.time:'09:00'}:00+03:00`)};
     const up=(hearings||[]).filter(h=>h&&h.status==='مجدولة'&&ts(h)!=null&&ts(h)>=T).sort((a,b)=>ts(a)-ts(b));
     const in30=up.filter(h=>ts(h)<T+30*DAY);const in7=up.filter(h=>ts(h)<T+7*DAY);
-    const next=up.slice(0,6).map(h=>{const c=byId.get(h.caseId);const g=dG(h.date);return{g,time:h.time||'',days:Math.max(0,Math.round((Date.parse(g+'T00:00:00Z')-T)/DAY)),title:c?caseTitle(c):'قضية غير مربوطة',court:c?[c.court,c.circuit].filter(Boolean).join(' · ')||'—':'—',who:h.attendee||'—'}});
+    const next=up.slice(0,6).map(h=>{const c=byId.get(h.caseId);const g=dG(h.date);return{g,time:h.time||'',days:Math.max(0,Math.round((Date.parse(g+'T00:00:00Z')-T)/DAY)),title:c?caseTitle(c):'قضية غير مربوطة',court:c?(c.court||c.circuit||'—'):'—',who:h.attendee||'—'}});
     const big=open.filter(r=>sar(r)&&num(r.claimAmount)>0).sort((a,b)=>num(b.claimAmount)-num(a.claimAmount)).slice(0,5).map(r=>({title:caseTitle(r),side:r.side||'—',status:r.status||'—',v:num(r.claimAmount)}));
     const judged=all.filter(r=>r.status==='صدر حكم'||r.status==='في التنفيذ');const awarded=judged.reduce((s,r)=>s+(sar(r)?Math.max(0,num(r.awarded)):0),0);
     const lateDl=all.reduce((n,r)=>n+(r.deadlines||[]).filter(d=>!d.done&&dG(d.date)&&Date.parse(dG(d.date)+'T00:00:00Z')<T).length,0);
@@ -120,7 +124,7 @@
 .fr .sp small{font-size:10.5px;color:var(--mut)}
 .fr .br{display:flex;flex-direction:column;gap:5px}
 .fr .br .r{display:grid;grid-template-columns:128px 1fr 86px;align-items:center;gap:10px;font-size:12px}
-.fr .br .r .n{color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fr .br .r .n{color:var(--ink2);line-height:1.25}
 .fr .br .r .t{height:10px;border-radius:6px;background:#eef2f7;overflow:hidden;direction:rtl}
 .fr .br .r .t i{display:block;height:100%;border-radius:6px;background:linear-gradient(270deg,var(--c1,#f43f5e),var(--c2,#f59e0b))}
 .fr .br .r .t i.o{background:#c3ccd9}
@@ -129,7 +133,8 @@
 .fr th{font:600 11px 'Readex Pro',sans-serif;color:var(--mut);text-align:right;padding:0 6px 5px;border-bottom:1px solid var(--line)}
 .fr td{padding:4px 6px;border-bottom:1px solid #f0f3f7;color:var(--ink2);white-space:nowrap}
 .fr td.k{font:700 12px 'Readex Pro',sans-serif;color:var(--ice2);width:20px}
-.fr td.nm{color:var(--ink);font-weight:600;max-width:300px;overflow:hidden;text-overflow:ellipsis}
+.fr td.nm{color:var(--ink);font-weight:600;white-space:normal;line-height:1.3}
+.fr td.w{white-space:normal;line-height:1.3}
 .fr td.m{font:700 12.5px 'Readex Pro',sans-serif;color:var(--ink);direction:ltr;text-align:left}
 .fr .pill{display:inline-block;font-size:10.5px;padding:1px 8px;border-radius:9px;background:#eef2f7;color:var(--ink2)}
 .fr .pill.bad{background:#fff1f2;color:#be123c}.fr .pill.warn{background:#fffbeb;color:#b45309}.fr .pill.ok{background:#ecfdf5;color:#047857}.fr .pill.in{background:#eef2ff;color:#4338ca}
@@ -182,7 +187,7 @@
 <div class="ft"><span>مستند داخلي — إدارة الشؤون القانونية · المساعد القانوني</span><span>${esc(page)} · أعدّه: ${esc(o.by||'')}</span></div></div>`}
   const big=(l,c,v,x,unit)=>{const s=short(v);return`<div class="kp"><div class="l"><i style="--c:${c}"></i>${l}</div><div class="v">${s.n}<small>${s.u?s.u+' ':''}${unit||'ريال'}</small></div><div class="x">${x}</div></div>`};
   const cnt=(l,c,n,unit,x)=>`<div class="kp"><div class="l"><i style="--c:${c}"></i>${l}</div><div class="v">${fmt(n)}<small>${unit}</small></div><div class="x">${x}</div></div>`;
-  const bars=(list,c1,c2,unit)=>{const m=Math.max(1,...list.map(b=>b.v));return`<div class="br" style="--c1:${c1};--c2:${c2}">${list.map(b=>`<div class="r"><span class="n">${esc(b.k)}</span><div class="t"><i class="${b.rest?'o':''}" style="width:${(b.v/m*100).toFixed(1)}%"></i></div><span class="v">${shortTxt(b.v)}${unit||''}</span></div>`).join('')||'<div class="r"><span class="n">ما فيه شي</span></div>'}</div>`};
+  const bars=(list,c1,c2,unit)=>{const m=Math.max(1,...list.map(b=>b.v));return`<div class="br" style="--c1:${c1};--c2:${c2}">${list.map(b=>`<div class="r"><span class="n">${esc(cut(b.k,22))}</span><div class="t"><i class="${b.rest?'o':''}" style="width:${(b.v/m*100).toFixed(1)}%"></i></div><span class="v">${shortTxt(b.v)}${unit||''}</span></div>`).join('')||'<div class="r"><span class="n">ما فيه شي</span></div>'}</div>`};
   const notesHtml=(n,labels)=>`<div class="ins" style="--n:${n.length||1}">${n.map((t,i)=>`<div><b>${labels[i]||''}</b>${esc(t)}</div>`).join('')}</div>`;
 
   function pageOverview(D,o,P){
@@ -190,7 +195,7 @@
     const att=[];
     if(v.late)att.push({c:'#f43f5e',n:v.late,t:'مهل مخالفات فاتت',s:'لازم تنقفل أو يتسجل إنها انقدمت'});
     if(v.soon)att.push({c:'#f59e0b',n:v.soon,t:'مهل مخالفات خلال 7 أيام',s:'اعتراض أو سداد'});
-    if(c.in7)att.push({c:'#38bdf8',n:c.in7,t:'جلسات خلال 7 أيام',s:c.next[0]?`أقربها ${fmtD(c.next[0].g)} — ${c.next[0].title}`:''});
+    if(c.in7)att.push({c:'#38bdf8',n:c.in7,t:'جلسات خلال 7 أيام',s:c.next[0]?`أقربها ${fmtD(c.next[0].g)} — ${cut(c.next[0].title,40)}`:''});
     if(c.lateDl)att.push({c:'#f43f5e',n:c.lateDl,t:'مواعيد نظامية فاتت في القضايا',s:'اعتراض أو استئناف'});
     if(x&&x.split[2].n)att.push({c:'#fb7185',n:x.split[2].n,t:'طلبات تنفيذ ما اندفع منها شي',s:`عليها ${shortTxt(x.split[2].v)} ريال`});
     const body=`
@@ -201,7 +206,7 @@ ${x?big('المتبقي في التنفيذ','#f59e0b',x.remain,`اندفع ${x.
 </div>
 <div class="sec">
 <div class="sc" style="--c1:#f43f5e;--c2:#f59e0b"><h3>المخالفات<span>صفحة 2</span></h3><ul>
-<li>غير مسدد<b>${fmt(v.unpaid.n)} · ${shortTxt(v.unpaid.v)}</b></li><li>قيد الاعتراض<b>${fmt(v.groups[1].n)}</b></li><li>مسدد<b>${fmt(v.groups[2].n)} · ${shortTxt(v.groups[2].v)}</b></li><li>أكبر جهة<b>${esc(v.auth[0]?v.auth[0].k:'—')}</b></li></ul></div>
+<li>غير مسدد<b>${fmt(v.unpaid.n)} · ${shortTxt(v.unpaid.v)}</b></li><li>قيد الاعتراض<b>${fmt(v.groups[1].n)}</b></li><li>مسدد<b>${fmt(v.groups[2].n)} · ${shortTxt(v.groups[2].v)}</b></li><li>أكبر جهة<b>${esc(v.auth[0]?cut(v.auth[0].k,20):'—')}</b></li></ul></div>
 <div class="sc" style="--c1:#38bdf8;--c2:#818cf8"><h3>القضايا<span>صفحة 3</span></h3><ul>
 <li>مطالبات علينا<b>${shortTxt(c.side.them.v)} · ${fmt(c.side.them.n)}</b></li><li>مطالباتنا على الغير<b>${shortTxt(c.side.us.v)} · ${fmt(c.side.us.n)}</b></li><li>صدر فيها حكم / في التنفيذ<b>${fmt(c.judged)}</b></li><li>الجلسة الجاية<b>${c.next[0]?fmtD(c.next[0].g):'—'}</b></li></ul></div>
 <div class="sc" style="--c1:#10b981;--c2:#38bdf8"><h3>التنفيذ<span>صفحة 4</span></h3><ul>
@@ -221,15 +226,15 @@ ${x?`<li>المديونية<b>${shortTxt(x.debt)}</b></li><li>المدفوع<b>$
 ${big('غير مسدد','#f43f5e',v.unpaid.v,`${fmt(v.unpaid.n)} ${vW(v.unpaid.n)}`)}
 ${cnt('قيد الاعتراض','#f59e0b',v.groups[1].n,vW(v.groups[1].n),`بقيمة ${shortTxt(v.groups[1].v)} ريال`)}
 ${big('مسدد','#10b981',v.groups[2].v,`${fmt(v.groups[2].n)} ${vW(v.groups[2].n)}`)}
-${cnt('مهل فاتت / خلال 7 أيام','#fb7185',v.late,'/ '+fmt(v.soon),'اعتراض أو سداد ما انقفلت')}
+${cnt('مهل جاية خلال 7 أيام','#fb7185',v.soon,v.soon===1?'مهلة':'مهل',v.late?`و${fmt(v.late)} فاتت وما انقفلت`:'ما فيه مهل فاتت')}
 </div>
 <div class="grid">
 <div class="card"><h2>توزيع السجلات<span>${fmt(v.total)} سجل${v.review?' · '+fmt(v.review)+' تحتاج مطابقة (خارج الأرقام)':''}</span></h2>
 <div class="xbar">${v.groups.filter(g=>g.k!=='objection').map(g=>`<div style="width:${(g.n/tot*100).toFixed(2)}%;background:${g.c}"></div>`).join('')}</div>
 <div class="sp" style="--n:5">${v.groups.map(g=>`<div style="--c:${g.c}"><em>${g.t}</em><b>${fmt(g.n)}</b><small>${shortTxt(g.v)} ريال</small></div>`).join('')}</div>
-<h2 style="margin-top:10px">أقرب المهل<span>اللي ما انقفلت</span></h2>
+<h2 style="margin-top:10px">أقرب المهل الجاية<span>اللي ما انقفلت</span></h2>
 <table><thead><tr><th></th><th>الجهة</th><th>رقم المخالفة</th><th>المهلة</th><th>التاريخ</th><th>كم باقي</th><th style="text-align:left">القيمة</th></tr></thead><tbody>
-${v.deadlines.map((d,i)=>`<tr><td class="k">${i+1}</td><td class="nm">${esc(d.auth)}</td><td>${esc(d.no)}</td><td>${d.k}</td><td>${fmtD(d.g)}</td><td><span class="pill ${d.days<0?'bad':d.days<=7?'warn':'in'}">${when(d.days)}</span></td><td class="m">${fmt(d.v)}</td></tr>`).join('')||'<tr><td colspan="7">ما فيه مهل مفتوحة</td></tr>'}
+${v.deadlines.map((d,i)=>`<tr><td class="k">${i+1}</td><td class="nm">${esc(cut(d.auth,22))}</td><td>${esc(cut(d.no,16))}</td><td>${d.k}</td><td>${fmtD(d.g)}</td><td><span class="pill ${d.days<0?'bad':d.days<=7?'warn':'in'}">${when(d.days)}</span></td><td class="m">${fmt(d.v)}</td></tr>`).join('')||'<tr><td colspan="7">ما فيه مهل مفتوحة</td></tr>'}
 </tbody></table></div>
 <div class="card"><h2>غير المسدد حسب الجهة<span>ريال</span></h2>${bars(v.auth,'#f43f5e','#f59e0b')}
 <h2 style="margin-top:12px">غير المسدد حسب المدينة<span>ريال</span></h2>${bars(v.city,'#818cf8','#38bdf8')}</div>
@@ -251,11 +256,11 @@ ${cnt('جلسات خلال 30 يوم','#818cf8',c.in30,hW(c.in30),`${fmt(c.in7)}
 <div class="grid" style="--cols:1.15fr 1fr">
 <div class="card"><h2>الجلسات الجاية<span>أقرب ${c.next.length||''}</span></h2>
 <table><thead><tr><th>التاريخ</th><th>القضية</th><th>المحكمة</th><th>الحضور</th></tr></thead><tbody>
-${c.next.map(h=>`<tr><td><span class="pill ${h.days<=7?'warn':'in'}">${fmtD(h.g)}${h.time?' · '+esc(h.time):''}</span></td><td class="nm" style="max-width:250px">${esc(h.title)}</td><td style="max-width:140px;overflow:hidden;text-overflow:ellipsis">${esc(h.court)}</td><td>${esc(h.who)}</td></tr>`).join('')||'<tr><td colspan="4">ما فيه جلسات مجدولة</td></tr>'}
+${c.next.map(h=>`<tr><td><span class="pill ${h.days<=7?'warn':'in'}">${fmtD(h.g)}${h.time?' · '+esc(h.time):''}</span></td><td class="nm">${esc(cut(h.title,40))}</td><td class="w">${esc(cut(h.court,24))}</td><td class="w">${esc(cut(h.who,16))}</td></tr>`).join('')||'<tr><td colspan="4">ما فيه جلسات مجدولة</td></tr>'}
 </tbody></table></div>
 <div class="card"><h2>أكبر المطالبات المفتوحة<span>ريال</span></h2>
 <table><thead><tr><th></th><th>القضية</th><th>صفتنا</th><th style="text-align:left">المطالبة</th></tr></thead><tbody>
-${c.big.map((b,i)=>`<tr><td class="k">${i+1}</td><td class="nm" style="max-width:230px">${esc(b.title)}</td><td><span class="pill ${b.side==='مدعى عليها'?'bad':b.side==='مدعية'?'ok':''}">${esc(b.side)}</span></td><td class="m">${fmt(b.v)}</td></tr>`).join('')||'<tr><td colspan="4">ما فيه مطالبات بمبالغ</td></tr>'}
+${c.big.map((b,i)=>`<tr><td class="k">${i+1}</td><td class="nm">${esc(cut(b.title,40))}</td><td><span class="pill ${b.side==='مدعى عليها'?'bad':b.side==='مدعية'?'ok':''}">${esc(b.side)}</span></td><td class="m">${fmt(b.v)}</td></tr>`).join('')||'<tr><td colspan="4">ما فيه مطالبات بمبالغ</td></tr>'}
 </tbody></table></div>
 </div>${notesHtml(c.notes,['الخلاصة','المبالغ','للمتابعة'])}`;
     return frame(o,'التقرير المتكامل · القسم الثاني','القضايا والجلسات',body,P);

@@ -1484,6 +1484,7 @@ html[data-skin] .topbar{background:color-mix(in srgb,var(--surface) 82%,transpar
 .ux-risk i{width:9px;height:9px;border-radius:50%;background:#7dffc4;animation:uxLive 1.8s infinite;color:#7dffc4}
 .ux-risk.warn i{background:#ffd27a;color:#ffd27a}.ux-risk.bad i{background:#ff7a70;color:#ff7a70}
 .ux-next .ico{width:16px;height:16px}.ux-next b{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+.ux-full{background:linear-gradient(120deg,rgb(56 189 248 / .28),rgb(129 140 248 / .28));border-color:rgb(125 211 252 / .55);box-shadow:0 0 18px rgb(56 189 248 / .25)}.ux-full b{direction:rtl}
 .ux-quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px;padding-top:16px;border-top:1px solid rgb(255 255 255 / .14)}
 .ux-qa{display:inline-flex;align-items:center;gap:6px;padding:6px 12px 6px 8px;border-radius:12px;background:rgb(255 255 255 / .94);color:#141a33;text-decoration:none;font-size:.86rem;font-weight:600;box-shadow:0 6px 16px -8px rgb(0 0 0 / .5);transition:transform .2s var(--ux-ease),box-shadow .2s}
 .ux-qa>.ico{width:14px;height:14px;color:var(--qc)}.ux-qa .chip.sm{width:22px;height:22px}
@@ -2076,8 +2077,8 @@ html[data-ui][data-ui] .topbar{top:0!important;margin-top:0!important;border-top
 
 <script src="assets-data.js?v=1"></script>
 <script src="cases-report.js?v=3"></script>
-<script src="exec-brief.js?v=3"></script>
-<script src="full-report.js?v=1"></script>
+<script src="exec-brief.js?v=4"></script>
+<script src="full-report.js?v=4"></script>
 <script>
 "use strict";
 {try{const nav=performance.getEntriesByType("navigation")[0];const t=nav?nav.type:"navigate";if(t!=="back_forward"&&location.hash!=="#home"&&!/access_token|type=/.test(location.hash))history.replaceState(null,"",location.pathname+location.search+"#home")}catch(e){}}
@@ -4336,6 +4337,8 @@ async function brandReportWorkbook(bytes,columns){
   return zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
 
+/* التقرير المتكامل (4 صفحات): نفس الدالة لزر صفحة التقارير وزر الصفحة الرئيسة */
+async function uxOpenFullReport(){const w=uxPdfWin();try{if(!window.uxFullReport)throw new Error('ملف التقرير المتكامل لم يُحمّل، حدّث الصفحة');toast('جارٍ تجهيز التقرير المتكامل…',2500);const g=m=>MODS[m]&&canSee(m)?statRecs(m):[];const blob=await uxFullReport.pdf({violations:g('violations'),cases:g('cases'),hearings:g('hearings'),executions:g('executions')},{logo:LOGO,by:S.me.name||'',lib:LIB,load:libLoad});await uxOpenPdf(blob,`التقرير المتكامل-${todayISO()}.pdf`,w);audit('فتح التقرير المتكامل','reports','','المخالفات والقضايا والتنفيذ')}catch(e){try{w&&w.close()}catch(_){}toast('تعذر تجهيز التقرير المتكامل: '+(e.message||e.code))}}
 function viewReports(){
   const mods=Object.keys(MODS).filter(canSee);
   const type=h('select',{'aria-label':'نوع التقرير'},h('optgroup',{label:'تقارير مجمعة'},h('option',{value:'_deadlines'},'المواعيد والمهل'),h('option',{value:'_risk'},'المخاطر'),h('option',{value:'_people'},'أداء المسؤولين'),h('option',{value:'_perf'},'أداء القسم')),h('optgroup',{label:'تقارير الأقسام'},mods.map(m=>h('option',{value:m},'تقرير '+MODS[m].t))));
@@ -4391,7 +4394,7 @@ function viewReports(){
   async function toPrint(){const R=build();document.querySelector('.print-sheet')?.remove();const sh=reportSheet(R);document.body.append(sh);document.body.classList.add('printing');const done=()=>{document.body.classList.remove('printing');sh.remove();window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);
     try{await Promise.all([...sh.querySelectorAll('img')].map(img=>img.decode()));window.print();audit('طباعة تقرير','reports','',R.title)}catch(e){done();toast('الطباعة غير متاحة في هذا العارض؛ استخدم تصدير PDF (صور) أو Excel.')}setTimeout(()=>{if(document.body.classList.contains('printing'))done()},60000)}
   async function toBrief(){build();const w=uxPdfWin();try{if(!window.uxExecBrief)throw new Error('ملف الملخص لم يُحمّل، حدّث الصفحة');toast('جارٍ تجهيز الملخص…',2500);const blob=await uxExecBrief.pdf(lastRs,{logo:LOGO,by:S.me.name||'',filters:lastFilters,lib:LIB,load:libLoad});await uxOpenPdf(blob,`ملخص التحصيل للمدير التنفيذي-${todayISO()}.pdf`,w);audit('فتح ملخص التحصيل للمدير','reports','','ملخص التحصيل')}catch(e){try{w&&w.close()}catch(_){}toast('تعذر تجهيز الملخص: '+(e.message||e.code))}}
-  async function toFull(){const w=uxPdfWin();try{if(!window.uxFullReport)throw new Error('ملف التقرير المتكامل لم يُحمّل، حدّث الصفحة');toast('جارٍ تجهيز التقرير المتكامل…',2500);const g=m=>MODS[m]&&canSee(m)?statRecs(m):[];const blob=await uxFullReport.pdf({violations:g('violations'),cases:g('cases'),hearings:g('hearings'),executions:g('executions')},{logo:LOGO,by:S.me.name||'',lib:LIB,load:libLoad});await uxOpenPdf(blob,`التقرير المتكامل-${todayISO()}.pdf`,w);audit('فتح التقرير المتكامل','reports','','المخالفات والقضايا والتنفيذ')}catch(e){try{w&&w.close()}catch(_){}toast('تعذر تجهيز التقرير المتكامل: '+(e.message||e.code))}}
+  const toFull=uxOpenFullReport;
   const fullBtn=h('button',{class:'btn primary',onclick:toFull,title:'تقرير واحد من 4 صفحات: نظرة عامة ثم المخالفات ثم القضايا ثم التنفيذ'},'🧭 التقرير المتكامل (4 صفحات)');
   const briefBtn=h('button',{class:'btn primary',onclick:toBrief,style:'display:none',title:'صفحة وحدة للمدير التنفيذي: المديونية والمدفوع والمتبقي باختصار'},'⚡ ملخص للمدير (صفحة وحدة)');
   async function toPdf(){const R=build();const w=uxPdfWin();try{toast('جارٍ تجهيز التقرير…',2500);const blob=await uxReportPdf(R);await uxOpenPdf(blob,`${R.title}-${todayISO()}.pdf`,w);audit('فتح تقرير PDF','reports','',R.title)}catch(e){try{w&&w.close()}catch(_){}toast('تعذر التصدير: '+(e.message||e.code))}}
@@ -4754,7 +4757,8 @@ function viewHomeUX(mode){const el=h('div',{class:'ux-page ux-home'});const v={k
         h('h1',null,greet(),'، ',(S.me.name||'').split(' ')[0]||''),
         h('p',{class:'ux-date'},icon('calendar'),fmtH(g2h(t))+' · '+fmtG(t),h('span',{class:'ux-clock','data-ux-clock':'full'},'')),
         h('div',{class:'ux-hero-tags'},h('button',{type:'button',class:'ux-risk '+riskC,onclick:()=>location.hash='alerts'},h('i'),'مستوى المتابعة: ',h('b',null,risk),' — ',riskD),
-          next?h('button',{type:'button',class:'ux-next',onclick:()=>uxDrawer({title:'الجلسة القادمة',record:{mod:'hearings',r:next}})},icon('gavel'),'الجلسة القادمة بعد ',h('b',{'data-ux-count':hearingTs(next)},''),' · ',titleOf('cases',rec('cases',next.caseId))||''):null),
+          next?h('button',{type:'button',class:'ux-next',onclick:()=>uxDrawer({title:'الجلسة القادمة',record:{mod:'hearings',r:next}})},icon('gavel'),'الجلسة القادمة بعد ',h('b',{'data-ux-count':hearingTs(next)},''),' · ',titleOf('cases',rec('cases',next.caseId))||''):null,
+          ['violations','cases','executions'].some(m=>MODS[m]&&canSee(m))?h('button',{type:'button',class:'ux-next ux-full',onclick:uxOpenFullReport,title:'تقرير واحد من 4 صفحات: نظرة عامة ثم المخالفات ثم القضايا ثم التنفيذ'},'🧭 ',h('b',null,'التقرير المتكامل'),' · PDF من 4 صفحات'):null),
         can?h('div',{class:'ux-quick'},[['cases','قضية'],['hearings','جلسة'],['executions','طلب تنفيذ'],['contracts','عقد'],['bonds','سند'],['violations','مخالفة'],['requests','طلب']].filter(([m])=>canSee(m)).map(([m,l],i)=>h('a',{href:'#new-'+m,class:'ux-qa',style:'--qc:'+META[m][1]+';--i:'+i},icon('plus'),chip(m,'sm'),l))):null),
       h('div',{class:'ux-hero-art'},h('span',{class:'ux-logo-full',role:'img','aria-label':'شعار تمكين'}),uxScales(),h('blockquote',null,'«العدل أساس المُلك»')));
     const kpis=[

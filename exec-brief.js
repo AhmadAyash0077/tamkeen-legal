@@ -5,6 +5,8 @@
   const num=v=>{const n=Number(String(v??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d.-]/g,''));return Number.isFinite(n)?n:0};
   const sum=(a,k)=>a.reduce((s,r)=>s+Math.max(0,num(r[k])),0);
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  // نقص النص الطويل بالحروف (مو بـ CSS): مكتبة الصور تفكك الحروف العربية لو انقص النص بـ ellipsis فيطلع الكلام فوق بعض
+  const cut=(s,n)=>{s=String(s??'').replace(/\s+/g,' ').trim();if(s.length<=n)return s;const t=s.slice(0,n-1);return(t.includes(' ')?t.replace(/\s+\S*$/,''):t)+'…'};
   const fmt=v=>Math.round(v).toLocaleString('en-US');
   const short=v=>{const a=Math.abs(v);if(a>=1e6)return{n:(v/1e6).toLocaleString('en-US',{maximumFractionDigits:2}),u:'مليون'};if(a>=1e3)return{n:(v/1e3).toLocaleString('en-US',{maximumFractionDigits:1}),u:'ألف'};return{n:fmt(v),u:''}};
   const shortTxt=v=>{const s=short(v);return s.n+(s.u?' '+s.u:'')};
@@ -37,7 +39,7 @@
     if(none.length)notes.push(`${fmt(none.length)} ${reqWord(none.length)} ما اندفع منها شي، عليها ${shortTxt(split[2].v)} ريال.`);
     if(oldN&&remain>0)notes.push(`${shortTxt(old)} ريال من المتبقي عمرها أكثر من سنة (${fmt(oldN)} ${reqWord(oldN)}).`);
     if(top.length&&remain>0)notes.push(`أكبر ${top.length} ${top.length<=10?'مبالغ':'مبلغ'} متبقية لحالها = ${topShare}% من المتبقي.`);
-    if(branches[0]&&!branches[0].rest&&remain>0)notes.push(`أكبر متبقي في فرع ${branches[0].b}: ${shortTxt(branches[0].v)} ريال.`);
+    if(branches[0]&&!branches[0].rest&&remain>0)notes.push(`أكبر متبقي في فرع ${cut(branches[0].b,24)}: ${shortTxt(branches[0].v)} ريال.`);
     return{count:ex.length,open,debt,paid,remain,pct,split,branches,top,topShare,ages,notes:notes.slice(0,3),debtN:debtR.length,paidN:paidR.length,remN:remR.length};
   }
 
@@ -84,7 +86,7 @@
 .xb .sp small{font-size:10.5px;color:var(--mut)}
 .xb .br{display:flex;flex-direction:column;gap:5px}
 .xb .br .r{display:grid;grid-template-columns:118px 1fr 92px;align-items:center;gap:10px;font-size:12px}
-.xb .br .r .n{color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xb .br .r .n{color:var(--ink2);line-height:1.25}
 .xb .br .r .t{height:10px;border-radius:6px;background:#eef2f7;overflow:hidden;direction:rtl}
 .xb .br .r .t i{display:block;height:100%;border-radius:6px;background:linear-gradient(270deg,var(--ice2),#818cf8)}
 .xb .br .r .t i.o{background:#c3ccd9}
@@ -93,7 +95,7 @@
 .xb th{font:600 11px 'Readex Pro',sans-serif;color:var(--mut);text-align:right;padding:0 6px 5px;border-bottom:1px solid var(--line)}
 .xb td{padding:4px 6px;border-bottom:1px solid #f0f3f7;color:var(--ink2)}
 .xb td.k{font:700 12px 'Readex Pro',sans-serif;color:var(--ice2);width:22px}
-.xb td.nm{color:var(--ink);font-weight:600;max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xb td.nm{color:var(--ink);font-weight:600;line-height:1.3}
 .xb td.m{font:700 12.5px 'Readex Pro',sans-serif;color:var(--ink);direction:ltr;text-align:left;white-space:nowrap}
 .xb td.s{width:110px}
 .xb .pill{display:inline-block;font-size:10px;padding:1px 7px;border-radius:9px;background:#fff1f2;color:#be123c;margin-right:6px}
@@ -147,10 +149,10 @@ ${big('المتبقي','#f59e0b',D.remain,`${fmt(D.remN)} ${reqWord(D.remN)} · 
 <div class="agl" style="--n:${D.ages.length}">${D.ages.map(a=>`<div>${a.t}<small>${fmt(a.n)} ${reqWord(a.n)}</small></div>`).join('')}</div>
 </div>
 <div class="card"><h2>المتبقي حسب الفرع<span>ريال</span></h2>
-<div class="br">${D.branches.map(b=>`<div class="r"><span class="n">${esc(b.b)}</span><div class="t"><i class="${b.rest?'o':''}" style="width:${(b.v/bmax*100).toFixed(1)}%"></i></div><span class="v">${shortTxt(b.v)}</span></div>`).join('')||'<div class="r"><span class="n">ما فيه متبقي</span></div>'}</div>
+<div class="br">${D.branches.map(b=>`<div class="r"><span class="n">${esc(cut(b.b,20))}</span><div class="t"><i class="${b.rest?'o':''}" style="width:${(b.v/bmax*100).toFixed(1)}%"></i></div><span class="v">${shortTxt(b.v)}</span></div>`).join('')||'<div class="r"><span class="n">ما فيه متبقي</span></div>'}</div>
 <h2 style="margin-top:10px">أكبر ${D.top.length||''} مبالغ متبقية<span>${D.topShare}% من المتبقي</span></h2>
 <table><thead><tr><th></th><th>المنفذ ضده</th><th>الفرع</th><th>الحجم</th><th style="text-align:left">المتبقي</th></tr></thead><tbody>
-${D.top.map((t,i)=>`<tr><td class="k">${i+1}</td><td class="nm">${esc(t.name)}${t.paid?'<span class="pill p">مدفوع جزء</span>':'<span class="pill">ما اندفع شي</span>'}</td><td>${esc(t.branch)}</td><td class="s"><div class="mini"><i style="width:${(D.top[0]&&D.top[0].v?t.v/D.top[0].v*100:0).toFixed(1)}%"></i></div></td><td class="m">${fmt(t.v)}</td></tr>`).join('')}
+${D.top.map((t,i)=>`<tr><td class="k">${i+1}</td><td class="nm">${esc(cut(t.name,30))}${t.paid?'<span class="pill p">مدفوع جزء</span>':'<span class="pill">ما اندفع شي</span>'}</td><td style="line-height:1.3">${esc(cut(t.branch,18))}</td><td class="s"><div class="mini"><i style="width:${(D.top[0]&&D.top[0].v?t.v/D.top[0].v*100:0).toFixed(1)}%"></i></div></td><td class="m">${fmt(t.v)}</td></tr>`).join('')}
 </tbody></table></div>
 </div>
 <div class="ins" style="--n:${D.notes.length}">${D.notes.map((n,i)=>`<div><b>${['الخلاصة','انتبه','تركيز','للمتابعة'][i]||''}</b>${esc(n)}</div>`).join('')}</div>

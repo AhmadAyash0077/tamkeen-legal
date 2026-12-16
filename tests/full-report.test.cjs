@@ -27,3 +27,9 @@ test('four pages, escaped, logo-left header present',()=>{const D=F.compute({...
  assert.equal(P.length,4);const all=P.join('');assert.ok(all.includes('&lt;s&gt;')&&!all.includes('<s>'));
  assert.ok(all.includes('المخالفات')&&all.includes('القضايا')&&all.includes('المتبقي')&&all.includes('صفحة 4 من 4'));});
 test('empty data does not throw',()=>{const P=F.pages(F.compute({},T),{});assert.equal(P.length,4)});
+test('nearest deadlines: upcoming first, then the most recent overdue (not the oldest)',()=>{
+ const v=[{authority:'أ',amount:1,status:'غير مسدد',objDeadline:'2019-01-01'},{authority:'ب',amount:1,status:'غير مسدد',objDeadline:'2026-12-10'},{authority:'ج',amount:1,status:'غير مسدد',objDeadline:'2026-12-25'},{authority:'د',amount:1,status:'غير مسدد',objDeadline:'2026-12-18'}];
+ const D=F.compute({violations:v},T).v;assert.deepEqual(D.deadlines.map(d=>d.g),['2026-12-18','2026-12-25','2026-12-10','2019-01-01']);assert.equal(D.late,2);assert.equal(D.soon,1);});
+test('long names are shortened in text, not clipped by CSS',()=>{const long='اسم طويل جدا '.repeat(12);
+ const P=F.pages(F.compute({violations:[{authority:long,amount:5,status:'غير مسدد',payDeadline:'2026-12-20'}],cases:[{id:'c',plaintiff:long,defendant:'تمكين',side:'مدعى عليها',claimAmount:9,status:'منظورة',court:long}],hearings:[{caseId:'c',date:'2026-12-20',status:'مجدولة'}],executions:[{respondent:long,branch:long,claimAmount:9,paid:0,remaining:9}]},T),{}).join('');
+ assert.ok(!P.includes(long.trim()));assert.ok(P.includes('…'));assert.ok(!/text-overflow:ellipsis/.test(F.css));assert.ok(!/text-overflow:ellipsis/.test(globalThis.uxExecBrief.css));});
