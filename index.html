@@ -2076,6 +2076,7 @@ html[data-ui][data-ui] .topbar{top:0!important;margin-top:0!important;border-top
 
 <script src="assets-data.js?v=1"></script>
 <script src="cases-report.js?v=3"></script>
+<script src="exec-brief.js?v=1"></script>
 <script>
 "use strict";
 {try{const nav=performance.getEntriesByType("navigation")[0];const t=nav?nav.type:"navigate";if(t!=="back_forward"&&location.hash!=="#home"&&!/access_token|type=/.test(location.hash))history.replaceState(null,"",location.pathname+location.search+"#home")}catch(e){}}
@@ -4340,10 +4341,10 @@ function viewReports(){
   const st=h('select',{'aria-label':'الحالة'});const from=h('input',{type:'date',class:'num','aria-label':'من'}),to=h('input',{type:'date',class:'num','aria-label':'إلى'});const q=h('input',{type:'search',placeholder:'تصفية نصية','aria-label':'تصفية'});
   const vGroup=h('select',{'aria-label':'فئة المخالفات'},VIOLATION_GROUPS.map(([k,l])=>h('option',{value:k},l)));vGroup.value='v_unpaid';
   const vMode=h('select',{'aria-label':'مستوى التقرير'},h('option',{value:'summary'},'ملخص إداري'),h('option',{value:'details'},'التفاصيل الكاملة'));const vAuth=h('select',{'aria-label':'جهة المخالفة'}),vCity=h('select',{'aria-label':'مدينة المخالفة'});
-  const prev=h('div');const synBox=h('div');
+  const prev=h('div');const synBox=h('div');let lastRs=[],lastFilters=[];
   // كل خلية: {v: القيمة الخام (رقم/تاريخ ISO/نص), t:'n'|'d'|'s', s: النص المعروض}
   const N=(v,s)=>v==null||Number.isNaN(v)?{v:null,t:'s',s:s||'—'}:{v,t:'n',s:s||nf.format(v)};const D=g=>g?{v:g,t:'d',s:fmtG(g)}:{v:null,t:'s',s:'—'};const T=s=>({v:s??'',t:'s',s:s==null||s===''?'—':String(s)});
-  function fillSt(){st.replaceChildren(h('option',{value:''},'كل الحالات'),...(MODS[type.value]?.st||[]).map(s=>h('option',{value:s},s)));st.disabled=!MODS[type.value];for(const x of[vGroup,vAuth,vCity,vMode])x.hidden=type.value!=='violations';for(const [sel,key,label]of[[vAuth,'authority','كل الجهات'],[vCity,'city','كل المدن']])sel.replaceChildren(h('option',{value:''},label),...[...new Set(statRecs('violations').map(r=>violationValue(r,key)).filter(Boolean))].sort().map(v=>h('option',{value:v},v)))}
+  function fillSt(){st.replaceChildren(h('option',{value:''},'كل الحالات'),...(MODS[type.value]?.st||[]).map(s=>h('option',{value:s},s)));st.disabled=!MODS[type.value];for(const x of[vGroup,vAuth,vCity,vMode])x.hidden=type.value!=='violations';briefBtn.style.display=type.value==='executions'?'':'none';for(const [sel,key,label]of[[vAuth,'authority','كل الجهات'],[vCity,'city','كل المدن']])sel.replaceChildren(h('option',{value:''},label),...[...new Set(statRecs('violations').map(r=>violationValue(r,key)).filter(Boolean))].sort().map(v=>h('option',{value:v},v)))}
   function inRange(g){return(!from.value||(g&&g>=from.value))&&(!to.value||(g&&g<=to.value))}
   function build(){
     const m=type.value;const filters=[];if(from.value)filters.push('من: '+fmtG(from.value));if(to.value)filters.push('إلى: '+fmtG(to.value));if(q.value.trim())filters.push('نص: '+q.value.trim());filters.push(hideSyn()?'البيانات الاختبارية مستبعدة':'تشمل البيانات الاختبارية');
@@ -4358,6 +4359,7 @@ function viewReports(){
     const M=MODS[m];if(st.value)filters.unshift('الحالة: '+st.value);
     let rs=statRecs(m).filter(r=>(!st.value||r.status===st.value)&&tm(r));
     if(M.main&&(from.value||to.value))rs=rs.filter(r=>inRange(dateG(r[M.main])));
+    lastRs=rs;lastFilters=filters.slice();
     if(m==='cases'&&typeof uxCasesReport==='function')return uxCasesReport(rs,filters);
     if(m==='violations'){
       rs=rs.filter(r=>violationIn(r,vGroup.value)&&(!vAuth.value||violationValue(r,'authority')===vAuth.value)&&(!vCity.value||violationValue(r,'city')===vCity.value));
@@ -4387,9 +4389,11 @@ function viewReports(){
   function reportSheet(R){return uxReportSheet(R)}
   async function toPrint(){const R=build();document.querySelector('.print-sheet')?.remove();const sh=reportSheet(R);document.body.append(sh);document.body.classList.add('printing');const done=()=>{document.body.classList.remove('printing');sh.remove();window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);
     try{await Promise.all([...sh.querySelectorAll('img')].map(img=>img.decode()));window.print();audit('طباعة تقرير','reports','',R.title)}catch(e){done();toast('الطباعة غير متاحة في هذا العارض؛ استخدم تصدير PDF (صور) أو Excel.')}setTimeout(()=>{if(document.body.classList.contains('printing'))done()},60000)}
+  async function toBrief(){build();const w=uxPdfWin();try{if(!window.uxExecBrief)throw new Error('ملف الملخص لم يُحمّل، حدّث الصفحة');toast('جارٍ تجهيز الملخص…',2500);const blob=await uxExecBrief.pdf(lastRs,{logo:LOGO,by:S.me.name||'',filters:lastFilters});await uxOpenPdf(blob,`ملخص التحصيل للمدير التنفيذي-${todayISO()}.pdf`,w);audit('فتح ملخص التحصيل للمدير','reports','','ملخص التحصيل')}catch(e){try{w&&w.close()}catch(_){}toast('تعذر تجهيز الملخص: '+(e.message||e.code))}}
+  const briefBtn=h('button',{class:'btn primary',onclick:toBrief,style:'display:none',title:'صفحة وحدة للمدير التنفيذي: المديونية والمدفوع والمتبقي باختصار'},'⚡ ملخص للمدير (صفحة وحدة)');
   async function toPdf(){const R=build();const w=uxPdfWin();try{toast('جارٍ تجهيز التقرير…',2500);const blob=await uxReportPdf(R);await uxOpenPdf(blob,`${R.title}-${todayISO()}.pdf`,w);audit('فتح تقرير PDF','reports','',R.title)}catch(e){try{w&&w.close()}catch(_){}toast('تعذر التصدير: '+(e.message||e.code))}}
   type.onchange=()=>{fillSt();preview()};[st,from,to,vGroup,vAuth,vCity,vMode].forEach(x=>x.onchange=preview);q.oninput=debounce(preview,200);fillSt();
-  const el=h('div',{style:'display:flex;flex-direction:column;gap:14px'},pageHead('التقارير','يشمل كل تقرير ما تملك صلاحية الاطلاع عليه فقط، ويُظهر تاريخه ومرشحاته، ولا يجمع العملات المختلفة.',h('button',{class:'btn primary',onclick:toXlsx},ibtn('download','Excel')),h('button',{class:'btn',onclick:toPdf},ibtn('pdf','فتح PDF')),h('button',{class:'btn ghost',onclick:toPrint},ibtn('pages','طباعة'))),synBox,h('div',{class:'toolbar'},type,vMode,vGroup,vAuth,vCity,st,h('span',{class:'small muted'},'من'),from,h('span',{class:'small muted'},'إلى'),to,q),
+  const el=h('div',{style:'display:flex;flex-direction:column;gap:14px'},pageHead('التقارير','يشمل كل تقرير ما تملك صلاحية الاطلاع عليه فقط، ويُظهر تاريخه ومرشحاته، ولا يجمع العملات المختلفة.',h('button',{class:'btn primary',onclick:toXlsx},ibtn('download','Excel')),h('button',{class:'btn',onclick:toPdf},ibtn('pdf','فتح PDF')),h('button',{class:'btn ghost',onclick:toPrint},ibtn('pages','طباعة')),briefBtn),synBox,h('div',{class:'toolbar'},type,vMode,vGroup,vAuth,vCity,st,h('span',{class:'small muted'},'من'),from,h('span',{class:'small muted'},'إلى'),to,q),
     h('div',{class:'small muted'},'«تحميل PDF» ينشئ تقريرًا جاهزًا بهوية تمكين: ترويسة، ملخص بالأرقام، جدول مرقّم مع الإجماليات، وترقيم للصفحات. «طباعة» تفتح نافذة الطباعة بنفس التصميم. Excel من اليمين لليسار بأرقام وتواريخ حقيقية قابلة للفرز.'),prev);
   preview();return{key:'reports',el,refresh:preview};
 }
