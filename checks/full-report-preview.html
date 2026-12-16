@@ -1,0 +1,47 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>معاينة — التقرير المتكامل (بيانات وهمية)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@500;600;700&display=swap">
+<style>body{margin:0;background:#dfe5ee;font-family:'IBM Plex Sans Arabic',sans-serif}.bar{position:sticky;top:0;z-index:5;background:#0b1220;color:#e8eef8;padding:8px 16px;font-size:13px;display:flex;gap:12px;align-items:center}.bar button{font:inherit;padding:5px 12px;border-radius:8px;border:0;background:#38bdf8;color:#0b1220;cursor:pointer}
+.wrap{padding:24px;display:flex;flex-direction:column;align-items:center;gap:24px}</style>
+</head><body>
+<div class="bar">معاينة ببيانات وهمية — كل الأسماء والأرقام مختلقة<button id="mk">جرّب نسخة PDF</button><span id="st"></span></div>
+<div class="wrap" id="pv"></div>
+<script src="../assets-data.js"></script>
+<script src="../exec-brief.js?v=3"></script>
+<script src="../full-report.js?v=1"></script>
+<script>
+(function(){
+  let s=11;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;const pick=a=>a[Math.floor(rnd()*a.length)];
+  const T=Date.parse('2026-12-16T00:00:00Z');const day=n=>new Date(T+n*864e5).toISOString().slice(0,10);
+  const NM=['الأفق','المدار','النموذج','البيان','الواحة','الريادة','الضياء','السحاب','النخبة','الرواد','المسار','الفجر'];
+  const co=()=>pick(['مؤسسة','شركة','محلات'])+' '+pick(NM)+' '+pick(['التجريبية','الوهمية','النموذجية']);
+  const BR=['جدة','الرياض','الدمام','مكة','المدينة','أبها','تبوك','القصيم'];
+  // المخالفات
+  const AU=[['البلدية',40],['الدفاع المدني',18],['وزارة التجارة',14],['المرور',12],['الموارد البشرية',8],['هيئة الزكاة',5],['هيئة المواصفات',3]];
+  const au=()=>{let x=rnd()*100;for(const[a,w]of AU){if((x-=w)<0)return a}return AU[0][0]};
+  const violations=[];for(let i=0;i<214;i++){const k=rnd();const st=k<.5?'غير مسدد':k<.62?'قيد الاعتراض':k<.9?'مسددة':'ملغاة';const d=-Math.floor(rnd()*400);
+    const r={authority:au(),number:'VN-'+(48000+i),city:pick(BR.slice(0,6)),amount:Math.round((rnd()<.1?20000+rnd()*60000:500+rnd()*9000)/100)*100,date:day(d),status:st,reason:'مخالفة تجريبية'};
+    if(rnd()<.35)r.objDeadline=day(d+30+Math.floor(rnd()*30)-0);if(rnd()<.3)r.payDeadline=day(Math.floor(rnd()*40)-6);if(st==='قيد الاعتراض')r.objRef='OBJ-'+i;
+    if(rnd()<.06)r.recordKind='إنذار';violations.push(r)}
+  for(let i=0;i<7;i++)violations.push({authority:'تفاصيل',amount:3000,status:'غير مسدد',sourceSheet:'Sheet1'});
+  // القضايا والجلسات
+  const ST=['قيد الإعداد','قيد النظر','قيد النظر','قيد النظر','محجوزة للحكم','صدر حكم','في الاستئناف','في التنفيذ','منتهية','منتهية'];
+  const CT=['المحكمة التجارية بجدة','المحكمة العمالية بجدة','المحكمة التجارية بالرياض','المحكمة العامة بالدمام','المحكمة العمالية بالرياض'];
+  const cases=[],hearings=[];const people=['أحمد عياش','المحامي الخارجي','أشرف','سليمان'];
+  for(let i=0;i<63;i++){const us=rnd()<.45;const st=pick(ST);const c={id:'c'+i,plaintiff:us?'شركة تمكين الدولية':co(),defendant:us?co():'شركة تمكين الدولية',side:us?'مدعية':'مدعى عليها',court:pick(CT),circuit:'الدائرة '+(1+Math.floor(rnd()*9)),
+    claimAmount:Math.round((rnd()<.12?400000+rnd()*1500000:15000+rnd()*180000)),status:st,awarded:st==='صدر حكم'||st==='في التنفيذ'?Math.round(rnd()*90000):null};
+    if(rnd()<.08)c.deadlines=[{date:day(-Math.floor(rnd()*10)-1),done:false}];cases.push(c);
+    if(st!=='منتهية'&&rnd()<.6){const h=Math.floor(rnd()*rnd()*70);hearings.push({caseId:c.id,date:day(h),time:pick(['09:00','10:30','11:00','12:30']),attendee:pick(people),status:'مجدولة'})}}
+  // التنفيذ
+  const W=[30,26,16,9,7,5,4,3];const pb=()=>{let x=rnd()*100;for(let i=0;i<W.length;i++){if((x-=W[i])<0)return BR[i]}return BR[0]};
+  const executions=[];for(let i=0;i<372;i++){const claim=Math.round((rnd()<.08?250000+rnd()*900000:8000+rnd()*140000));const k=rnd();
+    const paid=k<.33?claim:k<.58?Math.round(claim*(.1+rnd()*.7)):0;executions.push({respondent:co(),branch:pb(),claimAmount:claim,paid,remaining:claim-paid,filed:day(-Math.floor(rnd()*rnd()*1300+10)),status:paid>=claim?'منتهي':k>.9?'تم الإمهال':'قيد التنفيذ'})}
+  const data={violations,cases,hearings,executions};
+  const o={logo:typeof LOGO!=='undefined'?LOGO:'',by:'أحمد عياش',today:'2026-12-16',now:new Date('2026-12-16T09:30:00Z')};
+  document.getElementById('pv').append(uxFullReport.node(data,o));
+  window.libLoad=src=>new Promise((res,rej)=>{const x=document.createElement('script');x.src=src;x.onload=res;x.onerror=rej;document.head.append(x)});
+  window.LIB={h2c:'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',jspdf:'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'};
+  document.getElementById('mk').onclick=async()=>{const st=document.getElementById('st');st.textContent='جاري التجهيز…';const t0=Date.now();try{const blob=await uxFullReport.pdf(data,o);st.textContent='تم: '+Math.round(blob.size/1024)+' ك.ب في '+Math.round((Date.now()-t0)/1000)+' ثانية';
+    const fr=document.createElement('iframe');fr.style.cssText='width:1123px;height:820px;border:0;background:#fff';fr.src=URL.createObjectURL(blob);document.getElementById('pv').append(fr)}catch(e){st.textContent='خطأ: '+(e.message||e)}};
+})();
+</script></body></html>
