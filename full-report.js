@@ -270,11 +270,15 @@ ${c.big.map((b,i)=>`<tr><td class="k">${i+1}</td><td class="nm" style="max-width
   const allCss=()=>CSS+((root.uxExecBrief&&root.uxExecBrief.css)||'');
   function node(data,o){const w=document.createElement('div');w.style.cssText='display:flex;flex-direction:column;gap:24px;align-items:center';w.innerHTML='<style>'+allCss()+'</style>'+pages(compute(data,o&&o.today),o).map(p=>`<div class="pg" style="box-shadow:0 10px 40px rgba(15,23,42,.18)">${p}</div>`).join('');return w}
 
+  const DEF_LIB={h2c:'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',jspdf:'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'};
+  function ownLoad(src){return new Promise((res,rej)=>{if(!src)return rej(new Error('رابط المكتبة ناقص'));const ex=document.querySelector(`script[src="${src}"]`);if(ex&&ex.dataset.ok)return res();const x=document.createElement('script');x.src=src;x.onload=()=>{x.dataset.ok=1;res()};x.onerror=()=>rej(new Error('تعذر تحميل المكتبة'));document.head.append(x)})}
   const withTimeout=(p,ms,msg)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error(msg)),ms))]);
   /* PDF من 4 صفحات — نفس أسلوب تقارير البرنامج (html2canvas + jsPDF) */
   async function pdf(data,o){
-    o=o||{};const load=root.libLoad,L=root.LIB||{};
-    await load(L.h2c);await load(L.jspdf);
+    o=o||{};
+    // روابط المكتبات تجي من البرنامج (o.lib/o.load)، ولو ما جات نستخدم نفس الروابط هنا، ومع حد زمني عشان ما يعلق
+    const L=Object.assign({},DEF_LIB,o.lib||{});const load=o.load||ownLoad;
+    await withTimeout(load(L.h2c),30000,'تعذر تحميل مكتبة الصور');await withTimeout(load(L.jspdf),30000,'تعذر تحميل مكتبة PDF');
     const fr=document.createElement('iframe');fr.setAttribute('aria-hidden','true');fr.style.cssText='position:fixed;left:-30000px;top:0;width:1163px;height:834px;border:0';document.body.append(fr);
     try{
       const Dc=fr.contentDocument;Dc.open();Dc.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@500;600;700&display=swap"><style>${allCss()}</style></head><body style="margin:0;background:#fff">${pages(compute(data,o.today),o).join('')}</body></html>`);Dc.close();

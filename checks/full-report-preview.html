@@ -8,7 +8,7 @@
 <div class="wrap" id="pv"></div>
 <script src="../assets-data.js"></script>
 <script src="../exec-brief.js?v=3"></script>
-<script src="../full-report.js?v=2"></script>
+<script src="../full-report.js?v=3"></script>
 <script>
 (function(){
   let s=11;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;const pick=a=>a[Math.floor(rnd()*a.length)];
@@ -39,8 +39,6 @@
   const data={violations,cases,hearings,executions};
   const o={logo:typeof LOGO!=='undefined'?LOGO:'',by:'أحمد عياش',today:'2026-12-16',now:new Date('2026-12-16T09:30:00Z')};
   document.getElementById('pv').append(uxFullReport.node(data,o));
-  window.libLoad=src=>new Promise((res,rej)=>{const x=document.createElement('script');x.src=src;x.onload=res;x.onerror=rej;document.head.append(x)});
-  window.LIB={h2c:'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',jspdf:'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'};
   document.getElementById('mk').onclick=async()=>{const st=document.getElementById('st');st.textContent='جاري التجهيز…';const t0=Date.now();try{const blob=await uxFullReport.pdf(data,o);st.textContent='تم: '+Math.round(blob.size/1024)+' ك.ب في '+Math.round((Date.now()-t0)/1000)+' ثانية';
     const fr=document.createElement('iframe');fr.style.cssText='width:1123px;height:820px;border:0;background:#fff';fr.src=URL.createObjectURL(blob);document.getElementById('pv').append(fr)}catch(e){st.textContent='خطأ: '+(e.message||e)}};
 })();

@@ -2076,7 +2076,8 @@ html[data-ui][data-ui] .topbar{top:0!important;margin-top:0!important;border-top
 
 <script src="assets-data.js?v=1"></script>
 <script src="cases-report.js?v=3"></script>
-<script src="exec-brief.js?v=2"></script>
+<script src="exec-brief.js?v=3"></script>
+<script src="full-report.js?v=1"></script>
 <script>
 "use strict";
 {try{const nav=performance.getEntriesByType("navigation")[0];const t=nav?nav.type:"navigate";if(t!=="back_forward"&&location.hash!=="#home"&&!/access_token|type=/.test(location.hash))history.replaceState(null,"",location.pathname+location.search+"#home")}catch(e){}}
@@ -4390,10 +4391,12 @@ function viewReports(){
   async function toPrint(){const R=build();document.querySelector('.print-sheet')?.remove();const sh=reportSheet(R);document.body.append(sh);document.body.classList.add('printing');const done=()=>{document.body.classList.remove('printing');sh.remove();window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);
     try{await Promise.all([...sh.querySelectorAll('img')].map(img=>img.decode()));window.print();audit('طباعة تقرير','reports','',R.title)}catch(e){done();toast('الطباعة غير متاحة في هذا العارض؛ استخدم تصدير PDF (صور) أو Excel.')}setTimeout(()=>{if(document.body.classList.contains('printing'))done()},60000)}
   async function toBrief(){build();const w=uxPdfWin();try{if(!window.uxExecBrief)throw new Error('ملف الملخص لم يُحمّل، حدّث الصفحة');toast('جارٍ تجهيز الملخص…',2500);const blob=await uxExecBrief.pdf(lastRs,{logo:LOGO,by:S.me.name||'',filters:lastFilters,lib:LIB,load:libLoad});await uxOpenPdf(blob,`ملخص التحصيل للمدير التنفيذي-${todayISO()}.pdf`,w);audit('فتح ملخص التحصيل للمدير','reports','','ملخص التحصيل')}catch(e){try{w&&w.close()}catch(_){}toast('تعذر تجهيز الملخص: '+(e.message||e.code))}}
+  async function toFull(){const w=uxPdfWin();try{if(!window.uxFullReport)throw new Error('ملف التقرير المتكامل لم يُحمّل، حدّث الصفحة');toast('جارٍ تجهيز التقرير المتكامل…',2500);const g=m=>MODS[m]&&canSee(m)?statRecs(m):[];const blob=await uxFullReport.pdf({violations:g('violations'),cases:g('cases'),hearings:g('hearings'),executions:g('executions')},{logo:LOGO,by:S.me.name||'',lib:LIB,load:libLoad});await uxOpenPdf(blob,`التقرير المتكامل-${todayISO()}.pdf`,w);audit('فتح التقرير المتكامل','reports','','المخالفات والقضايا والتنفيذ')}catch(e){try{w&&w.close()}catch(_){}toast('تعذر تجهيز التقرير المتكامل: '+(e.message||e.code))}}
+  const fullBtn=h('button',{class:'btn primary',onclick:toFull,title:'تقرير واحد من 4 صفحات: نظرة عامة ثم المخالفات ثم القضايا ثم التنفيذ'},'🧭 التقرير المتكامل (4 صفحات)');
   const briefBtn=h('button',{class:'btn primary',onclick:toBrief,style:'display:none',title:'صفحة وحدة للمدير التنفيذي: المديونية والمدفوع والمتبقي باختصار'},'⚡ ملخص للمدير (صفحة وحدة)');
   async function toPdf(){const R=build();const w=uxPdfWin();try{toast('جارٍ تجهيز التقرير…',2500);const blob=await uxReportPdf(R);await uxOpenPdf(blob,`${R.title}-${todayISO()}.pdf`,w);audit('فتح تقرير PDF','reports','',R.title)}catch(e){try{w&&w.close()}catch(_){}toast('تعذر التصدير: '+(e.message||e.code))}}
   type.onchange=()=>{fillSt();preview()};[st,from,to,vGroup,vAuth,vCity,vMode].forEach(x=>x.onchange=preview);q.oninput=debounce(preview,200);fillSt();
-  const el=h('div',{style:'display:flex;flex-direction:column;gap:14px'},pageHead('التقارير','يشمل كل تقرير ما تملك صلاحية الاطلاع عليه فقط، ويُظهر تاريخه ومرشحاته، ولا يجمع العملات المختلفة.',h('button',{class:'btn primary',onclick:toXlsx},ibtn('download','Excel')),h('button',{class:'btn',onclick:toPdf},ibtn('pdf','فتح PDF')),h('button',{class:'btn ghost',onclick:toPrint},ibtn('pages','طباعة')),briefBtn),synBox,h('div',{class:'toolbar'},type,vMode,vGroup,vAuth,vCity,st,h('span',{class:'small muted'},'من'),from,h('span',{class:'small muted'},'إلى'),to,q),
+  const el=h('div',{style:'display:flex;flex-direction:column;gap:14px'},pageHead('التقارير','يشمل كل تقرير ما تملك صلاحية الاطلاع عليه فقط، ويُظهر تاريخه ومرشحاته، ولا يجمع العملات المختلفة.',h('button',{class:'btn primary',onclick:toXlsx},ibtn('download','Excel')),h('button',{class:'btn',onclick:toPdf},ibtn('pdf','فتح PDF')),h('button',{class:'btn ghost',onclick:toPrint},ibtn('pages','طباعة')),briefBtn,fullBtn),synBox,h('div',{class:'toolbar'},type,vMode,vGroup,vAuth,vCity,st,h('span',{class:'small muted'},'من'),from,h('span',{class:'small muted'},'إلى'),to,q),
     h('div',{class:'small muted'},'«تحميل PDF» ينشئ تقريرًا جاهزًا بهوية تمكين: ترويسة، ملخص بالأرقام، جدول مرقّم مع الإجماليات، وترقيم للصفحات. «طباعة» تفتح نافذة الطباعة بنفس التصميم. Excel من اليمين لليسار بأرقام وتواريخ حقيقية قابلة للفرز.'),prev);
   preview();return{key:'reports',el,refresh:preview};
 }
