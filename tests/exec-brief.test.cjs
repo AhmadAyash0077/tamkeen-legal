@@ -16,3 +16,13 @@ test('branches, top and ages',()=>{const D=B.compute(rows,'2026-12-16');
  const t=Object.fromEntries(D.ages.map(a=>[a.t,a.n]));assert.equal(t['من سنة لسنتين'],1);assert.equal(t['أكثر من سنتين'],1);assert.equal(t['بدون تاريخ تقديم'],1);});
 test('html renders without throwing and escapes names',()=>{const h=B.html(B.compute([{respondent:'<x>',claimAmount:10,paid:0,remaining:10,status:'قيد التنفيذ'}],'2026-12-16'),{by:'t'});
  assert.ok(h.includes('&lt;x&gt;'));assert.ok(!h.includes('<x>'));assert.ok(h.includes('المديونية')&&h.includes('المدفوع')&&h.includes('المتبقي'));});
+
+test('فترة التعامل تنكتب بالسنين والشهور', () => {
+  const B = require('../exec-brief.js');
+  assert.equal(B.period('2025-01-10', '2026-04-10').s, 'سنة و3 شهور');
+  assert.equal(B.period('2024-12-16', '2026-12-16').s, 'سنتين');
+  assert.equal(B.period('2026-10-01', '2026-12-16').s, 'شهرين');
+  assert.equal(B.period('2026-12-10', '2026-12-16').s, '6 أيام');
+  assert.equal(B.period('', '2026-12-16').s, '—');
+  assert.equal(B.period('2026-12-20', '2026-12-16').s, '—');
+});

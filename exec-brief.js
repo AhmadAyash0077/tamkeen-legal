@@ -187,7 +187,20 @@ ${D.top.map((t,i)=>`<tr><td class="k">${i+1}</td><td class="nm">${esc(cut(t.name
     }finally{fr.remove()}
   }
 
-  const api={compute,html,node,pdf,css:CSS};
+  /* فترة التعامل: من تاريخ بداية التعامل لين اليوم، أو لين تاريخ السداد لو انسدد كامل */
+  function period(start,end){
+    const a=Date.parse(String(start||'').slice(0,10)+'T00:00:00Z'),b=Date.parse(String(end||'').slice(0,10)+'T00:00:00Z');
+    if(!Number.isFinite(a)||!Number.isFinite(b)||b<a)return{days:null,s:'—'};
+    const days=Math.round((b-a)/DAY);const A=new Date(a),B=new Date(b);
+    let m=(B.getUTCFullYear()-A.getUTCFullYear())*12+(B.getUTCMonth()-A.getUTCMonth());if(B.getUTCDate()<A.getUTCDate())m--;
+    const w=(n,one,two,few,many)=>n===1?one:n===2?two:n<=10?n+' '+few:n+' '+many;
+    if(m<1)return{days,s:days===0?'أقل من يوم':w(days,'يوم','يومين','أيام','يوم')};
+    const y=Math.floor(m/12),mm=m%12;
+    const ys=y?w(y,'سنة','سنتين','سنوات','سنة'):'',ms=mm?w(mm,'شهر','شهرين','شهور','شهر'):'';
+    return{days,s:[ys,ms].filter(Boolean).join(' و')};
+  }
+
+  const api={compute,html,node,pdf,period,css:CSS};
   root.uxExecBrief=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

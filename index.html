@@ -1836,10 +1836,10 @@ html[data-skin] .rail .nav a[aria-current="page"]::before{background:var(--ux-go
 .uxr-page{position:relative;box-sizing:border-box;padding:34px 38px 0;overflow:hidden;display:flex;flex-direction:column}
 .uxr-wm{position:absolute;inset:0;pointer-events:none;background:var(--ux-logo-mark) center 58%/46% no-repeat;opacity:.035;-webkit-mask:none}
 .uxr-wm{background:none}.uxr-wm::after{content:"";position:absolute;left:27%;right:27%;top:38%;height:30%;background:#273580;opacity:.04;-webkit-mask:var(--ux-logo-mark) center/contain no-repeat;mask:var(--ux-logo-mark) center/contain no-repeat}
-.uxr-h{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-bottom:14px;border-bottom:3px solid var(--nv);position:relative;margin-bottom:14px}
+.uxr-h{display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;gap:20px;padding-bottom:14px;border-bottom:3px solid var(--nv);position:relative;margin-bottom:14px}
 .uxr-h::after{content:"";position:absolute;bottom:-7px;right:0;width:120px;height:3px;background:var(--gd)}
 .uxr-brand{display:flex;align-items:center;gap:12px}.uxr-brand img{height:54px;width:auto}.uxr-brand div{display:flex;flex-direction:column;border-inline-start:1px solid #d8dbe6;padding-inline-start:12px}.uxr-brand small{font-size:10.5px;color:#5a6178;line-height:1.6}
-.uxr-title{text-align:left}.uxr-wm{display:none!important}.uxr-title span{display:inline-block;font-size:10px;line-height:18px;color:#fff;background:var(--gd);padding:1px 10px;border-radius:99px;letter-spacing:.04em}.uxr-title h1{margin:4px 0 0;font:700 22px/1.3 "Noto Kufi Arabic","IBM Plex Sans Arabic",sans-serif;color:var(--nv)}.uxr-title p{margin:3px 0 0;font-size:11px;color:#5a6178}
+.uxr-title{text-align:right}.uxr-wm{display:none!important}.uxr-title span{display:inline-block;font-size:10px;line-height:18px;color:#fff;background:var(--gd);padding:1px 10px;border-radius:99px;letter-spacing:0}.uxr-title h1{margin:4px 0 0;font:700 22px/1.3 "Noto Kufi Arabic","IBM Plex Sans Arabic",sans-serif;color:var(--nv)}.uxr-title p{margin:3px 0 0;font-size:11px;color:#5a6178}
 .uxr-h.mini{padding-bottom:8px;margin-bottom:10px}.uxr-h.mini .uxr-brand img{height:34px}.uxr-h.mini .uxr-brand div{display:none}.uxr-h.mini h1{font-size:15px}
 .uxr-meta{display:grid;grid-template-columns:1fr 1fr 2fr;gap:0;border:1px solid #e1e4ee;border-radius:10px;overflow:hidden;margin-bottom:12px}
 .uxr-meta div{padding:8px 12px;background:#f6f7fb;border-inline-start:1px solid #e1e4ee}.uxr-meta div:first-child{border:0}.uxr-meta small{display:block;font-size:9.5px;color:#6b7290}.uxr-meta b{font-size:11.5px}
@@ -2075,9 +2075,9 @@ html[data-ui][data-ui] .topbar{top:0!important;margin-top:0!important;border-top
   </div>
 </div>
 
-<script src="assets-data.js?v=1"></script>
-<script src="cases-report.js?v=3"></script>
-<script src="exec-brief.js?v=6"></script>
+<script src="assets-data.js?v=2"></script>
+<script src="cases-report.js?v=4"></script>
+<script src="exec-brief.js?v=7"></script>
 <script src="full-report.js?v=11"></script>
 <script>
 "use strict";
@@ -2159,6 +2159,7 @@ function h(tag,props,...kids){
 const S={data:{},loaded:{},settings:{},integ:{},me:{id:null,name:'',canEdit:false,isOwner:false},canWrite:true,readOnly:false,tab:'t'+Math.random().toString(36).slice(2),dirty:false,view:null};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const todayISO=()=>new Date(Date.now()+3*3600e3).toISOString().slice(0,10);
+function execPeriod(r){const B=window.uxExecBrief;if(!B||!B.period)return{days:null,s:'—'};const full=Number(r.paid)>0&&!(Number(r.remaining)>0);return B.period(dateG(r.startDate),(full&&dateG(r.payDate))||todayISO())}
 const nowRiyadh=()=>new Date();
 function debounce(fn,ms){let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms)}}
 function toast(msg,ms=3200){const t=h('div',{class:'toast',role:'status'},msg);document.body.append(t);setTimeout(()=>t.remove(),ms)}
@@ -4373,10 +4374,10 @@ function viewReports(){
       if(vMode.value==='summary')return{title:'الملخص الإداري للمخالفات',head:['الفئة','الجهة','عدد السجلات','المبلغ','النسبة من مبلغ الفئة'],rows:violationSummary(rs).filter(g=>g.count).flatMap(g=>violationBreakdown(rs.filter(r=>violationGroup(r)===g.key),'authority').map(x=>[T(g.label),T(x.label),N(x.count),N(x.amount),T((g.amount?Math.round(x.amount/g.amount*100):0)+'%')])),filters,note:summary+' — كل فئة مستقلة؛ سجلات المراجعة خارج إجمالي غير المسدد.'};
       return{title:'تقرير المخالفات والإنذارات',head:['الفئة','رقم المخالفة / الإنذار','الجهة','المدينة','تاريخ المخالفة','المبلغ','السبب','الحالة','رقم الاعتراض'],rows:rs.map(r=>[T(violationValue(r,'recordKind')),T(r.number),T(violationValue(r,'authority')),T(violationValue(r,'city')),D(dateG(r.date)),N(Number(r.amount)||0),T(r.reason),T(r.status),T(r.objRef)]),filters,note:summary+' — الإنذارات والملغى وتفاصيل المراجعة منفصلة عن إجمالي غير المسدد.'};
     }
-    const fs=M.fields.filter(f=>f.t!=='area'||['claims','parties','obligations'].includes(f.k)).slice(0,9);
+    const fs=M.fields.filter(f=>f.t!=='area'||['claims','parties','obligations'].includes(f.k)).filter(f=>m!=='executions'||!['filed','startDate'].includes(f.k)).slice(0,m==='executions'?7:9);
     const cell=(f,r)=>f.t==='date'?D(dateG(r[f.k])):(f.t==='money'||f.t==='int')?N(r[f.k]==null?null:Number(r[f.k])):T(cellVal(m,f,r));
-    const extraH=m==='bonds'?['المبلغ','العملة','حالة القراءة','الاستحقاق','ينتهي السند (قاعدة داخلية)']:m==='contracts'?['اكتمال ملف العميل','آخر موعد لإشعار عدم التجديد']:m==='poa'?['الصلاحية الزمنية']:m==='violations'?['أقرب مهلة']:m==='requests'?['موعد الإنجاز','متأخر','مدة المعالجة (يوم)']:[];
-    const extra=r=>m==='bonds'?[N(r.amount,r.amount==null?'غير مقروء — يحتاج مراجعة':null),T(r.currency),T(r.readStatus||''),(d=>d.g?D(d.g):T(d.t))(bondDue(r)),D(bondExpiry(r))]:m==='contracts'?[T(stageLabel(r)[0]),D(noticeDeadline(r))]:m==='poa'?[T(poaValidity(r).l)]:m==='violations'?[(n=>n?{v:n.g,t:'d',s:fmtG(n.g)+' ('+n.k+')'}:T('—'))(violNext(r))]:m==='requests'?[D(reqSlaDue(r)),T(reqLate(r)?'نعم':'لا'),N(reqDays(r)==null?null:+reqDays(r).toFixed(1))]:[];
+    const extraH=m==='bonds'?['المبلغ','العملة','حالة القراءة','الاستحقاق','ينتهي السند (قاعدة داخلية)']:m==='contracts'?['اكتمال ملف العميل','آخر موعد لإشعار عدم التجديد']:m==='poa'?['الصلاحية الزمنية']:m==='violations'?['أقرب مهلة']:m==='requests'?['موعد الإنجاز','متأخر','مدة المعالجة (يوم)']:m==='executions'?['فترة التعامل']:[];
+    const extra=r=>m==='bonds'?[N(r.amount,r.amount==null?'غير مقروء — يحتاج مراجعة':null),T(r.currency),T(r.readStatus||''),(d=>d.g?D(d.g):T(d.t))(bondDue(r)),D(bondExpiry(r))]:m==='contracts'?[T(stageLabel(r)[0]),D(noticeDeadline(r))]:m==='poa'?[T(poaValidity(r).l)]:m==='violations'?[(n=>n?{v:n.g,t:'d',s:fmtG(n.g)+' ('+n.k+')'}:T('—'))(violNext(r))]:m==='requests'?[D(reqSlaDue(r)),T(reqLate(r)?'نعم':'لا'),N(reqDays(r)==null?null:+reqDays(r).toFixed(1))]:m==='executions'?[T(execPeriod(r).s)]:[];
     const head=[...fs.map(f=>f.l),...extraH,'الحالة'];
     const rows=rs.map(r=>[...fs.map(f=>cell(f,r)),...extra(r),T(r.status||'')]);
     let note='';const moneyKey={bonds:'amount',contracts:'value',violations:'amount',cases:'claimAmount'}[m];
@@ -5045,6 +5046,7 @@ async function uxReportPdf(R){await libLoad(LIB.h2c);await libLoad(LIB.jspdf);co
   const fr=h('iframe',{'aria-hidden':'true',style:`position:fixed;left:-30000px;top:0;width:${W+40}px;height:${H+40}px;border:0`});document.body.append(fr);
   const D=fr.contentDocument;D.open();D.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Noto+Kufi+Arabic:wght@600;700&display=swap"><style>${UXR_CSS}${R.fx&&typeof UXR_FX_CSS!=='undefined'?UXR_FX_CSS:''}</style></head><body style="margin:0;background:#fff"></body></html>`);D.close();
   await new Promise(r=>{if(D.readyState==='complete')r();else fr.onload=r;setTimeout(r,2500)});try{await D.fonts.ready}catch(e){}
+  try{await Promise.race([Promise.all(['400','600','700'].map(w=>D.fonts.load(w+' 12px "IBM Plex Sans Arabic"','تقرير طلبات'))).then(()=>D.fonts.load('700 12px "Noto Kufi Arabic"','تقرير طلبات')),new Promise(r=>setTimeout(r,5000))])}catch(e){}
   const host=D.body;const pages=[];const imp=n=>D.importNode(n,true);
   const mk=first=>{const pg=D.createElement('div');pg.className='uxr uxr-page'+(land?' land':'')+(R.fx?' fx':'');pg.style.cssText=`width:${W}px;height:${H}px`;pg.dir='rtl';pg.append(imp(h('div',{class:'uxr-wm'})),...uxReportWm(R).map(imp),imp(uxReportHead(R,first,land)));if(first)for(const n of uxReportMeta(R))if(n)pg.append(imp(n));const tb=imp(uxReportTable(R,[],false));pg.append(tb,imp(uxReportFoot(pages.length+1,0)));host.append(pg);pages.push(pg);return{pg,tbody:tb.tBodies[0],tb}};
   let cur=mk(true);const all=R.rows.map((r,i)=>[r,i]);const over=c=>{const f=c.pg.querySelector('.uxr-f');return c.tb.offsetTop+c.tb.offsetHeight>f.offsetTop-6};

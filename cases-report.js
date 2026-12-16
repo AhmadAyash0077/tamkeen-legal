@@ -75,7 +75,7 @@
 .uxr.fx .uxr-h{flex-direction:row-reverse;border-bottom:0;padding:16px 20px;margin:0 0 14px;border-radius:16px;background:linear-gradient(120deg,#ffffff 0%,var(--ag1) 38%,var(--ag2) 72%,#d5dce7 100%);box-shadow:inset 0 0 0 1px #d9dfe9}
 .uxr.fx .uxr-h::after{left:20px;right:20px;bottom:-1px;width:auto;height:2px;background:linear-gradient(90deg,transparent,#9aa6bb 20%,#4e6488 50%,#9aa6bb 80%,transparent)}
 .uxr.fx .uxr-brand{flex-direction:row-reverse}.uxr.fx .uxr-brand div{border-inline-start:0;border-inline-end:1px solid #cfd6e2;padding-inline-start:0;padding-inline-end:12px;text-align:left}
-.uxr.fx .uxr-title{text-align:right}.uxr.fx .uxr-title span{background:linear-gradient(90deg,#4e6488,#8d97ad);letter-spacing:.06em}
+.uxr.fx .uxr-title{text-align:right}.uxr.fx .uxr-title span{background:linear-gradient(90deg,#4e6488,#8d97ad);letter-spacing:0}
 .uxr.fx .uxr-title h1{color:#1f2a44}
 .uxr.fx .uxr-h.mini{padding:8px 14px;margin-bottom:10px}
 .uxr.fx .fxwm{position:absolute;left:50%;top:54%;width:62%;transform:translate(-50%,-50%) rotate(-24deg);opacity:.055;pointer-events:none;z-index:0}

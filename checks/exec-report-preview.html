@@ -1,0 +1,28 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>معاينة — تقرير طلبات التنفيذ (بيانات وهمية)</title>
+<style>body{margin:0;background:#e9edf3;font-family:system-ui,Tahoma,sans-serif}#bar{position:sticky;top:0;z-index:5;background:#0b1220;color:#e6f1ff;padding:10px 18px;font-size:14px}#out{display:flex;flex-direction:column;align-items:center;gap:18px;padding:18px}#out canvas{width:1123px;max-width:96vw;background:#fff;box-shadow:0 6px 30px #0002}</style></head>
+<body><div id="bar">معاينة تقرير طلبات التنفيذ ببيانات وهمية — <span id="st">جارٍ التشغيل…</span></div><div id="out"></div>
+<script src="../assets-data.js?v=2"></script><script src="../exec-brief.js?v=3"></script>
+<script>
+/* يسحب دوال التقرير الحقيقية من index.html ويشغّلها على بيانات مختلقة */
+(async()=>{const st=document.getElementById('st');try{
+  const src=await (await fetch('../index.html?'+Date.now())).text();
+  const block=name=>{let i=src.search(new RegExp('\\n(async )?function '+name+'\\(|\\nconst '+name+'='));if(i<0)throw new Error('missing '+name);i++;const rest=src.slice(i+1);const k=rest.search(/\n(?=[^\s}\])])/);return src.slice(i,i+1+(k<0?rest.length:k))};
+  const names=['h','nf','nfi','uxN','fmtTs','HM','fmtG','fmtH','hijriFmt','g2h','todayISO','dateG','execPeriod','LIB','libLoad','uxReportKpis','uxReportHead','uxReportMeta','uxReportTable','uxReportGrp','uxReportCell','uxReportWm','uxReportFoot','uxReportPdf'];
+  const code='const S={me:{name:"أحمد عياش"}};\n'+names.map(block).join('\n')+'\nreturn{uxReportPdf,execPeriod,todayISO,LIB,libLoad};';
+  const X=new Function(code)();
+  // بيانات وهمية بنفس شكل طلبات التنفيذ
+  let seed=7;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+  const nm=['مؤسسة الريادة الوهمية','محلات الشروق التجريبية','متجر الأمل التجريبية','شركة النموذج الوهمية','مؤسسة المدار التجريبية','محلات الواحة الوهمية'];
+  const day=n=>new Date(Date.parse('2026-12-16')-n*864e5).toISOString().slice(0,10);
+  const recs=[...Array(40)].map((_,i)=>{const c=Math.round(20000+rnd()*400000);const p=rnd()<.35?c:rnd()<.5?Math.round(c*rnd()):0;const s=Math.round(20+rnd()*1100);return{respondent:nm[i%nm.length]+' '+(i+1),applicant:'شركة تمكين الدولية',reqNo:'99'+(100000+i),claimAmount:c,paid:p,remaining:c-p,currency:'ريال',startDate:day(s),payDate:p>=c?day(Math.round(s*rnd())):'',status:p>=c?'منتهي':'قيد التنفيذ'}});
+  const T=s=>({v:s??'',t:'s',s:s==null||s===''?'—':String(s)}),N=v=>({v,t:'n',s:new Intl.NumberFormat('ar-SA-u-nu-latn',{minimumFractionDigits:2,maximumFractionDigits:2}).format(v)});
+  const R={title:'تقرير طلبات التنفيذ',head:['المنفذ ضده','طالب التنفيذ','رقم الطلب التنفيذي','مبلغ المطالبة','المسدد','المتبقي','العملة','فترة التعامل','الحالة'],
+    rows:recs.map(r=>[T(r.respondent),T(r.applicant),T(r.reqNo),N(r.claimAmount),N(r.paid),N(r.remaining),T(r.currency),T(X.execPeriod(r).s),T(r.status)]),
+    filters:['البيانات الاختبارية مستبعدة'],note:'الإجماليات حسب العملة (لا تُجمع العملات المختلفة): بيانات وهمية'};
+  const shots=[];const orig=window.html2canvas;
+  await X.libLoad(X.LIB.h2c);const real=window.html2canvas;window.html2canvas=async(...a)=>{const c=await real(...a);shots.push(c);return c};
+  await X.uxReportPdf(R);
+  shots.slice(0,2).forEach(c=>document.getElementById('out').append(c));
+  st.textContent='تم: '+shots.length+' صفحات (أول صفحتين معروضة)';
+}catch(e){st.textContent='خطأ: '+e.message;console.error(e)}})();
+</script></body></html>
