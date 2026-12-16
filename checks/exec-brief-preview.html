@@ -7,7 +7,7 @@
 <div class="bar">معاينة ببيانات وهمية — كل الأسماء والأرقام مختلقة<button id="mk">جرّب نسخة PDF</button><span id="st"></span></div>
 <div class="wrap"><div class="page" id="pv"></div><img id="pdfimg" alt="" hidden></div>
 <script src="../assets-data.js"></script>
-<script src="../exec-brief.js?v=2"></script>
+<script src="../exec-brief.js?v=3"></script>
 <script>
 (function(){
   let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
@@ -21,9 +21,9 @@
   for(let i=0;i<9;i++)rows.push({respondent:'سجل ملغى تجريبي',claimAmount:50000,paid:0,remaining:50000,status:'ملغى'});
   const o={logo:typeof LOGO!=='undefined'?LOGO:'',by:'أحمد عياش',today:'2026-12-16',now:new Date('2026-12-16T09:30:00Z')};
   document.getElementById('pv').append(uxExecBrief.node(rows,o));
-  window.libLoad=src=>new Promise((res,rej)=>{const x=document.createElement('script');x.src=src;x.onload=res;x.onerror=rej;document.head.append(x)});
-  window.LIB={h2c:'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',jspdf:'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'};
-  document.getElementById('mk').onclick=async()=>{const st=document.getElementById('st');st.textContent='جاري التجهيز…';try{const blob=await uxExecBrief.pdf(rows,o);st.textContent='تم: '+Math.round(blob.size/1024)+' ك.ب — صفحة وحدة';
+  const libLoadLive=src=>new Promise((res,rej)=>{const x=document.createElement('script');x.src=src;x.onload=res;x.onerror=rej;document.head.append(x)});
+  const LIBLive={h2c:'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',jspdf:'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'};
+  document.getElementById('mk').onclick=async()=>{const st=document.getElementById('st');st.textContent='جاري التجهيز…';try{const blob=await uxExecBrief.pdf(rows,Object.assign({},o,{lib:LIBLive,load:libLoadLive}));st.textContent='تم: '+Math.round(blob.size/1024)+' ك.ب — صفحة وحدة';
     const fr=document.createElement('iframe');fr.style.cssText='width:1123px;height:820px;border:0;background:#fff';fr.src=URL.createObjectURL(blob);document.querySelector('.wrap').append(fr)}catch(e){st.textContent='خطأ: '+(e.message||e)}};
 })();
 </script></body></html>
