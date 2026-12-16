@@ -1,6 +1,6 @@
 /* إضافات «من المستقبل» — تُحمَّل في البرنامج (index.html) والمعاينة
    1) شاشة «ماذا يحتاج اهتمامي اليوم؟»
-   2) مسار الفلوس: المطالبة، الحكم، التنفيذ، التحصيل — كل مرحلة لحالها مع مصدر الرقم
+   2) الفلوس باختصار: التنفيذ، المحصّل، المتبقي، المخالفات، المطالبات ضد الشركة
    3) زر تقرير سريع
    4) حالة حقيقية للموظفين الرقميين بدل «يعمل الآن» الثابتة */
 (function(){
@@ -136,9 +136,9 @@
   function mount(){if(busy)return;busy=true;try{
     const home=document.querySelector('.ux-home');
     if(home&&!home.querySelector('.fx-today')&&home.querySelector('.ux-hero')){
-      const hero=home.querySelector('.ux-hero');const t=safe(todayPanel,null),m=safe(PV?finPanel:moneyPanel,null);
+      const hero=home.querySelector('.ux-hero');const t=safe(todayPanel,null),m=safe(finPanel,null);
       if(t)hero.after(t);if(m)(t||hero).after(m)}
-    if(PV)safe(trimKpis,null);
+    safe(trimKpis,null);
     empStatus(document);
     document.querySelectorAll('.fx-qr-float').forEach(b=>b.remove()); /* زر واحد فقط: اللي داخل شاشة اليوم */
   }finally{busy=false}}
