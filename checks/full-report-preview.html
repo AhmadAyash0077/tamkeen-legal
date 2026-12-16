@@ -41,6 +41,6 @@
   const o={logo:typeof LOGO!=='undefined'?LOGO:'',by:'أحمد عياش',today:'2026-12-16',now:new Date('2026-12-16T09:30:00Z')};
   document.getElementById('pv').append(uxFullReport.node(data,o));
   document.getElementById('mk').onclick=async()=>{const st=document.getElementById('st');st.textContent='جاري التجهيز…';const t0=Date.now();try{const blob=await uxFullReport.pdf(data,o);st.textContent='تم: '+Math.round(blob.size/1024)+' ك.ب في '+Math.round((Date.now()-t0)/1000)+' ثانية';
-    const fr=document.createElement('iframe');fr.style.cssText='width:1123px;height:820px;border:0;background:#fff';fr.src=URL.createObjectURL(blob);document.getElementById('pv').append(fr)}catch(e){st.textContent='خطأ: '+(e.message||e)}};
+    const u=URL.createObjectURL(blob);for(let i=1;i<=4;i++){const fr=document.createElement('iframe');fr.style.cssText='width:1123px;height:820px;border:0;background:#fff;display:block;margin:8px auto';fr.src=u+'#page='+i+'&view=Fit&toolbar=0';document.getElementById('pv').append(fr)}}catch(e){st.textContent='خطأ: '+(e.message||e)}};
 })();
 </script></body></html>
