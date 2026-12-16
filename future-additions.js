@@ -1,6 +1,6 @@
 /* إضافات «من المستقبل» — تُحمَّل في البرنامج (index.html) والمعاينة
    1) شاشة «ماذا يحتاج اهتمامي اليوم؟»
-   2) الفلوس باختصار: التنفيذ، المحصّل، المتبقي، المخالفات، المطالبات ضد الشركة
+   2) الفلوس باختصار: المديونية، المدفوع، المتبقي، المخالفات، المطالبات ضد الشركة
    3) زر تقرير سريع
    4) حالة حقيقية للموظفين الرقميين بدل «يعمل الآن» الثابتة */
 (function(){
@@ -75,24 +75,24 @@
     const pct=filed>0?Math.min(100,Math.round(paid/filed*100)):0;
     const fullR=ex.filter(r=>num(r.paid)>0&&num(r.remaining)<=0),partR=ex.filter(r=>num(r.paid)>0&&num(r.remaining)>0),noneR=ex.filter(r=>num(r.paid)<=0&&num(r.remaining)>0);
     const SP=[
-      {k:'full',e:'✅',t:'انسددت كامل',rows:fullR,v:sum(fullR,'paid'),vl:'انسدد'},
-      {k:'part',e:'🟡',t:'انسدد جزء منها',rows:partR,v:sum(partR,'remaining'),vl:'باقي',x:'انسدد '+uxMoney(sum(partR,'paid'))},
-      {k:'none',e:'🔴',t:'ما انسدد منها شي',rows:noneR,v:sum(noneR,'remaining'),vl:'باقي'}];
+      {k:'full',e:'✅',t:'مدفوعة كامل',rows:fullR,v:sum(fullR,'paid'),vl:'المدفوع'},
+      {k:'part',e:'🟡',t:'مدفوع جزء منها',rows:partR,v:sum(partR,'remaining'),vl:'المتبقي',x:'المدفوع '+uxMoney(sum(partR,'paid'))},
+      {k:'none',e:'🔴',t:'ما اندفع منها شي',rows:noneR,v:sum(noneR,'remaining'),vl:'المتبقي'}];
     const vu=safe(()=>mrecs('v_unpaid'),[]);
     const vDue=vu.filter(r=>safe(()=>{const n=violNext(r);return!!n&&daysUntil(n.g)<=7},false));
     const ag=statRecs('cases').filter(r=>r.side==='مدعى عليها'&&isOpen('cases',r));
     const agAmt=sum(ag,'claimAmount');
     const T=[
-      {k:'exec',e:'🏛️',t:'المرفوع للتنفيذ',v:filed,n:exR.length+' طلب',go:()=>uxOpenMod('executions',exR,'المرفوع للتنفيذ')},
-      {k:'coll',e:'💰',t:'المحصّل',v:paid,n:paidR.length+' طلب ('+fullR.length+' كامل + '+partR.length+' جزء) · '+pct+'% من المرفوع',ring:pct,go:()=>uxOpenMod('executions',paidR,'المحصّل فعلًا')},
-      {k:'rem',e:'⏳',t:'المتبقي للتحصيل',v:remain,n:remR.length+' طلب ('+partR.length+' جزء + '+noneR.length+' ما انسدد شي)',go:()=>uxOpenMod('executions',remR,'المتبقي للتحصيل')},
+      {k:'exec',e:'🏛️',t:'المديونية',v:filed,n:exR.length+' طلب',go:()=>uxOpenMod('executions',exR,'المديونية')},
+      {k:'coll',e:'💰',t:'المدفوع',v:paid,n:paidR.length+' طلب ('+fullR.length+' كامل + '+partR.length+' جزء) · '+pct+'% من المديونية',ring:pct,go:()=>uxOpenMod('executions',paidR,'المدفوع')},
+      {k:'rem',e:'⏳',t:'المتبقي',v:remain,n:remR.length+' طلب ('+partR.length+' جزء + '+noneR.length+' ما اندفع شي)',go:()=>uxOpenMod('executions',remR,'المتبقي')},
       {k:'viol',e:'🚨',t:'مخالفات غير مسددة',v:sum(vu,'amount'),n:vu.length+' مخالفة'+(vDue.length?' · '+vDue.length+' مهلتها قريبة أو فاتت':''),hot:vDue.length>0,go:()=>uxOpenMod('violations',vu,'مخالفات غير مسددة')},
       {k:'ag',e:'🛡️',t:'مطالبات ضد الشركة',v:agAmt,n:ag.length+' قضية مفتوحة',go:()=>uxOpenMod('cases',ag,'مطالبات ضد الشركة — المفتوحة')}];
     return el('section',{class:'fx-fin fx-panel','aria-label':'الفلوس باختصار'},
       el('div',{class:'fx-panel-h'},el('div',null,el('div',{class:'fx-kick'},'💼 الفلوس باختصار'),el('h2',null,'وين واقفة فلوس الشركة'),el('p',{class:'fx-sub'},'اضغط أي بطاقة تشوف السجلات اللي طلع منها الرقم.'))),
-      el('div',{class:'fx-fin-bar',title:'المحصّل '+pct+'%'},
+      el('div',{class:'fx-fin-bar',title:'المدفوع '+pct+'%'},
         el('div',{class:'fx-fin-bar-in',style:'--p:'+pct+'%'}),
-        el('div',{class:'fx-fin-bar-l'},el('span',null,'💰 انسدد ',el('b',null,pct+'%')),el('span',null,'⏳ باقي ',el('b',null,(100-pct)+'%')))),
+        el('div',{class:'fx-fin-bar-l'},el('span',null,'💰 المدفوع ',el('b',null,pct+'%')),el('span',null,'⏳ المتبقي ',el('b',null,(100-pct)+'%')))),
       el('div',{class:'fx-fin-split'},SP.map((p,i)=>el('button',{type:'button',class:'fx-split fx-split-'+p.k,style:'--i:'+i,onclick:()=>uxOpenMod('executions',p.rows,'طلبات '+p.t)},
         el('span',{class:'fx-split-e'},p.e),
         el('span',{class:'fx-split-t'},el('b',null,uxN(p.rows.length)+' طلب'),el('small',null,p.t)),
