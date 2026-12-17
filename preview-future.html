@@ -2280,6 +2280,8 @@ const NAV=[
   {grp:'الإدارة',items:[['reports','التقارير'],['devreqs'],['bankrupt'],['trash','المحذوفات'],['prefs','الإعدادات']]},
 ];
 const COLS=[...Object.keys(MODS),'docs','sources','articles'];
+// طلبات التنفيذ: المسدد الفاضي = 0، والمتبقي الفاضي = مبلغ المطالبة ناقص المسدد (عرض فقط، ما يغيّر السجل المحفوظ)
+function uxExecFill(r){const e=v=>v==null||v==='';if(e(r.paid))r.paid=0;const cl=Number(r.claimAmount);if(e(r.remaining)&&!e(r.claimAmount)&&isFinite(cl))r.remaining=Math.max(0,Math.round((cl-(Number(r.paid)||0))*100)/100);return r}
 function recs(mod,incDeleted=false){const m=S.data[mod];if(!m)return[];const a=[...m.values()];return incDeleted?a:a.filter(r=>!r.deleted)}
 function rec(mod,id){return S.data[mod]?.get(id)}
 function caseHearing(c){const hs=recs('hearings').filter(x=>x.caseId===c.id&&x.status==='مجدولة'&&dateG(x.date));const now=Date.now();const up=hs.filter(x=>(hearingTs(x)||0)>=now).sort((a,b)=>hearingTs(a)-hearingTs(b))[0];if(up)return{r:up,past:false};const pa=hs.sort((a,b)=>(hearingTs(b)||0)-(hearingTs(a)||0))[0];return pa?{r:pa,past:true}:null}
@@ -2318,7 +2320,7 @@ async function boot(){
   renderWho();
   const shareButton=document.getElementById('shareProgramBtn');shareButton.hidden=!window.__CLOUD?.active();shareButton.onclick=showProgramShare;const syncBadge=document.getElementById('syncPill');syncBadge.hidden=!window.__CLOUD?.active();if(window.__SYNC){syncBadge.textContent=window.__SYNC.t;syncBadge.dataset.s=window.__SYNC.cls||''}
   for(const c of COLS){S.data[c]=new Map();
-    db.collection(COLL_PATH(c)).onSnapshot(snap=>{const m=new Map();for(const d of snap.docs){const row={id:d.id,...d.data()};if(c==='violations'&&row.status==='مستلمة')row.status='غير مسدد';if(c==='cases'&&row.status==='منظورة')row.status='قيد النظر';if(c==='contracts'&&!row.fileKind)row.fileKind=row.ctype==='تركيب'?'تركيب':'جملة';if(c==='contracts'&&row.fileKind==='تركيب'&&(!row.ctype||row.ctype==='توريد بضاعة آجل'))row.ctype='تركيب';m.set(d.id,row);}S.data[c]=m;S.loaded[c]=true;scheduleRender()},e=>{S.loaded[c]=true;console.warn(c,e.code);scheduleRender()})}
+    db.collection(COLL_PATH(c)).onSnapshot(snap=>{const m=new Map();for(const d of snap.docs){const row={id:d.id,...d.data()};if(c==='violations'&&row.status==='مستلمة')row.status='غير مسدد';if(c==='cases'&&row.status==='منظورة')row.status='قيد النظر';if(c==='contracts'&&!row.fileKind)row.fileKind=row.ctype==='تركيب'?'تركيب':'جملة';if(c==='contracts'&&row.fileKind==='تركيب'&&(!row.ctype||row.ctype==='توريد بضاعة آجل'))row.ctype='تركيب';if(c==='executions')uxExecFill(row);m.set(d.id,row);}S.data[c]=m;S.loaded[c]=true;scheduleRender()},e=>{S.loaded[c]=true;console.warn(c,e.code);scheduleRender()})}
   db.doc('meta/settings').onSnapshot(s=>{S.settings=s.exists?s.data():{};scheduleRender()},()=>{});
   db.doc('meta/integrations').onSnapshot(s=>{S.integ=s.exists?s.data():{};scheduleRender()},()=>{});
   window.addEventListener('hashchange',route);
