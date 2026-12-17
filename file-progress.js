@@ -51,6 +51,7 @@
   function panel(){
     const all=items();
     const box=h('section',{class:'fp fx-panel','aria-label':'ملفات الجملة الجديدة'});
+    const slot=h('div',{class:'fp-bonds'});
     const draw=()=>{
       const L=filter?all.filter(x=>x.n===filter):all;
       const cnt=k=>all.filter(x=>x.n===k).length;
@@ -63,6 +64,8 @@
       box.replaceChildren(
         h('div',{class:'fp-h'},h('div',null,h('div',{class:'fx-kick'},h('i',{class:'fx-pulse'}),'🗂️ ملفات الجملة الجديدة'),
           h('h2',null,'وين واقف كل ملف'),h('p',{class:'fx-sub'},sub))),
+        slot,
+        all.length?h('div',{class:'fp-sec'},'🗂️ كل الملفات حسب المرحلة'):null,
         all.length?chips:null,
         L.length?h('div',{class:'fp-list'},L.slice(0,9).map(card)):null,
         L.length>9?h('a',{class:'fx-more',href:'#contracts~ct_whole'},'عرض الكل ('+L.length+')'):null)};
@@ -97,14 +100,23 @@
 .fp-go{opacity:.4;font-size:18px}
 @keyframes fpIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes fpGlow{0%,100%{box-shadow:inset 0 0 0 1px var(--c),0 0 0 0 color-mix(in srgb,var(--c) 45%,transparent)}50%{box-shadow:inset 0 0 0 1px var(--c),0 0 0 7px transparent}}
+.fp-bonds:empty{display:none}
+.fp-bonds{margin-top:12px}
+.fp .bcd{margin:0;padding:12px 14px;border-radius:16px;background:rgba(110,231,200,.04);border:1px dashed rgba(110,231,200,.28);box-shadow:none}
+.fp .bcd .fx-kick{display:none}
+.fp .bcd .bcd-h h2{font-size:15px;margin:0 0 2px}
+.fp .bcd .fx-sub{margin:0}
+.fp-sec{margin-top:16px;padding-top:12px;border-top:1px solid rgba(127,127,127,.18);font-size:14px;font-weight:700}
 @media print{.fp{display:none}}`))}
 
   let busy=false;
+  // عداد السندات يدخل داخل اللوحة نفسها: مكان واحد لكل ملفات الجملة الجديدة.
+  function merge(home){const fp=home.querySelector('.fp'),b=home.querySelector('.bcd');if(!fp||!b)return;const slot=fp.querySelector('.fp-bonds');if(!slot||slot.contains(b))return;b.classList.remove('fx-panel');slot.append(b)}
   function mount(){if(busy)return;busy=true;try{
-    const home=document.querySelector('.ux-home');if(!home||home.querySelector('.fp'))return;
+    const home=document.querySelector('.ux-home');if(!home)return;if(home.querySelector('.fp'))return merge(home);
     const anchor=home.querySelector('.bcd')||home.querySelector('.fx-today');if(!anchor)return;
     if(typeof recs!=='function'||typeof uxIsWhole!=='function'||typeof uxStages!=='function')return;
-    css();const p=safe(panel,null);if(p)anchor.after(p);
+    css();const p=safe(panel,null);if(p){anchor.after(p);merge(home)}
   }finally{busy=false}}
   let raf=0;const kick=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;mount()})};
   addEventListener('DOMContentLoaded',()=>{new MutationObserver(kick).observe(document.body,{childList:true,subtree:true});kick()});
