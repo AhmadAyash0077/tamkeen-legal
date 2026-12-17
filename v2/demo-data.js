@@ -31,6 +31,10 @@
       { id: 'k1', trade_name: P[1], fileKind: 'جملة', status: 'ساري', end: d(41), value: 120000, customer_code: 'W-1044' },
       { id: 'k2', trade_name: P[7], fileKind: 'تركيب', status: 'ساري', end: d(200), value: 90000, customer_code: 'I-208' },
       { id: 'k3', trade_name: P[2], fileKind: 'جملة', status: 'مراجعة', value: 60000, customer_code: 'W-1090' },
+      { id: 'k4', trade_name: P[4], fileKind: 'جملة', status: 'توقيع', bond_type: 'إلكتروني (نافذ)', bond_amount: '80000', bond_date: d(-1), stages: { chamberAt: d(-1) } },
+      { id: 'k5', trade_name: P[5], fileKind: 'جملة', status: 'توقيع', bond_type: 'إلكتروني (نافذ)', bond_amount: '45000', bond_date: d(-5) },
+      { id: 'k6', trade_name: P[6], fileKind: 'جملة', status: 'توقيع', bond_type: 'إلكتروني + ورقي', bond_amount: '120000', bond_date: d(-7) },
+      { id: 'k7', trade_name: P[3], fileKind: 'جملة', status: 'توقيع', bond_type: 'إلكتروني (نافذ)', bond_amount: '30000', bond_date: d(-9) },
     ];
     const poa = [{ id: 'p0', kind: 'وكالة', holder: 'المحامي الخارجي', number: '4410028', status: 'سارية', expiry: d(17) }, { id: 'p1', kind: 'ترخيص', holder: 'فرع جدة', number: 'L-77', status: 'سارية', expiry: d(160) }];
     const bonds = [{ id: 'b0', bondNo: 'N-90012', debtor: P[3], amount: 75000, status: 'قائم', dueDate: d(-4), kind: 'سند لأمر' }, { id: 'b1', bondNo: 'N-90044', debtor: P[5], amount: 33000, status: 'قائم', dueDate: d(19), kind: 'سند لأمر' }];
