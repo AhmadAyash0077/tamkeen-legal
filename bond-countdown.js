@@ -5,6 +5,7 @@
   const DAYS=7,KEEP=14;/* يبقى السند المنتهي ظاهر أسبوعين بعد انتهائه ثم يختفي */
   const safe=(f,d)=>{try{return f()}catch(e){console.warn('bond-countdown',e);return d}};
   const addDays=(iso,n)=>{const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+  const bondWord=n=>n===1?'سند واحد':n===2?'سندين':n<=10?n+' سندات':n+' سند';
   const dayWord=n=>n===1?'يوم':n===2?'يومين':n<=10?n+' أيام':n+' يوم';
 
   function items(){
@@ -35,7 +36,7 @@
   function panel(){
     const L=items();const hot=L.filter(x=>x.left>=0&&x.left<=1).length,gone=L.filter(x=>x.left<0).length;
     const sub=!L.length?'✓ ما فيه سند ينتظر التوقيع':
-      `${L.length} سند بانتظار التوقيع`+(hot?` · ${hot} ينتهي خلال يوم`:'')+(gone?` · ${gone} انتهى ويحتاج سند جديد`:'');
+      `${bondWord(L.length)} بانتظار التوقيع`+(hot?` · ${hot} ينتهي خلال يوم`:'')+(gone?` · ${gone} انتهى ويحتاج سند جديد`:'');
     return h('section',{class:'bcd fx-panel','aria-label':'عداد السندات'},
       h('div',{class:'bcd-h'},
         h('div',null,h('div',{class:'fx-kick'},h('i',{class:'fx-pulse'}),'⏳ عداد السندات'),
