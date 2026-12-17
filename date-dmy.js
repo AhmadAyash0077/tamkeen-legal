@@ -17,8 +17,9 @@
   // كتابة سريعة: 16122026 ← 16-12-2026
   function autoDash(s){
     s = digits(s).replace(/[\/.\s]/g,'-').replace(/[^\d-]/g,'');
-    if (s.indexOf('-')>=0) return s.slice(0,10);
-    var d=s.slice(0,8); if(d.length>4) return d.slice(0,2)+'-'+d.slice(2,4)+'-'+d.slice(4);
+    var parts=s.split('-');
+    if (parts.length>1 && parts.length<=3 && parts[0].length<=2 && parts[1].length<=2 && (parts[2]||'').length<=4) return s;
+    var d=s.replace(/-/g,'').slice(0,8); if(d.length>4) return d.slice(0,2)+'-'+d.slice(2,4)+'-'+d.slice(4);
     if(d.length>2) return d.slice(0,2)+'-'+d.slice(2); return d;
   }
   var HIDE = 'position:fixed!important;left:-10000px!important;top:0!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;margin:0!important;padding:0!important;border:0!important';
