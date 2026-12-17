@@ -32,11 +32,12 @@
       { id: 'd5', subject: 'حجز قاعة الاجتماعات – الدور 1 - 89482', party: 'موظف تجريبي ج', status: 'done', received_at: d(11), summary: '' },
     ];
   };
-  const isDemo = () => !!window.TL_DEMO && !(window.__CLOUD && window.__CLOUD.inboxList);
+  const cloudOn = () => !!(window.__CLOUD && window.__CLOUD.inboxList && window.__CLOUD.active && window.__CLOUD.active());
+  const isDemo = () => !!window.TL_DEMO && !cloudOn();
   async function rows() {
     if (isDemo()) return demoRows();
     const c = window.__CLOUD;
-    if (!c || !c.inboxList || !(window.S && S.me && S.me.isOwner)) return null;
+    if (!cloudOn() || typeof S === 'undefined' || !S.me || !S.me.isOwner) return null;
     return (await c.inboxList()).filter(isRoom);
   }
 
