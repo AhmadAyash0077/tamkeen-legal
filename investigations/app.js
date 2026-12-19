@@ -2416,6 +2416,7 @@ if (window.INV_HOSTED) (function () {
     if (/bad_username/.test(m)) return 'اسم المستخدم يكون بالإنجليزي وبدون مسافات (حروف وأرقام ونقطة).';
     if (/legal_member/.test(m)) return 'هذا حساب في «المساعد القانوني». تُغيَّر كلمة مروره من هناك.';
     if (/not_allowed/.test(m)) return 'هذا الإجراء لمدير النظام فقط.';
+    if (/is_self|is_owner/.test(m)) return 'هذا حسابك أنت، وأنت مدير النظام أصلاً.';
     if (/cannot_delete_self/.test(m)) return 'لا يمكنك حذف حسابك.';
     return dbErrMsg(e);
   }
@@ -2433,16 +2434,19 @@ if (window.INV_HOSTED) (function () {
     var f = await formDlg('إضافة مستخدم', [
       { name: 'name', label: 'اسم الموظف', req: true },
       { name: 'username', label: 'اسم المستخدم (بالإنجليزي)', req: true, placeholder: 'مثال: s.alharbi' },
-      { name: 'password', label: 'كلمة المرور', req: true, value: genPw(), hint: '8 أحرف على الأقل. اقترحنا لك كلمة قوية.' },
+      { name: 'password', label: 'كلمة المرور', req: true, value: genPw(), hint: '8 أحرف على الأقل. إذا الموظف عنده حساب في «المساعد القانوني» تُهمل ويدخل بكلمة مروره الحالية.' },
       { name: 'role', label: 'الدور', type: 'select', options: Object.keys(ROLE_L).map(function (k) { return [k, ROLE_L[k]]; }), value: 'investigator' }
     ], 'إضافة');
     if (!f) return;
     var u = f.username.toLowerCase().replace(/\s+/g, '');
     try {
-      var uid = await S.user.createUser(u, f.password, f.name);
-      await setRole(uid, f.name, f.role);
-      S.names.set(uid, f.name);
-      showCreds('أُضيف ' + f.name, u, f.password);
+      var r = await S.user.createUser(u, f.password, f.name), uid = r.id;
+      if (S.roles.has(uid) && !S.roles.get(uid).revoked) { toast(f.name + ' مضاف من قبل. غيّر دوره من زر «تغيير الدور».', true); return; }
+      var nm = r.existing ? (r.name || f.name) : f.name;
+      await setRole(uid, nm, f.role);
+      S.names.set(uid, nm); S.names.set(uid + ':u', u);
+      if (r.existing) openDialog({ title: 'أُضيف ' + nm, body: '<p style="margin:0">' + esc(nm) + ' عنده حساب في «المساعد القانوني» باسم المستخدم <b dir="ltr">' + esc(u) + '</b>.</p><p class="note">يدخل نظام التحقيقات بنفس اسم المستخدم وكلمة المرور حقته، وما تغيّرت كلمة مروره. ويشوف التحقيقات بدور «' + esc(ROLE_L[f.role]) + '» فقط.</p><p class="note" style="margin:0">الرابط: <b dir="ltr">' + esc(location.origin + location.pathname) + '</b></p>', foot: '<button type="button" class="btn pri" data-close>تم</button>' });
+      else showCreds('أُضيف ' + nm, u, f.password);
     } catch (e) { logError('createUser', e); toast(rpcErr(e), true); }
   };
   ACT.roleDel = async function (el) {

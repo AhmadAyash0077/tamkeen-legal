@@ -205,3 +205,22 @@ do $$ begin
 end $$;
 
 alter function public.inv_merge(jsonb, jsonb) set search_path = public;
+
+-- إضافة مستخدم للتحقيقات: ينشئ حساباً جديداً، أو يستخدم حساباً موجوداً (مثل حساب في المساعد القانوني) دون تغيير كلمة مروره
+create or replace function public.inv_admin_add_user(p_username text, p_password text, p_name text) returns jsonb
+language plpgsql security definer set search_path = public, auth, extensions as $$
+declare v_email text := public.tl_user_email(p_username); v_id uuid; v_name text;
+begin
+  if public.inv_role() is distinct from 'admin' then raise exception 'not_allowed'; end if;
+  if v_email !~ '^[a-z0-9._+-]+@[a-z0-9.-]+$' then raise exception 'bad_username'; end if;
+  select id, coalesce(nullif(raw_user_meta_data->>'name',''), split_part(email,'@',1)) into v_id, v_name from auth.users where lower(email) = v_email;
+  if v_id is not null then
+    if v_id = auth.uid() then raise exception 'is_self'; end if;
+    if exists (select 1 from public.members m where lower(m.email) = v_email and m.role = 'owner') then raise exception 'is_owner'; end if;
+    return jsonb_build_object('id', v_id, 'existing', true, 'name', v_name);
+  end if;
+  v_id := public.inv_admin_create_user(p_username, p_password, p_name);
+  return jsonb_build_object('id', v_id, 'existing', false, 'name', trim(p_name));
+end $$;
+revoke all on function public.inv_admin_add_user(text,text,text) from public, anon;
+grant execute on function public.inv_admin_add_user(text,text,text) to authenticated;
