@@ -2499,6 +2499,38 @@ if (window.INV_HOSTED) (function () {
     if (!namesLoaded) loadUsernames();
   };
 
+  /* الأنظمة الرسمية الجاهزة: نظام العمل (هيئة الخبراء) ولائحته التنفيذية (وزارة الموارد البشرية) بنصها ومصدرها */
+  var OFFICIAL = ['boelaborlaw', 'hrsdexecreg'];
+  var baseLib = VIEWS.library;
+  VIEWS.library = function () {
+    baseLib();
+    OFFICIAL.forEach(function (id) {
+      var m = S.library.get(id), b = $('#view [data-act="libView"][data-id="' + id + '"]');
+      if (m && b && /^https:\/\//.test(m.source || '')) b.insertAdjacentHTML('afterend', '<a class="btn sm" target="_blank" rel="noopener" href="' + esc(m.source) + '">المصدر الرسمي</a>');
+    });
+    if (!can('library')) return;
+    var missing = OFFICIAL.filter(function (id) { var m = S.library.get(id); return !m || m.deleted; });
+    if (!missing.length) return;
+    var head = $('#view .pagehead'); if (!head) return;
+    head.insertAdjacentHTML('afterend', '<div class="card" id="offLib"><h2>الأنظمة الرسمية الجاهزة</h2><p class="note" style="margin-top:0">نظام العمل بنصه من هيئة الخبراء بمجلس الوزراء، ولائحته التنفيذية من وزارة الموارد البشرية، مع رابط المصدر الرسمي لكل منهما. لائحة تنظيم العمل وجدول الجزاءات المعتمدة في تمكين ترفعها أنت من «إضافة نظام أو لائحة».</p><button type="button" class="btn pri" data-act="libOfficial">' + icon('plus') + 'إضافة نظام العمل ولائحته التنفيذية</button></div>');
+  };
+  ACT.libOfficial = async function (el) {
+    el.disabled = true; el.textContent = 'جاري الإضافة…';
+    try {
+      var r = await fetch('lib/labor.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('lib ' + r.status);
+      var docs = await r.json(), n = 0;
+      for (var i = 0; i < docs.length; i++) {
+        var p = docs[i][0], v = docs[i][1], id = p.split('/')[1];
+        if (OFFICIAL.indexOf(id) < 0) continue;
+        if (p.split('/').length === 2) { v.parts = docs.filter(function (x) { return x[0].indexOf('library/' + id + '/parts/') === 0; }).length || 1; v.createdAt = Date.now(); v.by = S.me.id; n++; }
+        await S.db.doc(p).set(v);
+        S.libCache.delete(id);
+      }
+      audit('إضافة الأنظمة الرسمية للمكتبة', '', 'نظام العمل ولائحته التنفيذية');
+      toast('أُضيف نظام العمل ولائحته التنفيذية (' + n + ')');
+    } catch (e) { logError('libOfficial', e); toast('تعذرت الإضافة الآن. أعد المحاولة.', true); el.disabled = false; el.textContent = 'إضافة نظام العمل ولائحته التنفيذية'; }
+  };
+
   /* شاشات المنع (مثل «ليس لديك دور») فيها زر خروج للدخول بحساب آخر */
   var baseLock = lock;
   lock = function (title, msg, extra) {
