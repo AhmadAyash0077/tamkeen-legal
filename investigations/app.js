@@ -2554,6 +2554,57 @@ if (window.INV_HOSTED) (function () {
   }, true);
   fixText(document.body);
 
+  /* حقول التاريخ والوقت والأرقام: المتصفح يعرضها بأرقام عربية حسب لغة الجهاز، فنعرضها كنص بأرقام إنجليزية مع زر تقويم */
+  var PICK = { date: ['YYYY-MM-DD', 10], time: ['HH:MM', 5], month: ['YYYY-MM', 7] };
+  function p2(n) { n = String(n); return n.length < 2 ? '0' + n : n; }
+  function normVal(kind, v) {
+    v = latn(v).trim().replace(/[.\\\u060C]/g, '/'); if (!v) return '';
+    var m;
+    if (kind === 'date') {
+      if ((m = v.match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})$/))) return m[1] + '-' + p2(m[2]) + '-' + p2(m[3]);
+      if ((m = v.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/))) return m[3] + '-' + p2(m[2]) + '-' + p2(m[1]);
+    } else if (kind === 'month') {
+      if ((m = v.match(/^(\d{4})[\/-](\d{1,2})$/))) return m[1] + '-' + p2(m[2]);
+      if ((m = v.match(/^(\d{1,2})[\/-](\d{4})$/))) return m[2] + '-' + p2(m[1]);
+    } else if (kind === 'time') {
+      if ((m = v.match(/^(\d{1,2})[:.](\d{2})/))) return p2(m[1]) + ':' + m[2];
+    }
+    return v;
+  }
+  function fire(el) { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
+  function latinInput(el) {
+    if (el.dataset.lat) return; var kind = (el.getAttribute('type') || '').toLowerCase();
+    if (kind === 'number') { el.dataset.lat = 'number'; el.type = 'text'; el.setAttribute('inputmode', 'decimal'); el.dir = 'ltr'; return; }
+    if (!PICK[kind]) return;
+    el.dataset.lat = kind; el.type = 'text'; el.dir = 'ltr'; el.setAttribute('inputmode', 'numeric'); el.setAttribute('autocomplete', 'off');
+    el.placeholder = el.placeholder || PICK[kind][0]; el.maxLength = PICK[kind][1] + 2; el.classList.add('latin-in');
+    el.addEventListener('blur', function () { var n = normVal(kind, el.value); if (n !== el.value) { el.value = n; fire(el); } });
+    var w = document.createElement('span'); w.className = 'dwrap'; el.parentNode.insertBefore(w, el); w.appendChild(el);
+    if (el.disabled || el.readOnly) return;
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'dbtn'; b.tabIndex = -1;
+    b.setAttribute('aria-label', kind === 'time' ? 'اختيار الوقت' : 'اختيار التاريخ');
+    b.innerHTML = kind === 'time' ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>' : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
+    b.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      var h = document.createElement('input'); h.type = kind; h.className = 'dhidden'; h.tabIndex = -1;
+      var cur = normVal(kind, el.value); if (cur) h.value = cur;
+      if (el.min) h.min = el.min; if (el.max) h.max = el.max;
+      w.appendChild(h);
+      h.addEventListener('change', function () { if (h.value) { el.value = h.value; fire(el); } setTimeout(function () { h.remove(); }, 0); });
+      h.addEventListener('blur', function () { setTimeout(function () { if (h.parentNode) h.remove(); }, 400); });
+      try { if (h.showPicker) h.showPicker(); else { h.focus(); h.click(); } } catch (er) { h.focus(); h.click(); }
+    });
+    w.appendChild(b);
+  }
+  function latinInputs(root) {
+    if (!root || root.nodeType !== 1) return;
+    if (root.matches && root.matches('input[type=date],input[type=time],input[type=month],input[type=number]')) latinInput(root);
+    if (root.querySelectorAll) root.querySelectorAll('input[type=date],input[type=time],input[type=month],input[type=number]').forEach(latinInput);
+  }
+  new MutationObserver(function (list) { list.forEach(function (m) { m.addedNodes.forEach(latinInputs); }); })
+    .observe(document.documentElement, { childList: true, subtree: true });
+  latinInputs(document.body);
+
   /* رابط إجابة الموظف: رابط سري لمرة واحدة يجاوب منه الموظف على أسئلة المحضر بدون حساب */
   function canLink() { return S.role === 'admin' || S.role === 'investigator'; }
   function answerUrl(t) { return location.origin + location.pathname.replace(/[^/]*$/, '') + 'answer.html#' + t; }
