@@ -22,6 +22,25 @@
   if (!/^[0-9a-f]{48}$/.test(token)) { var s = STATES.invalid; msg(s[0], s[1], s[2], true); return; }
   var sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
 
+  function sigPad(canvas) {
+    var cx = canvas.getContext('2d'), drawing = false, empty = true, last = null;
+    function size() { var r = canvas.getBoundingClientRect(); canvas.width = Math.max(300, Math.round(r.width * 2)); canvas.height = 300; cx.lineWidth = 4; cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.strokeStyle = '#111'; }
+    size();
+    function pt(e) { var r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * canvas.width / (r.width || 1), y: (e.clientY - r.top) * canvas.height / (r.height || 1) }; }
+    canvas.addEventListener('pointerdown', function (e) { e.preventDefault(); drawing = true; last = pt(e); try { canvas.setPointerCapture(e.pointerId); } catch (er) { } });
+    canvas.addEventListener('pointermove', function (e) { if (!drawing) return; var p = pt(e); cx.beginPath(); cx.moveTo(last.x, last.y); cx.lineTo(p.x, p.y); cx.stroke(); last = p; empty = false; });
+    canvas.addEventListener('pointerup', function () { drawing = false; });
+    canvas.addEventListener('pointercancel', function () { drawing = false; });
+    return {
+      clear: function () { cx.clearRect(0, 0, canvas.width, canvas.height); empty = true; },
+      isEmpty: function () { return empty; },
+      data: function () {
+        var t = document.createElement('canvas'); t.width = 480; t.height = Math.round(480 * canvas.height / canvas.width);
+        var tc = t.getContext('2d'); tc.fillStyle = '#fff'; tc.fillRect(0, 0, t.width, t.height); tc.drawImage(canvas, 0, 0, t.width, t.height);
+        return t.toDataURL('image/jpeg', 0.8);
+      }
+    };
+  }
   async function load() {
     var r = await sb.rpc('inv_link_get', { p_token: token });
     if (r.error) { msg('!', 'تعذر فتح الأسئلة', 'أعد المحاولة بعد قليل.', true); return; }
@@ -33,17 +52,20 @@
       '<p style="margin:0 0 14px">أجب على كل سؤال بوضوح وبما تراه من مبررات. إجاباتك تصل مباشرة للمحقق، وتُدرج في محضر التحقيق بنصها.</p>' +
       '<form id="f" style="display:flex;flex-direction:column;gap:12px">' +
       qs.map(function (q, i) { return '<label class="q"><b><span class="n">' + (i + 1) + '</span>' + esc(q) + '</b><textarea name="a" maxlength="10000" required aria-label="إجابة السؤال ' + (i + 1) + '"></textarea></label>'; }).join('') +
+      '<div class="q"><b>توقيعك</b><p class="note" style="margin:0">وقّع داخل المربع بالفأرة أو بإصبعك. يُنقل توقيعك إلى محضر التحقيق مع إجاباتك.</p><div class="sigbox"><canvas id="sig" aria-label="مربع التوقيع"></canvas></div><div class="row"><button type="button" class="btn sm" id="sigClr">مسح التوقيع</button></div></div>' +
       '<label class="ackrow"><input type="checkbox" id="ack" required style="margin-top:6px"> <span>أقر بأن ما كتبته أعلاه هو إجابتي وأقوالي.</span></label>' +
       '<div class="row"><button type="submit" class="btn pri" id="send">إرسال الإجابات</button></div></form>';
-    var f = document.getElementById('f');
+    var f = document.getElementById('f'), pad = sigPad(document.getElementById('sig'));
+    document.getElementById('sigClr').onclick = function () { pad.clear(); };
     f.addEventListener('input', function (e) { var t = e.target; if (t.tagName === 'TEXTAREA' && AR_D.test(t.value)) { AR_D.lastIndex = 0; var a = t.selectionStart; t.value = latn(t.value); try { t.setSelectionRange(a, a); } catch (er) { } } AR_D.lastIndex = 0; });
     f.addEventListener('submit', async function (e) {
       e.preventDefault();
       var ans = Array.prototype.map.call(f.querySelectorAll('textarea'), function (t) { return latn(t.value.trim()); });
       if (ans.some(function (a) { return !a; })) { alert('أجب على كل الأسئلة قبل الإرسال.'); return; }
+      if (pad.isEmpty()) { alert('وقّع في مربع التوقيع قبل الإرسال.'); return; }
       if (!confirm('إرسال الإجابات؟ لا يمكن تعديلها بعد الإرسال.')) return;
       var b = document.getElementById('send'); b.disabled = true; b.textContent = 'جاري الإرسال…';
-      var r2 = await sb.rpc('inv_link_submit', { p_token: token, p_answers: ans });
+      var r2 = await sb.rpc('inv_link_submit', { p_token: token, p_answers: ans, p_sig: pad.data() });
       if (r2.error) { b.disabled = false; b.textContent = 'إرسال الإجابات'; alert('تعذر الإرسال الآن. تحقق من الاتصال وأعد المحاولة.'); return; }
       var st = (r2.data || {}).status;
       if (st === 'ok') { msg('✓', 'وصلت إجاباتك', 'شكراً لك. استلمت إدارة الشؤون القانونية إجاباتك، ويمكنك إغلاق هذه الصفحة.'); history.replaceState(null, '', location.pathname); return; }
