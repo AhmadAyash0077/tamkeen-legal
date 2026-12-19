@@ -2554,6 +2554,84 @@ if (window.INV_HOSTED) (function () {
   }, true);
   fixText(document.body);
 
+  /* رابط إجابة الموظف: رابط سري لمرة واحدة يجاوب منه الموظف على أسئلة المحضر بدون حساب */
+  function canLink() { return S.role === 'admin' || S.role === 'investigator'; }
+  function answerUrl(t) { return location.origin + location.pathname.replace(/[^/]*$/, '') + 'answer.html#' + t; }
+  var baseMinEditor = minEditor;
+  minEditor = function (c, b) {
+    baseMinEditor(c, b);
+    var E = S.editMin; if (!E || E.m.final || !can('edit') || !canLink()) return;
+    var heads = document.querySelectorAll('#minEd .pagehead'); var qh = heads[heads.length - 1]; if (!qh) return;
+    qh.insertAdjacentHTML('beforebegin', '<div class="rep" id="remoteBox" style="margin-top:16px"><div class="spin" style="margin:6px auto;width:22px;height:22px"></div></div>');
+    drawRemote();
+  };
+  async function drawRemote() {
+    var box = $('#remoteBox'), E = S.editMin; if (!box || !E) return;
+    var l = [];
+    if (!E.isNew) { try { l = await S.user.links.list(E.m.id); } catch (e) { logError('linkList', e); } }
+    if (!$('#remoteBox') || S.editMin !== E) return;
+    box = $('#remoteBox');
+    var cur = l.filter(function (x) { return !x.revoked; })[0], html;
+    var intro = '<b>إجابة الموظف عن بُعد</b><p class="note" style="margin:2px 0 8px">أرسل للموظف رابطاً خاصاً يفتحه بدون حساب، يشوف فيه أسئلة هذا المحضر فقط ويكتب إجاباته، وتوصلك هنا.</p>';
+    if (cur && cur.submitted_at) {
+      html = intro + '<div class="alert ok" style="margin:0 0 8px">أجاب الموظف كتابياً بتاريخ ' + fmtTs(Date.parse(cur.submitted_at)) + '</div>' +
+        '<div class="row"><button type="button" class="btn pri sm" data-act="linkInsert" data-id="' + esc(cur.id) + '">إدراج الإجابات في المحضر</button><button type="button" class="btn sm" data-act="linkNew">رابط جديد</button></div>';
+    } else if (cur && Date.parse(cur.expires_at) > Date.now()) {
+      html = intro + '<div class="alert info" style="margin:0 0 8px">الرابط مرسل وينتهي ' + fmtTs(Date.parse(cur.expires_at)) + '، ' + (cur.opened_at ? 'فتحه الموظف ولم يرسل بعد' : 'لم يفتحه الموظف بعد') + '</div>' +
+        '<div class="row"><button type="button" class="btn sm" data-act="linkRefresh">تحديث</button><button type="button" class="btn sm" data-act="linkNew">رابط جديد</button><button type="button" class="btn sm danger" data-act="linkRevoke" data-id="' + esc(cur.id) + '">إلغاء الرابط</button></div>';
+    } else {
+      html = intro + (cur ? '<div class="alert warn" style="margin:0 0 8px">انتهت مهلة الرابط السابق دون إجابة</div>' : '') +
+        '<div class="row"><button type="button" class="btn sm pri" data-act="linkNew">' + icon('plus') + 'إنشاء رابط للموظف</button></div>';
+    }
+    box.innerHTML = html; box._links = l;
+  }
+  ACT.linkRefresh = function () { drawRemote(); };
+  ACT.linkNew = async function (el) {
+    var E = S.editMin; if (!E) return;
+    var qs = E.m.qa.map(function (q) { return (q.q || '').trim(); }).filter(Boolean);
+    if (!qs.length) { toast('أضف أسئلة المحضر أولاً', true); return; }
+    var v = await formDlg('رابط إجابة للموظف', [
+      { name: 'days', label: 'مهلة الإجابة (بالأيام)', type: 'number', value: String(+setting('statementDays') || 3), req: true, hint: 'من يوم إلى 14 يوماً. الرابط يُستخدم مرة واحدة ويلغي أي رابط سابق لهذا المحضر.' }
+    ], 'إنشاء الرابط');
+    if (!v) return;
+    var days = Math.max(1, Math.min(14, parseInt(latn(v.days), 10) || 3));
+    if (el) el.disabled = true;
+    try {
+      if (E.isNew || dirty) { if (!await saveMinute(false)) return; }
+      var c = curCase(), m = S.editMin.m;
+      var r = await S.user.links.create({ caseId: c.id, minuteId: m.id, emp: (m.emp && m.emp.name) || '', caseNo: c.no || '', questions: qs, days: days });
+      audit('إنشاء رابط إجابة للموظف', c.no, (m.emp && m.emp.name) || '');
+      var url = answerUrl(r.token), exp = fmtTs(Date.now() + days * 864e5).slice(0, 10);
+      var text = 'السلام عليكم ' + ((m.emp && m.emp.name) || '') + '،\nنأمل الإجابة على أسئلة التحقيق رقم ' + (c.no || '') + ' عبر الرابط التالي في موعد أقصاه ' + exp + ':\n' + url + '\nالرابط خاص بك ويُستخدم مرة واحدة.\nإدارة الشؤون القانونية، تمكين';
+      var d = openDialog({ title: 'الرابط جاهز', body: '<p class="note" style="margin:0 0 8px">أرسله للموظف بإيميل الشركة أو واتساب. لن يظهر الرابط مرة ثانية، ويمكنك إنشاء رابط جديد عند الحاجة.</p><textarea readonly style="width:100%;min-height:150px" id="linkMsg">' + esc(text) + '</textarea>',
+        foot: '<button type="button" class="btn pri" data-copy>نسخ الرسالة</button><button type="button" class="btn" data-close>تم</button>' });
+      d.querySelector('[data-copy]').onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { toast('نُسخت الرسالة'); }, function () { toast('انسخها يدوياً', true); }); };
+      if (S.caseTab === 'minutes') renderTab(S.cases.get(S.route.arg));
+    } catch (e) { logError('linkNew', e); toast('تعذر إنشاء الرابط الآن', true); }
+    finally { if (el) el.disabled = false; }
+  };
+  ACT.linkRevoke = async function (el) {
+    if (!await confirmDlg('إلغاء الرابط؟ لن يتمكن الموظف من الإجابة منه.', 'إلغاء الرابط', true)) return;
+    try { await S.user.links.revoke(el.dataset.id); audit('إلغاء رابط إجابة الموظف', curCase().no, ''); toast('أُلغي الرابط'); } catch (e) { logError('linkRevoke', e); toast('تعذر الإلغاء', true); }
+    drawRemote();
+  };
+  ACT.linkInsert = async function (el) {
+    var box = $('#remoteBox'), E = S.editMin, l = ((box && box._links) || []).filter(function (x) { return x.id === el.dataset.id; })[0];
+    if (!E || !l || !l.answers) return;
+    if (!await confirmDlg('إدراج إجابات الموظف المكتوبة في خانات الإجابة؟ الخانات اللي فيها إجابة تبقى كما هي.', 'إدراج')) return;
+    var m = E.m, added = 0;
+    l.questions.forEach(function (q, i) {
+      var a = (l.answers[i] || '').trim(); if (!a) return;
+      var it = m.qa.filter(function (x) { return (x.q || '').trim() === q; })[0];
+      if (it) { if (!(it.a || '').trim()) { it.a = a; added++; } }
+      else { m.qa.push({ q: q, a: a }); added++; }
+    });
+    var note = 'أجاب الموظف كتابياً عبر رابط الإجابة بتاريخ ' + fmtTs(Date.parse(l.submitted_at)) + '.';
+    if ((m.notes || '').indexOf(note) < 0) m.notes = ((m.notes || '').trim() ? m.notes.trim() + '\n' : '') + note;
+    dirty = true; audit('إدراج إجابات الموظف المكتوبة', curCase().no, (m.emp && m.emp.name) || '');
+    renderTab(S.cases.get(S.route.arg)); toast('أُدرجت ' + added + ' إجابة. احفظ المحضر.');
+  };
+
   /* شاشات المنع (مثل «ليس لديك دور») فيها زر خروج للدخول بحساب آخر */
   var baseLock = lock;
   lock = function (title, msg, extra) {

@@ -1,0 +1,54 @@
+/* صفحة إجابة الموظف: تفتح برابط سري لمرة واحدة، بدون حساب، وتعرض أسئلة الموظف فقط */
+(function () {
+  'use strict';
+  var SB_URL = 'https://qimtlfvgpvpualtqimam.supabase.co';
+  var SB_KEY = 'sb_publishable_exNMjk-PTDWceks2AlGhfg_gM0WrsED';
+  var box = document.getElementById('body');
+  var AR_D = /[\u0660-\u0669\u06F0-\u06F9]/g;
+  function latn(v) { return String(v == null ? '' : v).replace(AR_D, function (c) { var n = c.charCodeAt(0); return String(n >= 0x06F0 ? n - 0x06F0 : n - 0x0660); }); }
+  function esc(v) { return latn(v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function fmt(ts) { var d = new Date(ts); return d.getFullYear() + '/' + pad(d.getMonth() + 1) + '/' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function msg(icon, title, text, bad) {
+    box.innerHTML = '<div class="done"><div class="ic" style="' + (bad ? 'background:var(--badb);color:var(--bad)' : '') + '">' + icon + '</div><h2 style="margin:0 0 6px">' + esc(title) + '</h2><p class="note" style="margin:0">' + esc(text) + '</p></div>';
+  }
+  var STATES = {
+    used: ['✓', 'تم استلام إجاباتك من قبل', 'هذا الرابط استُخدم مرة واحدة ولا يمكن الإجابة منه مرة أخرى. للاستفسار تواصل مع إدارة الشؤون القانونية.'],
+    expired: ['⏱', 'انتهت مهلة الرابط', 'تواصل مع إدارة الشؤون القانونية لطلب رابط جديد.'],
+    invalid: ['!', 'الرابط غير صالح', 'تأكد أنك فتحت الرابط كاملاً كما وصلك، أو اطلب رابطاً جديداً من إدارة الشؤون القانونية.']
+  };
+  var token = (location.hash || '').replace(/^#/, '').trim();
+  if (!window.supabase || !window.supabase.createClient) { msg('!', 'تعذر التشغيل', 'تحقق من اتصال الإنترنت ثم أعد فتح الصفحة.', true); return; }
+  if (!/^[0-9a-f]{48}$/.test(token)) { var s = STATES.invalid; msg(s[0], s[1], s[2], true); return; }
+  var sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+
+  async function load() {
+    var r = await sb.rpc('inv_link_get', { p_token: token });
+    if (r.error) { msg('!', 'تعذر فتح الأسئلة', 'أعد المحاولة بعد قليل.', true); return; }
+    var d = r.data || {};
+    if (d.status !== 'ok') { var s = STATES[d.status] || STATES.invalid; msg(s[0], s[1], s[2], d.status !== 'used'); return; }
+    var qs = d.questions || [];
+    box.innerHTML =
+      '<div class="meta" style="margin-bottom:14px"><span class="chip">' + esc(d.emp || '') + '</span><span class="chip">التحقيق ' + esc(d.case_no || '') + '</span><span class="chip">آخر موعد: ' + esc(fmt(d.expires_at)) + '</span></div>' +
+      '<p style="margin:0 0 14px">أجب على كل سؤال بوضوح وبما تراه من مبررات. إجاباتك تصل مباشرة للمحقق، وتُدرج في محضر التحقيق بنصها.</p>' +
+      '<form id="f" style="display:flex;flex-direction:column;gap:12px">' +
+      qs.map(function (q, i) { return '<label class="q"><b><span class="n">' + (i + 1) + '</span>' + esc(q) + '</b><textarea name="a" maxlength="10000" required aria-label="إجابة السؤال ' + (i + 1) + '"></textarea></label>'; }).join('') +
+      '<label class="ackrow"><input type="checkbox" id="ack" required style="margin-top:6px"> <span>أقر بأن ما كتبته أعلاه هو إجابتي وأقوالي.</span></label>' +
+      '<div class="row"><button type="submit" class="btn pri" id="send">إرسال الإجابات</button></div></form>';
+    var f = document.getElementById('f');
+    f.addEventListener('input', function (e) { var t = e.target; if (t.tagName === 'TEXTAREA' && AR_D.test(t.value)) { AR_D.lastIndex = 0; var a = t.selectionStart; t.value = latn(t.value); try { t.setSelectionRange(a, a); } catch (er) { } } AR_D.lastIndex = 0; });
+    f.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var ans = Array.prototype.map.call(f.querySelectorAll('textarea'), function (t) { return latn(t.value.trim()); });
+      if (ans.some(function (a) { return !a; })) { alert('أجب على كل الأسئلة قبل الإرسال.'); return; }
+      if (!confirm('إرسال الإجابات؟ لا يمكن تعديلها بعد الإرسال.')) return;
+      var b = document.getElementById('send'); b.disabled = true; b.textContent = 'جاري الإرسال…';
+      var r2 = await sb.rpc('inv_link_submit', { p_token: token, p_answers: ans });
+      if (r2.error) { b.disabled = false; b.textContent = 'إرسال الإجابات'; alert('تعذر الإرسال الآن. تحقق من الاتصال وأعد المحاولة.'); return; }
+      var st = (r2.data || {}).status;
+      if (st === 'ok') { msg('✓', 'وصلت إجاباتك', 'شكراً لك. استلمت إدارة الشؤون القانونية إجاباتك، ويمكنك إغلاق هذه الصفحة.'); history.replaceState(null, '', location.pathname); return; }
+      var s = STATES[st] || STATES.invalid; msg(s[0], s[1], s[2], st !== 'used');
+    });
+  }
+  load();
+})();
