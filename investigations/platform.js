@@ -140,6 +140,11 @@
     createUser: function (username, password, name) { return rpc('inv_admin_add_user', { p_username: username, p_password: password, p_name: name }); },
     setPassword: function (uid, password) { return rpc('inv_admin_set_password', { p_uid: uid, p_password: password }); },
     deleteUser: function (uid) { return rpc('inv_admin_delete_user', { p_uid: uid }); },
+    links: {
+      create: function (o) { return rpc('inv_link_create', { p_case: o.caseId, p_minute: o.minuteId, p_emp: o.emp, p_case_no: o.caseNo, p_questions: o.questions, p_days: o.days }); },
+      list: function (mid) { return rpc('inv_link_list', { p_minute: mid }); },
+      revoke: function (id) { return rpc('inv_link_revoke', { p_id: id }); }
+    },
     changeOwnPassword: async function (cur, next) {
       var u = await sb.auth.getUser(); var email = u && u.data && u.data.user && u.data.user.email;
       var chk = await sb.auth.signInWithPassword({ email: email, password: cur }); if (chk.error) throw { code: 'bad_current', message: chk.error.message };
