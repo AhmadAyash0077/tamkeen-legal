@@ -137,7 +137,7 @@
     me: async function () { return me; },
     can: async function () { return true; },
     profiles: async function (ids) { try { return (await rpc('inv_profiles', { p_ids: ids })) || {}; } catch (e) { return {}; } },
-    createUser: function (username, password, name) { return rpc('inv_admin_create_user', { p_username: username, p_password: password, p_name: name }); },
+    createUser: function (username, password, name) { return rpc('inv_admin_add_user', { p_username: username, p_password: password, p_name: name }); },
     setPassword: function (uid, password) { return rpc('inv_admin_set_password', { p_uid: uid, p_password: password }); },
     deleteUser: function (uid) { return rpc('inv_admin_delete_user', { p_uid: uid }); },
     changeOwnPassword: async function (cur, next) {
