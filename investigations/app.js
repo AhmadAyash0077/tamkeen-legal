@@ -2625,7 +2625,7 @@ if (window.INV_HOSTED) (function () {
     var cur = l.filter(function (x) { return !x.revoked; })[0], html;
     var intro = '<b>إجابة الموظف عن بُعد</b><p class="note" style="margin:2px 0 8px">أرسل للموظف رابطاً خاصاً يفتحه بدون حساب، يشوف فيه أسئلة هذا المحضر فقط ويكتب إجاباته، وتوصلك هنا.</p>';
     if (cur && cur.submitted_at) {
-      html = intro + '<div class="alert ok" style="margin:0 0 8px">أجاب الموظف كتابياً بتاريخ ' + fmtTs(Date.parse(cur.submitted_at)) + '</div>' +
+      html = intro + '<div class="alert ok" style="margin:0 0 8px">أجاب الموظف كتابياً بتاريخ ' + fmtTs(Date.parse(cur.submitted_at)) + (cur.signature ? ' ووقّع' : '') + '</div>' +
         '<div class="row"><button type="button" class="btn pri sm" data-act="linkInsert" data-id="' + esc(cur.id) + '">إدراج الإجابات في المحضر</button><button type="button" class="btn sm" data-act="linkNew">رابط جديد</button></div>';
     } else if (cur && Date.parse(cur.expires_at) > Date.now()) {
       html = intro + '<div class="alert info" style="margin:0 0 8px">الرابط مرسل وينتهي ' + fmtTs(Date.parse(cur.expires_at)) + '، ' + (cur.opened_at ? 'فتحه الموظف ولم يرسل بعد' : 'لم يفتحه الموظف بعد') + '</div>' +
@@ -2669,7 +2669,7 @@ if (window.INV_HOSTED) (function () {
   ACT.linkInsert = async function (el) {
     var box = $('#remoteBox'), E = S.editMin, l = ((box && box._links) || []).filter(function (x) { return x.id === el.dataset.id; })[0];
     if (!E || !l || !l.answers) return;
-    if (!await confirmDlg('إدراج إجابات الموظف المكتوبة في خانات الإجابة؟ الخانات اللي فيها إجابة تبقى كما هي.', 'إدراج')) return;
+    if (!await confirmDlg('إدراج إجابات الموظف المكتوبة وتوقيعه في المحضر؟ الخانات اللي فيها إجابة أو توقيع تبقى كما هي.', 'إدراج')) return;
     var m = E.m, added = 0;
     l.questions.forEach(function (q, i) {
       var a = (l.answers[i] || '').trim(); if (!a) return;
@@ -2677,10 +2677,12 @@ if (window.INV_HOSTED) (function () {
       if (it) { if (!(it.a || '').trim()) { it.a = a; added++; } }
       else { m.qa.push({ q: q, a: a }); added++; }
     });
-    var note = 'أجاب الموظف كتابياً عبر رابط الإجابة بتاريخ ' + fmtTs(Date.parse(l.submitted_at)) + '.';
+    var signed = false;
+    if (/^data:image\/(png|jpeg);base64,/.test(l.signature || '') && !m.sigEmp) { m.sigEmp = l.signature; signed = true; }
+    var note = 'أجاب الموظف كتابياً عبر رابط الإجابة بتاريخ ' + fmtTs(Date.parse(l.submitted_at)) + (l.signature ? '، ووقّع إلكترونياً عند الإرسال' : '') + '.';
     if ((m.notes || '').indexOf(note) < 0) m.notes = ((m.notes || '').trim() ? m.notes.trim() + '\n' : '') + note;
     dirty = true; audit('إدراج إجابات الموظف المكتوبة', curCase().no, (m.emp && m.emp.name) || '');
-    renderTab(S.cases.get(S.route.arg)); toast('أُدرجت ' + added + ' إجابة. احفظ المحضر.');
+    renderTab(S.cases.get(S.route.arg)); toast('أُدرجت ' + added + ' إجابة' + (signed ? ' وتوقيع الموظف' : '') + '. احفظ المحضر.');
   };
 
   /* شاشات المنع (مثل «ليس لديك دور») فيها زر خروج للدخول بحساب آخر */
