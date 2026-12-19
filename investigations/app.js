@@ -2492,11 +2492,23 @@ if (window.INV_HOSTED) (function () {
     v.querySelectorAll('[data-act="roleEdit"]').forEach(function (b) {
       var id = b.dataset.id, u = S.names.get(id + ':u');
       var x = document.createElement('button'); x.type = 'button'; x.className = 'btn sm'; x.dataset.act = 'rolePwd'; x.dataset.id = id; x.textContent = 'كلمة المرور'; b.after(x);
+      var sh = document.createElement('button'); sh.type = 'button'; sh.className = 'btn sm'; sh.dataset.act = 'roleShare'; sh.dataset.id = id; sh.textContent = 'نسخ بيانات الدخول'; b.after(sh);
       var del = b.parentElement.querySelector('[data-act="roleDel"]'); if (del) del.textContent = 'حذف الحساب';
       if (u) { var td = b.closest('tr').firstElementChild; td.insertAdjacentHTML('beforeend', '<br><small class="note" dir="ltr">' + esc(u) + '</small>'); }
     });
     v.querySelectorAll('.note').forEach(function (n) { if (/قائمة المشاركة/.test(n.textContent)) n.textContent = 'حذف الحساب يمنع الشخص من الدخول فوراً، وتبقى أعماله السابقة في السجل.'; });
+    var hr = v.querySelector('.pagehead .row');
+    if (hr && !hr.querySelector('[data-act="copyAppLink"]')) hr.insertAdjacentHTML('afterbegin', '<button type="button" class="btn" data-act="copyAppLink">نسخ رابط النظام</button>');
     if (!namesLoaded) loadUsernames();
+  };
+  function appLink() { return location.origin + location.pathname.replace(/[^/]*$/, ''); }
+  function copyText(t, ok) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast(ok); }, function () { openDialog({ title: 'انسخ النص', body: '<textarea readonly style="width:100%;min-height:140px">' + esc(t) + '</textarea>', foot: '<button type="button" class="btn" data-close>تم</button>' }); }); }
+  ACT.copyAppLink = function () { copyText('نظام إدارة التحقيقات الإدارية — تمكين\n' + appLink(), 'نُسخ رابط النظام'); };
+  ACT.roleShare = function (el) {
+    var id = el.dataset.id, r = S.roles.get(id) || {}, u = S.names.get(id + ':u') || '', nm = (S.names.get(id) || r.name || '');
+    var t = 'السلام عليكم' + (nm ? ' ' + nm : '') + '،\nهذا رابط نظام إدارة التحقيقات الإدارية:\n' + appLink() + (u ? '\nاسم المستخدم: ' + u : '') +
+      '\nكلمة المرور: اللي أرسلتها لك، أو كلمة مرور «المساعد القانوني» إذا عندك حساب فيه.\nإدارة الشؤون القانونية، تمكين';
+    copyText(t, 'نُسخت بيانات الدخول بدون كلمة المرور');
   };
 
   /* الأنظمة الرسمية الجاهزة: نظام العمل (هيئة الخبراء) ولائحته التنفيذية (وزارة الموارد البشرية) بنصها ومصدرها */
