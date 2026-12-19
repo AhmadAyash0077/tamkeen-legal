@@ -2499,6 +2499,13 @@ if (window.INV_HOSTED) (function () {
     if (!namesLoaded) loadUsernames();
   };
 
+  /* شاشات المنع (مثل «ليس لديك دور») فيها زر خروج للدخول بحساب آخر */
+  var baseLock = lock;
+  lock = function (title, msg, extra) {
+    baseLock(title, msg, (extra || '') + '<button type="button" class="btn" data-act="logoutNow">تسجيل الخروج والدخول بحساب آخر</button>');
+  };
+  ACT.logoutNow = function () { S.user.signOut(); };
+
   /* زر الحساب: تغيير كلمة المرور والخروج */
   var baseShell = renderShell;
   renderShell = function () {
