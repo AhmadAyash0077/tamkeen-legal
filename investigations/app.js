@@ -604,7 +604,7 @@ function barsHtml(rows, max) {
   return '<div class="bars">' + rows.slice(0, max || 8).map(function (r, i) { return '<div class="bar' + (i === 0 ? ' hot' : '') + '"><span>' + esc(r[0]) + '</span><div class="t"><i style="width:' + Math.round(r[1] / mx * 100) + '%"></i></div><b>' + r[1] + '</b></div>'; }).join('') + '</div>';
 }
 function greeting() { var h = new Date().getHours(); return h < 12 ? 'صباح الخير' : 'مساء الخير'; }
-function clockNow() { var d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()) + '<span style="opacity:.55;font-size:.6em">:' + pad(d.getSeconds()) + '</span>'; }
+function clockNow() { var d = new Date(), h = d.getHours(), h12 = h % 12 || 12; return h12 + ':' + pad(d.getMinutes()) + '<span style="opacity:.55;font-size:.6em">:' + pad(d.getSeconds()) + ' ' + (h < 12 ? 'ص' : 'م') + '</span>'; }
 setInterval(function () { var e = document.getElementById('clk'); if (e) e.innerHTML = clockNow(); }, 1000);
 VIEWS.dashboard = function () {
   var c = liveCases(), st = {};
