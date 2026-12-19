@@ -2531,6 +2531,29 @@ if (window.INV_HOSTED) (function () {
     } catch (e) { logError('libOfficial', e); toast('تعذرت الإضافة الآن. أعد المحاولة.', true); el.disabled = false; el.textContent = 'إضافة نظام العمل ولائحته التنفيذية'; }
   };
 
+  /* الأرقام إنجليزية في كل مكان: الشاشة والمستندات والمدخلات */
+  var AR_D = /[\u0660-\u0669\u06F0-\u06F9]/g;
+  function latn(v) { return String(v == null ? '' : v).replace(AR_D, function (c) { var n = c.charCodeAt(0); return String(n >= 0x06F0 ? n - 0x06F0 : n - 0x0660); }); }
+  window.invLatn = latn;
+  var baseEsc = esc; esc = function (v) { return baseEsc(latn(v)); };
+  if (typeof xe === 'function') { var baseXe = xe; xe = function (v) { return baseXe(latn(v)); }; }
+  function fixText(root) {
+    if (root.nodeType === 3) { if (AR_D.test(root.nodeValue)) root.nodeValue = latn(root.nodeValue); AR_D.lastIndex = 0; return; }
+    if (root.nodeType !== 1 || /^(SCRIPT|STYLE|TEXTAREA)$/.test(root.nodeName)) return;
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())) { if (AR_D.test(n.nodeValue)) n.nodeValue = latn(n.nodeValue); AR_D.lastIndex = 0; }
+  }
+  new MutationObserver(function (list) {
+    list.forEach(function (m) { if (m.type === 'characterData') fixText(m.target); else m.addedNodes.forEach(fixText); });
+  }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  document.addEventListener('input', function (e) {
+    var t = e.target; if (!t || t.value == null || typeof t.value !== 'string') return;
+    if (!AR_D.test(t.value)) { AR_D.lastIndex = 0; return; } AR_D.lastIndex = 0;
+    var a = t.selectionStart, b = t.selectionEnd; t.value = latn(t.value);
+    try { if (a != null) t.setSelectionRange(a, b); } catch (er) { }
+  }, true);
+  fixText(document.body);
+
   /* شاشات المنع (مثل «ليس لديك دور») فيها زر خروج للدخول بحساب آخر */
   var baseLock = lock;
   lock = function (title, msg, extra) {
