@@ -125,7 +125,7 @@ function icon(n) {
     book: 'M4 19.5A2.5 2.5 0 016.5 17H20V2H6.5A2.5 2.5 0 004 4.5v15zM20 17v5H6.5A2.5 2.5 0 014 19.5', chart: 'M3 3v18h18M7 15l4-4 3 3 5-6',
     bell: 'M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0', users: 'M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8',
     gear: 'M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z',
-    shield: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z', log: 'M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8',
+    shield: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z', invest: 'M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h6M14 2l6 6v3M14 2v6h6M8 9h3M8 13h4M20 16.5a3.5 3.5 0 11-7 0 3.5 3.5 0 017 0zM19 19l3 3', log: 'M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8',
     save: 'M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2zM17 21v-8H7v8M7 3v5h8', trash: 'M3 6h18M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6M10 11v6M14 11v6M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2',
     heart: 'M22 12h-4l-3 9L9 3l-3 9H2', search: 'M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.35-4.35', moon: 'M21 12.8A9 9 0 1111.2 3 7 7 0 0021 12.8z',
     menu: 'M3 12h18M3 6h18M3 18h18', person: 'M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z', x: 'M18 6L6 18M6 6l12 12',
@@ -384,7 +384,7 @@ function renderShell() {
   $('#root').innerHTML =
     '<div class="app"><header class="top">' +
     '<button type="button" class="iconbtn menu-btn" data-act="menu" aria-label="القائمة">' + icon('menu') + '</button>' +
-    '<a class="sysname" href="#dashboard"><span class="mk">' + icon('shield') + '</span><span><b>نظام إدارة التحقيقات الإدارية</b><small>' + esc(setting('dept')) + '</small></span></a>' +
+    '<a class="sysname" href="#dashboard"><span class="mk">' + icon('invest') + '</span><span><b>نظام إدارة التحقيقات الإدارية</b><small>' + esc(setting('dept')) + '</small></span></a>' +
     '<div class="search">' + icon('search') + '<input id="q" type="search" placeholder="ابحث برقم التحقيق أو اسم الموظف أو المخالفة (Ctrl+K)" autocomplete="off"><div id="sres" class="sres hide"></div></div>' +
     '<span class="sp"></span>' +
     '<a class="iconbtn" href="#alerts" aria-label="التنبيهات">' + icon('bell') + '<span class="dot hide" id="bellDot"></span></a>' +
@@ -2588,7 +2588,7 @@ if (window.INV_HOSTED) (function () {
     if (el.dataset.lat) return; var kind = (el.getAttribute('type') || '').toLowerCase();
     if (kind === 'number') { el.dataset.lat = 'number'; el.type = 'text'; el.setAttribute('inputmode', 'decimal'); el.dir = 'ltr'; return; }
     if (!PICK[kind]) return;
-    el.dataset.lat = kind; el.type = 'text'; el.dir = 'ltr'; el.setAttribute('inputmode', 'numeric'); el.setAttribute('autocomplete', 'dmy-date-off'); el.setAttribute('data-lpignore', 'true');
+    el.dataset.lat = kind; el.type = 'text'; el.dir = 'ltr'; el.setAttribute('inputmode', 'numeric'); el.setAttribute('autocomplete', 'off');
     el.placeholder = el.placeholder || PICK[kind][0]; el.maxLength = PICK[kind][1] + 2; el.classList.add('latin-in');
     el.addEventListener('blur', function () { var n = normVal(kind, el.value); if (n !== el.value) { el.value = n; fire(el); } });
     var w = document.createElement('span'); w.className = 'dwrap'; el.parentNode.insertBefore(w, el); w.appendChild(el);
