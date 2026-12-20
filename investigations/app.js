@@ -2588,7 +2588,7 @@ if (window.INV_HOSTED) (function () {
     if (el.dataset.lat) return; var kind = (el.getAttribute('type') || '').toLowerCase();
     if (kind === 'number') { el.dataset.lat = 'number'; el.type = 'text'; el.setAttribute('inputmode', 'decimal'); el.dir = 'ltr'; return; }
     if (!PICK[kind]) return;
-    el.dataset.lat = kind; el.type = 'text'; el.dir = 'ltr'; el.setAttribute('inputmode', 'numeric'); el.setAttribute('autocomplete', 'off');
+    el.dataset.lat = kind; el.type = 'text'; el.dir = 'ltr'; el.setAttribute('inputmode', 'numeric'); el.setAttribute('autocomplete', 'dmy-date-off'); el.setAttribute('data-lpignore', 'true');
     el.placeholder = el.placeholder || PICK[kind][0]; el.maxLength = PICK[kind][1] + 2; el.classList.add('latin-in');
     el.addEventListener('blur', function () { var n = normVal(kind, el.value); if (n !== el.value) { el.value = n; fire(el); } });
     var w = document.createElement('span'); w.className = 'dwrap'; el.parentNode.insertBefore(w, el); w.appendChild(el);
