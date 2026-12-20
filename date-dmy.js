@@ -29,7 +29,11 @@
     inp.__dmy = true;
     var box = document.createElement('input');
     box.type = 'text'; box.className = ((inp.className||'') + ' dmy num').trim();
-    box.dir = 'ltr'; box.inputMode = 'numeric'; box.maxLength = 10; box.autocomplete = 'off';
+    box.dir = 'ltr'; box.inputMode = 'numeric'; box.maxLength = 10;
+    // Chrome يتجاهل autocomplete=off ويطلع قائمة العناوين فوق الخانة؛ قيمة غير معروفة توقفها
+    box.setAttribute('autocomplete', 'dmy-date-off'); box.name = 'dmy_' + Math.random().toString(36).slice(2, 8);
+    box.setAttribute('autocorrect', 'off'); box.setAttribute('autocapitalize', 'off'); box.spellcheck = false;
+    box.setAttribute('data-lpignore', 'true'); box.setAttribute('data-1p-ignore', 'true'); box.setAttribute('data-form-type', 'other');
     box.placeholder = 'يوم-شهر-سنة';
     if (inp.style.cssText) box.style.cssText = inp.style.cssText;
     var al = inp.getAttribute('aria-label'); box.setAttribute('aria-label', (al||'التاريخ') + ' (يوم-شهر-سنة)');
@@ -72,10 +76,11 @@
       else box.classList.toggle('dmy-bad', v.length >= 10);
     });
     box.addEventListener('blur', function(){ box.value = iso2dmy(P.get.call(inp)); box.classList.remove('dmy-bad'); });
-    box.addEventListener('click', function(e){
-      var r = box.getBoundingClientRect();
-      if (!box.value || e.clientX >= r.right - 34) openPicker();
-    });
+    // التقويم يفتح من أيقونة 📅 بس. قبل كان يفتح بأي ضغطة على خانة فاضية، ونافذة التقويم
+    // تاخذ الكيبورد فما تقدر تكتب. الحين الضغط على الخانة للكتابة، والأيقونة للتقويم.
+    function onIcon(e){ var r = box.getBoundingClientRect(); return e.clientX >= r.right - 36; }
+    box.addEventListener('mousemove', function(e){ box.style.cursor = onIcon(e) ? 'pointer' : 'text'; });
+    box.addEventListener('click', function(e){ if (onIcon(e)) openPicker(); });
     box.addEventListener('keydown', function(e){ if (e.key === 'F4' || (e.altKey && e.key === 'ArrowDown')){ e.preventDefault(); openPicker(); } });
     inp.addEventListener('input', sync); inp.addEventListener('change', sync);
     new MutationObserver(mirror).observe(inp, {attributes:true, attributeFilter:['disabled','readonly']});
@@ -104,5 +109,5 @@
     }).observe(document.body, {childList:true, subtree:true});
   }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
-  window.__dmy = { iso2dmy: iso2dmy, dmy2iso: dmy2iso, autoDash: autoDash };
+  window.__dmy = { iso2dmy: iso2dmy, dmy2iso: dmy2iso, autoDash: autoDash, version: 3 };
 })();
