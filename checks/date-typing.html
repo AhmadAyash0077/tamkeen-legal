@@ -1,0 +1,17 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تجربة كتابة التاريخ</title>
+<style>body{font-family:system-ui;background:#0f1622;color:#e8edf5;padding:24px}.f{display:flex;flex-direction:column;gap:6px;margin:14px 0;max-width:360px}
+.dual{display:flex;gap:8px}input,select{background:#141c2a;color:#fff;border:1px solid #33405a;border-radius:10px;padding:10px;font-size:15px}#out{margin-top:20px;font-family:monospace}</style>
+</head><body>
+<h3>تجربة خانات التاريخ (بيانات تجريبية)</h3>
+<div class="f"><label for="f_cr_confirm">تاريخ التأكيد السنوي للسجل</label><div class="dual"><select><option>ميلادي</option><option>هجري</option></select><span><input id="f_cr_confirm" type="date" class="num"></span></div></div>
+<div class="f"><label for="f_national_address">العنوان الوطني</label><input id="f_national_address" type="text"></div>
+<div class="f"><label for="f_city">المدينة</label><input id="f_city" type="text"></div>
+<div class="f"><label for="f_bond_date">تاريخ السند</label><div class="dual"><select><option>ميلادي</option></select><span><input id="f_bond_date" type="date" class="num" value="2026-12-01"></span></div></div>
+<div id="out"></div>
+<script>
+function show(){document.getElementById('out').textContent=['f_cr_confirm','f_bond_date'].map(function(i){return i+' = '+(document.getElementById(i).value||'(فاضي)')}).join(' | ')}
+document.addEventListener('change',show,true);document.addEventListener('input',show,true);setTimeout(show,300);
+</script>
+<script src="../date-dmy.js"></script>
+</body></html>
