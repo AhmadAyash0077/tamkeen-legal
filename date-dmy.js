@@ -123,13 +123,16 @@
     new MutationObserver(mirror).observe(inp, {attributes:true, attributeFilter:['disabled','readonly']});
     // الخانة الشفافة تتموضع نسبةً لأب الخانة؛ نخليه relative بدون ما نغيّر شكله
     if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
-    host.insertBefore(pick, box.nextSibling);
-    if (window.ResizeObserver){ var ro = new ResizeObserver(place); ro.observe(box); ro.observe(host); }
-    window.addEventListener('resize', place);
+    host.insertBefore(pick, box.nextSibling); PICKS.add(pick);
+    if (window.ResizeObserver){ var ro = new ResizeObserver(place); ro.observe(box); ro.observe(host); pick.__ro = ro; }
+    pick.__place = place;
     box.addEventListener('focus', place); host.addEventListener('pointerenter', place);
     mirror(); sync(); place(); setTimeout(place, 60);
   }
 
+  // مستمع واحد لتغيير حجم النافذة لكل الخانات، والخانات المحذوفة تنشال منه
+  var PICKS = new Set();
+  if (window.addEventListener) window.addEventListener('resize', function(){ PICKS.forEach(function(p){ if (p.isConnected && p.__place) p.__place(); }); });
   function scan(root){
     if (!root || !root.querySelectorAll) return;
     if (root.matches && root.matches('input[type=date]')) enhance(root);
@@ -152,8 +155,9 @@
       for (var i=0;i<list.length;i++){ var a=list[i].addedNodes; for (var j=0;j<a.length;j++) if (a[j].nodeType===1) scan(a[j]); }
       document.querySelectorAll('input.dmy').forEach(function(b){ if (!b.previousSibling || !b.previousSibling.__dmy){ if (b.__pick) b.__pick.remove(); b.remove(); } });
       document.querySelectorAll('input.dmy-pick').forEach(function(p){ if (!p.__box || !p.__box.isConnected) p.remove(); });
+      PICKS.forEach(function(p){ if (!p.isConnected){ if (p.__ro) p.__ro.disconnect(); PICKS.delete(p); } });
     }).observe(document.body, {childList:true, subtree:true});
   }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
-  window.__dmy = { iso2dmy: iso2dmy, dmy2iso: dmy2iso, autoDash: autoDash, version: 5 };
+  window.__dmy = { iso2dmy: iso2dmy, dmy2iso: dmy2iso, autoDash: autoDash, version: 6 };
 })();

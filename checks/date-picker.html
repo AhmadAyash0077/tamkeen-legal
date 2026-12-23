@@ -18,5 +18,5 @@ document.addEventListener('change',function(e){if(e.target.id)log('value '+e.tar
 function geo(){document.querySelectorAll('input.dmy-pick').forEach(function(p){var r=p.getBoundingClientRect(),b=p.__box.getBoundingClientRect();log('picker over icon: x '+Math.round(r.left)+'-'+Math.round(r.right)+' of box '+Math.round(b.left)+'-'+Math.round(b.right)+', h '+Math.round(r.height)+'/'+Math.round(b.height))})}
 setTimeout(geo,400);
 </script>
-<script src="../date-dmy.js?v=5"></script>
+<script src="../date-dmy.js?v=6"></script>
 </body></html>
