@@ -3013,6 +3013,66 @@ if (window.INV_HOSTED) (function () {
   navItems = function () { var l = baseNav2(); if (can('users')) l.push(['handover', 'تقرير التسليم', 'log']); return l; };
 
   ORDER.push('handover');
+  /* ================= محضر التحقيق وفق اشتراطات نظام العمل (المواد 69 و71 و72) ================= */
+  /* نصوص المواد منقولة حرفياً من نظام العمل المخزّن في المكتبة (المصدر: هيئة الخبراء بمجلس الوزراء) */
+  var LAW = {"a69": "لا يجوز اتهام العامل بمخالفة مضى على كشفها أكثر من ثلاثين يومًا، ولا يجوز توقيع جزاء تأديبي بعد تاريخ انتهاء التحقيق في المخالفة وثبوتها في حق العامل بأكثر من ثلاثين يومًا.", "a71": "لا يجوز توقيع جزاء تأديبي على العامل إلا بعد إبلاغه كتابة بما نسب إليه واستجوابه وتحقيق دفاعه وإثبات ذلك في محضر يودع في ملفه الخاص، ويجوز أن يكون الاستجواب شفاهة في المخالفات البسيطة التي لا يتعدى الجزاء المفروض على مرتكبها الإنذار أو الغرامة باقتطاع ما لا يزيد على أجر يوم واحد، على أن يثبت ذلك في المحضر.", "a72": "يجب أن يبلغ العامل بقرار توقيع الجزاء عليه كتابة، فإذا امتنع عن الاستلام أو كان غائبًا فيرسل البلاغ بكتاب مسجل على عنوانه المبين في ملفه، وللعامل حق الاعتراض على القرار الخاص بتوقيع الجزاء عليه خلال خمسة عشر يومًا- عدا أيام العطل الرسمية- من تاريخ إبلاغه بالقرار النهائي بإيقاع الجزاء عليه، ويقدم الاعتراض إلى هيئة تسوية الخلافات العمالية، ويجب عليها أن تصدر قرارها خلال ثلاثين يومًا من تاريخ تسجيل الاعتراض لديها.", "ver": "المرسوم الملكي رقم م/51 وتاريخ 1426/8/23هـ وتعديلاته — هيئة الخبراء بمجلس الوزراء", "src": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/08381293-6388-48e2-8ad2-a9a700f2aa94/1"};
+  var NOTICE_WAYS = ['خطاب استدعاء للتحقيق', 'خطاب طلب إفادة', 'رابط إجابة إلكتروني', 'بريد إلكتروني', 'تسليم باليد'];
+  function art71Box(m, c) {
+    var dis = (m.final || !can('edit')) ? ' disabled' : '';
+    var opt = function (arr, cur) { return '<option value="">اختر…</option>' + arr.map(function (x) { return '<option' + (x === cur ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join(''); };
+    var since = c && c.openedAt && m.date ? daysBetween(c.openedAt, m.date) : null;
+    return '<div class="card art71" id="art71"><div class="pagehead" style="margin-bottom:8px"><div><h3 style="margin:0">اشتراطات المادة 71 من نظام العمل</h3><p class="note" style="margin:4px 0 0">لا يُوقّع جزاء إلا بعد إبلاغ الموظف كتابة، واستجوابه، وتحقيق دفاعه، وإثبات ذلك في محضر يودع في ملفه.</p></div><button type="button" class="btn sm" data-act="lawShow">نص المادة</button></div>' +
+      '<div class="fgrid">' +
+      '<label class="f req"><span>تاريخ إبلاغ الموظف كتابة بالمخالفة</span><input type="date" name="noticeDate" value="' + esc(m.noticeDate || '') + '"' + dis + '></label>' +
+      '<label class="f"><span>وسيلة الإبلاغ</span><select name="noticeWay"' + dis + '>' + opt(NOTICE_WAYS, m.noticeWay || '') + '</select></label>' +
+      '<label class="f"><span>رقم الخطاب أو المرجع</span><input name="noticeRef" value="' + esc(m.noticeRef || '') + '"' + dis + '></label>' +
+      '<label class="f"><span>طريقة الاستجواب</span><select name="mode"' + dis + '>' + opt(['كتابي', 'شفهي (للمخالفات البسيطة)'], m.mode || 'كتابي') + '</select></label>' +
+      '<label class="f"><span>وقت انتهاء الجلسة</span><input type="time" name="endTime" value="' + esc(m.endTime || '') + '"' + dis + '></label>' +
+      '<label class="f"><span>تاريخ إيداع المحضر في ملف الموظف</span><input type="date" name="depositDate" value="' + esc(m.depositDate || '') + '"' + dis + '></label>' +
+      '<label class="f wf"><span>دفاع الموظف وما قدّمه من مستندات أو شهود</span><textarea name="defense" style="min-height:70px" placeholder="كما أبداه الموظف"' + dis + '>' + esc(m.defense || '') + '</textarea></label></div>' +
+      (since != null && since > 30 ? '<div class="alert warn" style="margin-top:10px">مضى ' + since + ' يوماً بين فتح البلاغ وتاريخ هذه الجلسة. المادة 69 لا تجيز اتهام العامل بمخالفة مضى على كشفها أكثر من ثلاثين يوماً. راجع تاريخ كشف المخالفة الفعلي.</div>' : '') +
+      ((m.mode || '').indexOf('شفهي') === 0 ? '<div class="alert info" style="margin-top:10px">المادة 71 تجيز الاستجواب شفاهة في المخالفات البسيطة التي لا يتعدى جزاؤها الإنذار أو غرامة لا تزيد على أجر يوم واحد، على أن يثبت ذلك في المحضر.</div>' : '') +
+      '</div>';
+  }
+  ACT.lawShow = function () {
+    openDialog({ title: 'السند النظامي لمحضر التحقيق', body: [['المادة التاسعة والستون', LAW.a69], ['المادة الحادية والسبعون', LAW.a71], ['المادة الثانية والسبعون', LAW.a72]].map(function (a) { return '<h3 style="margin:10px 0 4px">' + a[0] + '</h3><p style="margin:0;line-height:1.9">' + esc(a[1]) + '</p>'; }).join('') + '<p class="note" style="margin-top:12px">' + esc('نظام العمل — ' + LAW.ver) + '<br><a href="' + esc(LAW.src) + '" target="_blank" rel="noopener">المصدر الرسمي</a></p>' });
+  };
+  var baseMinEd71 = minEditor;
+  minEditor = function (c, b) {
+    baseMinEd71(c, b);
+    var m = S.editMin && S.editMin.m, q = $('#qaList'); if (!m || !q || $('#art71')) return;
+    var head = q.previousElementSibling; if (head) head.insertAdjacentHTML('beforebegin', art71Box(m, c));
+  };
+  var baseMinFinal = ACT.minFinal;
+  ACT.minFinal = async function (el) {
+    var m = S.editMin && S.editMin.m; if (!m) return baseMinFinal(el);
+    var miss = [];
+    if (!m.noticeDate) miss.push('تاريخ إبلاغ الموظف كتابة بالمخالفة');
+    else if (m.date && m.noticeDate > m.date) miss.push('تاريخ الإبلاغ بعد تاريخ الجلسة، والمادة 71 تشترط الإبلاغ قبل الاستجواب');
+    if (!(m.defense || '').trim()) miss.push('دفاع الموظف');
+    if (miss.length && !await confirmDlg('<b>المادة 71 من نظام العمل</b> تشترط إبلاغ الموظف كتابة بما نُسب إليه، واستجوابه، وتحقيق دفاعه، وإثبات ذلك في المحضر.<br><br>الناقص في هذا المحضر:<ul style="margin:6px 0">' + miss.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>تكمل الاعتماد بدونها؟', 'متابعة الاعتماد', true, 'نقص في اشتراطات المادة 71')) return;
+    return baseMinFinal(el);
+  };
+  /* ورقة المحضر (PDF وWord) مرتبة على اشتراطات نظام العمل */
+  DOCS.minute.build = function (c, o) {
+    var m = o.m, e = m.emp || {};
+    var ve = (c.employees || []).find(function (x) { return sameEmp(x, e); }) || e;
+    var ans = function (q, i) { return '<p><b>س' + (i + 1) + ': ' + esc(q.q) + '</b><br>ج' + (i + 1) + ': ' + ((q.a || '').trim() ? nl2br(q.a) : (m.final ? '<span style="color:#888">لم تُدوَّن إجابة</span>' : '')) + '</p>'; };
+    return paperHead(c, 'محضر تحقيق إداري', 'م' + (o.mi + 1)) + (m.final ? '' : '<div class="draftmark">مسودة — المحضر غير معتمد نهائياً</div>') +
+      '<h2>أولاً: بيانات الجلسة</h2>' + rowsTbl([['رقم التحقيق', c.no], ['رقم المحضر', String(o.mi + 1)], ['اليوم والتاريخ', dayName(m.date) + ' ' + fmtD(m.date) + ' م — ' + hijri(m.date)], ['وقت بدء الجلسة', m.time], ['وقت انتهاء الجلسة', m.endTime], ['مكان الجلسة', m.place], ['المحقق', m.investigator], m.attendees ? ['الحاضرون', m.attendees] : null, ['طريقة الاستجواب', m.mode || 'كتابي']]) +
+      '<h2>ثانياً: بيانات الموظف</h2>' + rowsTbl(empRows(e)) +
+      '<h2>ثالثاً: إبلاغ الموظف كتابة بما نُسب إليه</h2>' + rowsTbl([['تاريخ الإبلاغ', m.noticeDate ? fmtD(m.noticeDate) + ' م — ' + hijri(m.noticeDate) : ''], ['وسيلة الإبلاغ', m.noticeWay], ['رقم الخطاب أو المرجع', m.noticeRef], ['موضوع التحقيق', m.subject]]) + vioTbl(c, ve) +
+      (m.opening ? '<p>' + nl2br(m.opening) + '</p>' : '') +
+      '<h2>رابعاً: الاستجواب</h2>' + (m.qa || []).map(ans).join('') +
+      '<h2>خامساً: دفاع الموظف</h2><p>' + ((m.defense || '').trim() ? nl2br(m.defense) : '—') + '</p>' +
+      (m.notes ? '<h2>سادساً: ملاحظات المحقق</h2><p>' + nl2br(m.notes) + '</p>' : '') +
+      '<h2>' + (m.notes ? 'سابعاً' : 'سادساً') + ': الإقرار والتوقيع</h2><p>' + esc(m.ackText) + '</p>' + (m.refused ? '<p><b>أُثبت امتناع الموظف عن التوقيع على هذا المحضر.</b></p>' : '') +
+      '<p>وأُقفل المحضر' + (m.endTime ? ' الساعة ' + esc(m.endTime) : ' في حينه') + '، ويودع في ملف الموظف الخاص' + (m.depositDate ? ' بتاريخ ' + fmtD(m.depositDate) + ' م' : '') + '.</p>' +
+      sigs('<b>المحقق</b><br>الاسم: ' + esc(m.investigator || '') + '<br>' + sigImg(m.sigInv), '<b>الموظف</b><br>الاسم: ' + esc(e.name || '') + '<br>' + (m.refused ? 'امتنع عن التوقيع' : sigImg(m.sigEmp))) +
+      '<h2>السند النظامي</h2>' + rowsTbl([['نظام العمل، المادة الحادية والسبعون', LAW.a71], ['نظام العمل، المادة التاسعة والستون', LAW.a69]]) +
+      '<p style="font-size:11.5px;color:#555">النصوص منقولة من نظام العمل الصادر ' + esc(LAW.ver) + '. صيغة هذا المحضر مبنية على اشتراطات النظام، وليست نموذجاً صادراً من الوزارة.</p>' + foot(c);
+  };
+
   /* شاشات المنع (مثل «ليس لديك دور») فيها زر خروج للدخول بحساب آخر */
   var baseLock = lock;
   lock = function (title, msg, extra) {
