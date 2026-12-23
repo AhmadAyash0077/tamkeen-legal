@@ -69,11 +69,12 @@
       'min-height':'0', 'box-shadow':'none', background:'transparent', color:'transparent', 'font-size':'16px',
       cursor:'pointer', 'z-index':'3', transform:'none', flex:'none', 'pointer-events':'auto', display:'block'};
     for (var k in PS) pick.style.setProperty(k, PS[k], 'important');
+    var wide = false, shrinkT = 0;
     function place(){
       if (!pick.isConnected) return;
       if (box.disabled || box.readOnly || !box.offsetWidth){ pick.style.setProperty('display', 'none', 'important'); return; }
       pick.style.setProperty('display', 'block', 'important');
-      var w = Math.min(40, box.offsetWidth);
+      var w = wide ? box.offsetWidth : Math.min(40, box.offsetWidth);
       pick.style.setProperty('left', (box.offsetLeft + box.offsetWidth - w) + 'px', 'important');
       pick.style.setProperty('top', box.offsetTop + 'px', 'important');
       pick.style.setProperty('width', w + 'px', 'important');
@@ -86,11 +87,14 @@
     }
     function openPicker(){
       if (box.disabled || box.readOnly) return;
-      place(); loadPick();
+      widen(); loadPick();
       try { if (typeof pick.showPicker === 'function') pick.showPicker(); else { pick.focus(); pick.click(); } }
       catch(e){ try { pick.focus(); } catch(_){} }
     }
-    pick.addEventListener('pointerdown', loadPick);
+    // لحظة الضغط نمد الخانة الشفافة على عرض الخانة كلها، فيطلع التقويم تحتها بمحاذاتها
+    // مثل أي خانة تاريخ عادية، وبعدها ترجع فوق الأيقونة بس عشان الكتابة.
+    function widen(){ wide = true; place(); clearTimeout(shrinkT); shrinkT = setTimeout(function(){ wide = false; place(); }, 500); }
+    pick.addEventListener('pointerdown', function(){ loadPick(); widen(); });
     pick.addEventListener('focus', loadPick);
     // Chrome/Edge: الضغطة على الخانة نفسها ما تفتح التقويم إلا من الأيقونة الداخلية، فنفتحه صراحة
     pick.addEventListener('click', function(){
@@ -151,5 +155,5 @@
     }).observe(document.body, {childList:true, subtree:true});
   }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
-  window.__dmy = { iso2dmy: iso2dmy, dmy2iso: dmy2iso, autoDash: autoDash, version: 4 };
+  window.__dmy = { iso2dmy: iso2dmy, dmy2iso: dmy2iso, autoDash: autoDash, version: 5 };
 })();
