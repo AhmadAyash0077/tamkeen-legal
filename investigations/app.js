@@ -2596,17 +2596,16 @@ if (window.INV_HOSTED) (function () {
     var b = document.createElement('button'); b.type = 'button'; b.className = 'dbtn'; b.tabIndex = -1;
     b.setAttribute('aria-label', kind === 'time' ? 'اختيار الوقت' : 'اختيار التاريخ');
     b.innerHTML = kind === 'time' ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>' : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
-    b.addEventListener('click', function (e) {
-      e.preventDefault(); e.stopPropagation();
-      var h = document.createElement('input'); h.type = kind; h.className = 'dhidden'; h.tabIndex = -1;
-      var cur = normVal(kind, el.value); if (cur) h.value = cur;
-      if (el.min) h.min = el.min; if (el.max) h.max = el.max;
-      w.appendChild(h);
-      h.addEventListener('change', function () { if (h.value) { el.value = h.value; fire(el); } setTimeout(function () { h.remove(); }, 0); });
-      h.addEventListener('blur', function () { setTimeout(function () { if (h.parentNode) h.remove(); }, 400); });
-      try { if (h.showPicker) h.showPicker(); else { h.focus(); h.click(); } } catch (er) { h.focus(); h.click(); }
-    });
-    w.appendChild(b);
+    // خانة تاريخ حقيقية شفافة فوق الزر بالضبط: الضغطة تنزل عليها فيفتح تقويم المتصفح نفسه
+    // (كمبيوتر وجوال)، بدل خانة مخفية بعيدة نفتحها بالكود وأحيانًا ما تنفتح.
+    var pk = document.createElement('input'); pk.type = kind; pk.className = 'dpick'; pk.tabIndex = -1;
+    pk.dataset.lat = 'pick'; pk.setAttribute('aria-label', b.getAttribute('aria-label'));
+    function load() { var cur = normVal(kind, el.value); if (pk.value !== cur) pk.value = /^\d/.test(cur) ? cur : ''; pk.min = el.min || ''; pk.max = el.max || ''; }
+    function fromPick() { if (pk.value && pk.value !== el.value) { el.value = pk.value; fire(el); } }
+    pk.addEventListener('pointerdown', load); pk.addEventListener('focus', load);
+    pk.addEventListener('click', function (e) { e.stopPropagation(); load(); try { if (pk.showPicker) pk.showPicker(); } catch (er) {} });
+    pk.addEventListener('input', fromPick); pk.addEventListener('change', fromPick);
+    w.appendChild(b); w.appendChild(pk);
   }
   function latinInputs(root) {
     if (!root || root.nodeType !== 1) return;

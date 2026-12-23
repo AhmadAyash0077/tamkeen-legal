@@ -41,9 +41,10 @@
     inp.__dmyBox = box;
     inp.setAttribute('tabindex','-1'); inp.setAttribute('aria-hidden','true');
     inp.style.cssText += ';' + HIDE;
-    inp.parentNode.insertBefore(box, inp.nextSibling);
+    var host = inp.parentNode;
+    host.insertBefore(box, inp.nextSibling);
 
-    function mirror(){ box.disabled = inp.disabled; box.readOnly = inp.readOnly; }
+    function mirror(){ box.disabled = inp.disabled; box.readOnly = inp.readOnly; if (box.__pick) place(); }
     function sync(){ if (document.activeElement !== box) box.value = iso2dmy(P.get.call(inp)); box.classList.remove('dmy-bad'); }
     try {
       Object.defineProperty(inp, 'value', { configurable:true,
@@ -57,14 +58,50 @@
       inp.dispatchEvent(new Event('change', {bubbles:true}));
     }
     function inRange(iso){ return (!inp.min || iso >= inp.min) && (!inp.max || iso <= inp.max); }
-    function openPicker(){
-      if (box.disabled || box.readOnly || typeof inp.showPicker !== 'function') return;
-      var r = box.getBoundingClientRect();
-      inp.style.setProperty('left', r.left+'px', 'important'); inp.style.setProperty('top', r.top+'px', 'important');
-      inp.style.setProperty('width', r.width+'px', 'important'); inp.style.setProperty('height', r.height+'px', 'important');
-      try { inp.showPicker(); } catch(e){}
-      setTimeout(function(){ inp.style.setProperty('left','-10000px','important'); inp.style.setProperty('width','1px','important'); inp.style.setProperty('height','1px','important'); }, 400);
+    // التقويم: خانة تاريخ حقيقية شفافة فوق أيقونة 📅 بالضبط. الضغطة تنزل عليها هي نفسها،
+    // فيفتح التقويم الأصلي للمتصفح (كمبيوتر وجوال) بدون ما نحرك خانة مخفية من بعيد.
+    var pick = document.createElement('input');
+    pick.type = 'date'; pick.__dmy = true; pick.className = 'dmy-pick'; pick.tabIndex = -1;
+    pick.setAttribute('aria-label', 'فتح التقويم'); pick.title = 'اختر التاريخ من التقويم';
+    pick.setAttribute('autocomplete', 'off'); pick.setAttribute('data-lpignore', 'true'); pick.setAttribute('data-1p-ignore', 'true');
+    box.__pick = pick; pick.__box = box;
+    var PS = {position:'absolute', margin:'0', padding:'0', border:'0', opacity:'0', 'min-width':'0', 'max-width':'none',
+      'min-height':'0', 'box-shadow':'none', background:'transparent', color:'transparent', 'font-size':'16px',
+      cursor:'pointer', 'z-index':'3', transform:'none', flex:'none', 'pointer-events':'auto', display:'block'};
+    for (var k in PS) pick.style.setProperty(k, PS[k], 'important');
+    function place(){
+      if (!pick.isConnected) return;
+      if (box.disabled || box.readOnly || !box.offsetWidth){ pick.style.setProperty('display', 'none', 'important'); return; }
+      pick.style.setProperty('display', 'block', 'important');
+      var w = Math.min(40, box.offsetWidth);
+      pick.style.setProperty('left', (box.offsetLeft + box.offsetWidth - w) + 'px', 'important');
+      pick.style.setProperty('top', box.offsetTop + 'px', 'important');
+      pick.style.setProperty('width', w + 'px', 'important');
+      pick.style.setProperty('height', box.offsetHeight + 'px', 'important');
     }
+    function loadPick(){
+      var cur = P.get.call(inp);
+      if (pick.value !== cur) P.set.call(pick, cur);
+      pick.min = inp.min || ''; pick.max = inp.max || '';
+    }
+    function openPicker(){
+      if (box.disabled || box.readOnly) return;
+      place(); loadPick();
+      try { if (typeof pick.showPicker === 'function') pick.showPicker(); else { pick.focus(); pick.click(); } }
+      catch(e){ try { pick.focus(); } catch(_){} }
+    }
+    pick.addEventListener('pointerdown', loadPick);
+    pick.addEventListener('focus', loadPick);
+    // Chrome/Edge: الضغطة على الخانة نفسها ما تفتح التقويم إلا من الأيقونة الداخلية، فنفتحه صراحة
+    pick.addEventListener('click', function(){
+      loadPick();
+      try { if (typeof pick.showPicker === 'function') pick.showPicker(); } catch(e){}
+    });
+    function fromPick(){
+      var v = P.get.call(pick);
+      if (v && inRange(v)){ commit(v); box.value = iso2dmy(v); box.classList.remove('dmy-bad'); }
+    }
+    pick.addEventListener('input', fromPick); pick.addEventListener('change', fromPick);
     box.addEventListener('input', function(){
       var pos = box.selectionStart, before = box.value.length;
       box.value = autoDash(box.value);
@@ -76,15 +113,17 @@
       else box.classList.toggle('dmy-bad', v.length >= 10);
     });
     box.addEventListener('blur', function(){ box.value = iso2dmy(P.get.call(inp)); box.classList.remove('dmy-bad'); });
-    // التقويم يفتح من أيقونة 📅 بس. قبل كان يفتح بأي ضغطة على خانة فاضية، ونافذة التقويم
-    // تاخذ الكيبورد فما تقدر تكتب. الحين الضغط على الخانة للكتابة، والأيقونة للتقويم.
-    function onIcon(e){ var r = box.getBoundingClientRect(); return e.clientX >= r.right - 36; }
-    box.addEventListener('mousemove', function(e){ box.style.cursor = onIcon(e) ? 'pointer' : 'text'; });
-    box.addEventListener('click', function(e){ if (onIcon(e)) openPicker(); });
+    // الضغط على الخانة للكتابة، وأيقونة 📅 (الخانة الشفافة فوقها) للتقويم.
     box.addEventListener('keydown', function(e){ if (e.key === 'F4' || (e.altKey && e.key === 'ArrowDown')){ e.preventDefault(); openPicker(); } });
     inp.addEventListener('input', sync); inp.addEventListener('change', sync);
     new MutationObserver(mirror).observe(inp, {attributes:true, attributeFilter:['disabled','readonly']});
-    mirror(); sync();
+    // الخانة الشفافة تتموضع نسبةً لأب الخانة؛ نخليه relative بدون ما نغيّر شكله
+    if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+    host.insertBefore(pick, box.nextSibling);
+    if (window.ResizeObserver){ var ro = new ResizeObserver(place); ro.observe(box); ro.observe(host); }
+    window.addEventListener('resize', place);
+    box.addEventListener('focus', place); host.addEventListener('pointerenter', place);
+    mirror(); sync(); place(); setTimeout(place, 60);
   }
 
   function scan(root){
@@ -99,15 +138,18 @@
     'html[data-skin] input.dmy{background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%2399a3b3%27 stroke-width=%272%27 stroke-linecap=%27round%27%3E%3Crect x=%273%27 y=%275%27 width=%2718%27 height=%2716%27 rx=%272%27/%3E%3Cpath d=%27M16 3v4M8 3v4M3 10h18%27/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 10px center!important;background-size:16px 16px!important}'+
     'input.dmy.dmy-bad{border-color:#ff6b81!important;box-shadow:0 0 0 3px rgba(255,107,129,.18)!important}'+
     '.f input.dmy{min-width:0;max-width:100%}'+
+    'input.dmy-pick::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;margin:0;padding:0;opacity:0;cursor:pointer}'+
+    'input.dmy-pick::-webkit-datetime-edit{opacity:0}'+
     '.dual>span>input.dmy{min-width:128px;font-size:.95em}';
   function start(){
     document.head.appendChild(css);
     scan(document.body);
     new MutationObserver(function(list){
       for (var i=0;i<list.length;i++){ var a=list[i].addedNodes; for (var j=0;j<a.length;j++) if (a[j].nodeType===1) scan(a[j]); }
-      document.querySelectorAll('input.dmy').forEach(function(b){ if (!b.previousSibling || !b.previousSibling.__dmy) b.remove(); });
+      document.querySelectorAll('input.dmy').forEach(function(b){ if (!b.previousSibling || !b.previousSibling.__dmy){ if (b.__pick) b.__pick.remove(); b.remove(); } });
+      document.querySelectorAll('input.dmy-pick').forEach(function(p){ if (!p.__box || !p.__box.isConnected) p.remove(); });
     }).observe(document.body, {childList:true, subtree:true});
   }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
-  window.__dmy = { iso2dmy: iso2dmy, dmy2iso: dmy2iso, autoDash: autoDash, version: 3 };
+  window.__dmy = { iso2dmy: iso2dmy, dmy2iso: dmy2iso, autoDash: autoDash, version: 4 };
 })();

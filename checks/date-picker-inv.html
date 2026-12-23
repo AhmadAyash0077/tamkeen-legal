@@ -1,0 +1,24 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تجربة أيقونة التقويم في نظام التحقيقات (بيانات تجريبية)</title>
+<link rel="stylesheet" href="../investigations/styles.css">
+<style>body{padding:24px}#log{margin-top:20px;font-family:monospace;white-space:pre-wrap;font-size:13px}form{max-width:380px}</style>
+</head><body>
+<h3>نظام التحقيقات: أيقونة 📅 (بيانات تجريبية)</h3>
+<form id="frm"><label class="f"><span>تاريخ الواقعة</span><input type="date" name="date" value="2026-12-01"></label>
+<label class="f"><span>الوقت</span><input type="time" name="tm" value=""></label></form>
+<div id="log"></div>
+<script>
+var L=document.getElementById('log');function log(m){L.textContent+=m+'\n'}
+var sp=HTMLInputElement.prototype.showPicker;
+if(sp){HTMLInputElement.prototype.showPicker=function(){var who=this.className;try{sp.call(this);log('showPicker OK on '+who)}catch(e){log('showPicker FAILED on '+who+': '+e.name+' '+e.message);throw e}}}
+document.addEventListener('pointerdown',function(e){log('pointerdown on '+(e.target.className||e.target.tagName))},true);
+document.getElementById('frm').addEventListener('change',function(e){if(e.target.name)log('value '+e.target.name+' = '+e.target.value)});
+// يشغّل نفس كود نظام التحقيقات الحقيقي (من app.js) لخانات التاريخ والوقت
+fetch('../investigations/app.js').then(function(r){return r.text()}).then(function(s){
+  var a=s.indexOf('  var PICK = {'),b=s.indexOf('  new MutationObserver(function (list) { list.forEach(function (m) { m.addedNodes.forEach(latinInputs)');
+  new Function(s.slice(a,b)+'\nlatinInputs(document.body);')();
+  log('investigations date code loaded');
+  document.querySelectorAll('.dpick').forEach(function(p){var r=p.getBoundingClientRect(),q=p.parentNode.querySelector('.dbtn').getBoundingClientRect();log('picker over button: '+Math.round(r.left)+','+Math.round(r.top)+' '+Math.round(r.width)+'x'+Math.round(r.height)+' / button '+Math.round(q.left)+','+Math.round(q.top)+' '+Math.round(q.width)+'x'+Math.round(q.height))});
+});
+</script>
+</body></html>
