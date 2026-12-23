@@ -427,3 +427,33 @@ table.pen input{width:100%;min-width:120px}
 .dwrap .dpick{position:absolute;left:6px;top:50%;transform:translateY(-50%);width:30px!important;height:30px!important;min-height:0!important;min-width:0;margin:0;padding:0!important;border:0!important;border-radius:9px;opacity:0;background:transparent!important;color:transparent;font-size:16px;cursor:pointer;z-index:2;box-shadow:none!important}
 .dwrap .dpick::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;margin:0;padding:0;opacity:0;cursor:pointer}
 .dwrap .dpick:hover~.dbtn,.dwrap:has(.dpick:hover) .dbtn{background:var(--brandt);color:var(--brandtx)}
+/* الدليل داخل النظام */
+.helpq{margin-inline-start:4px}
+.hlist{margin:0;padding-inline-start:22px;display:flex;flex-direction:column;gap:6px;line-height:1.8}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.fstep{position:relative;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--panel2);display:flex;flex-direction:column;gap:4px}
+.fstep span{width:30px;height:30px;border-radius:10px;background:var(--grad);color:#fff;display:grid;place-items:center;font-weight:700}
+.fstep small{color:var(--mut);line-height:1.6}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.hcard{border:1px solid var(--line);border-radius:14px;background:var(--panel2);padding:10px 14px}
+.hcard summary{cursor:pointer;display:flex;flex-direction:column;gap:2px;list-style:none}
+.hcard summary::-webkit-details-marker{display:none}
+.hcard summary small{color:var(--mut);line-height:1.6}
+.hcard[open]{border-color:var(--brand)}
+.hcard .hlist{margin:10px 0}
+.handover{border-inline-start:4px solid var(--brand)}
+.setup .setup-bar{height:8px;border-radius:99px;background:var(--panel2);overflow:hidden;margin:6px 0 12px}
+.setup .setup-bar i{display:block;height:100%;background:var(--grad);border-radius:99px}
+.setup-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
+.setup-list li{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel2)}
+.setup-list li div{flex:1;display:flex;flex-direction:column}
+.setup-list li small{color:var(--mut)}
+.setup-list .ck{width:26px;height:26px;flex:none;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-weight:700;color:#fff}
+.setup-list li.ok .ck{background:var(--ok);border-color:var(--ok)}
+.setup-list li.ok b{text-decoration:line-through;color:var(--mut)}
+#tour{position:fixed;inset:0;z-index:9999}
+#tour .tour-hole{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgb(4 3 20/.62),0 0 0 2px var(--cyan),0 0 26px 4px var(--cyan);transition:all .25s ease;pointer-events:none}
+#tour .tour-card{position:fixed;width:340px;max-width:calc(100vw - 24px);padding:16px 18px;border-radius:18px;background:var(--solid);color:var(--ink);box-shadow:var(--glow);border:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+#tour .tour-card small{color:var(--cyan);font-weight:600}
+#tour .tour-card b{font:600 18px/1.4 var(--hf)}
+#tour .tour-card p{margin:0 0 6px;color:var(--mut);line-height:1.7}
