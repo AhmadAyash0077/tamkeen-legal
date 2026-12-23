@@ -1,0 +1,25 @@
+<!doctype html><html lang="ar" dir="rtl" data-ui="glass" data-skin="silver" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تجربة حكمة اليوم (بيانات تجريبية)</title>
+<link rel="stylesheet" href="../glass-ui.css"><link rel="stylesheet" href="../future-skin.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@500;600;700&family=El+Messiri:wght@500;600;700&family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&display=swap">
+<style>body{margin:0;padding:24px;background:#050608}#host{max-width:1400px}</style></head><body><div id="host"></div>
+<script>
+// يحمّل تنسيقات البرنامج الحقيقية وكود «حكمة اليوم» من index.html، ويرسم رأس لوحة القرار ببيانات تجريبية
+fetch('../index.html').then(r=>r.text()).then(src=>{
+  const doc=new DOMParser().parseFromString(src,'text/html');
+  doc.querySelectorAll('style').forEach(st=>document.head.appendChild(document.importNode(st,true)));
+  const R=document.documentElement.style;[['--ux-gold','#c9d1dd'],['--ux-brand','#c9d1dd'],['--ux-hero-a','#2c3440'],['--ux-hero-b','#0a0c10'],['--bg','#050608'],['--ink','#f0f3f8']].forEach(([k,v])=>R.setProperty(k,v));
+  const a=src.indexOf('const UX_WISDOM='),b=src.indexOf('function viewHomeUX(mode){');
+  const h=(t,at,...k)=>{const e=document.createElement(t);for(const x in at||{})e.setAttribute(x,at[x]);k.flat().forEach(c=>c!=null&&e.append(c));return e};
+  const todayISO=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Riyadh'});
+  const uxWisdom=new Function('h','todayISO',src.slice(a,b)+';return uxWisdom')(h,todayISO);
+  const days=(new URLSearchParams(location.search).get('day'))||todayISO();
+  const hero=h('section',{class:'ux-hero'},h('div',{class:'ux-hero-bg','aria-hidden':'true'}),
+    h('div',{class:'ux-hero-main'},h('div',{class:'ux-hero-top'},h('div',{class:'ux-hero-id'},h('div',{class:'ux-kick'},h('span',{class:'ux-live'},h('i'),'مباشر'),'لوحة القرار · إدارة الشؤون القانونية'),
+      h('h1',null,'صباح الخير، أحمد'),h('p',{class:'ux-date'},'14 رجب 1448هـ · 23/12/2026م · 11:11:24 ص بتوقيت الرياض')),uxWisdom(days)),
+      h('div',{class:'ux-hero-tags'},h('button',{class:'ux-risk bad'},h('i'),'مستوى المتابعة: ',h('b',null,'مرتفع'),' — بنود فائتة تحتاج قرارًا هذا الأسبوع'),h('button',{class:'ux-next'},'الجلسة القادمة بعد ',h('b',null,'22:13:35'),' · جلسة تجريبية'),h('button',{class:'ux-next ux-full'},'🧭 ',h('b',null,'التقرير المتكامل'),' · PDF من 4 صفحات')),
+      h('div',{class:'ux-quick'},['قضية','جلسة','طلب تنفيذ','عقد','سند','مخالفة','طلب'].map(l=>h('a',{class:'ux-qa',href:'#'},'+ ',l)))),
+    h('div',{class:'ux-hero-art'},h('div',{style:'height:70px;color:#fff;font:700 28px sans-serif'},'تمكين'),h('blockquote',null,'«العدل أساس المُلك»')));
+  document.getElementById('host').append(hero);
+});
+</script></body></html>
