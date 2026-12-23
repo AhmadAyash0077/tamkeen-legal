@@ -509,7 +509,7 @@ dialog.cmdk .db{padding:12px 14px}
 .cmdh{margin:10px 0 0;text-align:center}
 /* تقرير التسليم */
 .hrep{position:relative}
-.hwm{position:absolute;top:30%;left:50%;width:55%;transform:translate(-50%,-50%);opacity:.5;pointer-events:none;z-index:0}
+.hwm{position:absolute;top:30%;left:50%;width:55%;transform:translate(-50%,-50%);opacity:.9;pointer-events:none;z-index:0}
 .hrep>.card,.hrep-head,.hsign{position:relative;z-index:1}
 .hrep-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px}
 .hrep-head h1{margin:0 0 6px;font-size:22px}
