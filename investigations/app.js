@@ -2745,7 +2745,7 @@ if (window.INV_HOSTED) (function () {
       ['#nav a[href="#cases"]', 'التحقيقات', 'كل التحقيقات في مكان واحد. افتح أي تحقيق وبتلقى المحاضر والأدلة والمستندات والقرار في تبويبات.'],
       ['#nav a[href="#decisions"]', 'التوصيات والقرارات', 'هنا صاحب الصلاحية يعتمد القرار أو يعيده. ولا يُعتمد أي جزاء بدون ضغطته.'],
       ['#nav a[href="#library"]', 'مكتبة الأنظمة', 'نظام العمل ولائحته ولوائح تمكين. النظام يعرض المواد بنصها ومصدرها ولا يكتب من عنده.'],
-      ['#q', 'البحث', 'ابحث برقم التحقيق أو اسم الموظف من أي صفحة، أو اضغط Ctrl + K.'],
+      ['#cmdBtn', 'لوحة الأوامر', 'اضغط هنا أو Ctrl + K، واكتب أي شي: اسم صفحة، أو إجراء، أو رقم تحقيق، أو اسم موظف، ويوديك له فوراً.'],
       ['#topHelp', 'زر الشرح', 'في أي صفحة تحتار فيها، اضغط هذا الزر ويطلع لك شرح الصفحة خطوة بخطوة.'],
       ['#nav a[href="#help"]', 'دليل الاستخدام', 'الدليل الكامل، ودورة التحقيق، والصلاحيات، وكل شي يحتاجه اللي يستلم النظام.']
     ];
@@ -2836,10 +2836,182 @@ if (window.INV_HOSTED) (function () {
         '<li><b>اللوائح:</b> أي تعديل على لائحة تمكين، ارفع النسخة الجديدة في المكتبة وحدّث جدول الجزاءات من «الإعدادات والقوائم».</li>' +
         '<li><b>البيانات:</b> محفوظة في قاعدة بيانات «المساعد القانوني» بجداول منفصلة، وما يشوفها إلا من له دور في هذا النظام.</li>' +
         '<li><b>سلامة النظام:</b> افتح «سلامة النظام» مرة بالشهر، وإذا طلع تنبيه أحمر اتبع الشرح جنبه.</li>' +
-        '</ol></div>' : '') +
+        '</ol><a class="btn pri" href="#handover" style="margin-top:12px">' + icon('log') + 'افتح تقرير التسليم للطباعة</a></div>' : '') +
       '<p class="note" style="text-align:center">إعداد: أحمد عياش · إدارة الشؤون القانونية</p>');
   };
 
+  /* ================= مسار التحقيق والخطوة التالية، ومهامي، ولوحة الأوامر، وتقرير التسليم ================= */
+  function dueDays(c) { return c.dueDate ? daysBetween(today(), c.dueDate) : null; }
+  function dueChip(n) {
+    if (n == null) return '';
+    if (n < 0) return '<span class="dchip bad">متأخر ' + (-n) + ' يوم</span>';
+    if (n === 0) return '<span class="dchip warn">آخر يوم اليوم</span>';
+    return '<span class="dchip' + (n <= 2 ? ' warn' : '') + '">باقي ' + n + ' يوم</span>';
+  }
+  /* الخطوة التالية لتحقيق: تُحسب من حالته فقط، ولا تقرر أي نتيجة أو جزاء */
+  function nextStep(c, mins) {
+    var d = c.decision || {}, ap = d.approval || 'draft';
+    var hasMin = mins ? mins.length > 0 : null, finMin = mins ? mins.some(function (m) { return m.final; }) : null;
+    if (c.status === 'closed') return { t: 'التحقيق مغلق', d: 'صدر القرار وانتهى التحقيق. تقدر تصدّر المستندات أو تراجع السجل الزمني.', tab: 'docs', b: 'المستندات' };
+    if (ap === 'submitted') return can('approve') ? { t: 'راجع التوصية واتخذ القرار', d: 'اطّلع على المحضر والأدلة، ثم اعتمد القرار أو أعده للمحقق أو ارفضه.', tab: 'decision', b: 'فتح التوصية' } : { t: 'بانتظار قرار صاحب الصلاحية', d: 'التوصية مرفوعة، وما عليك شي لين يصدر القرار.' };
+    if (ap === 'returned') return { t: 'عدّل التوصية وارفعها من جديد', d: 'أعادها صاحب الصلاحية' + (d.returnNote ? ': ' + d.returnNote : '.'), tab: 'decision', b: 'فتح التوصية', k: 'warn' };
+    if (ap === 'approved' || ap === 'rejected') return { t: 'أغلق التحقيق', d: 'صدر القرار. غيّر حالة التحقيق إلى «مغلق».', act: 'setStatus', b: 'تغيير الحالة' };
+    if (mins === null) return { t: 'جاري تحديد الخطوة التالية…', d: '' };
+    if (!hasMin) return { t: 'اكتب محضر التحقيق', d: 'افتح محضراً جديداً، واختر الأسئلة من القوالب، وسجّل الإجابات حضورياً أو أرسل للموظف رابط إجابة.', tab: 'minutes', b: 'فتح المحاضر' };
+    if (c.status === 'await_emp') return { t: 'بانتظار إفادة الموظف', d: c.statementDue ? 'المهلة تنتهي ' + fmtD(c.statementDue) + '. لما تصل الإجابات أدرجها في المحضر.' : 'لما تصل الإجابات أدرجها في المحضر.', tab: 'minutes', b: 'فتح المحاضر', k: c.statementDue && c.statementDue < today() ? 'bad' : '' };
+    if (!finMin) return { t: 'أكمل المحضر واعتمده', d: 'أكمل الإجابات والتوقيعات، ثم اعتمد المحضر نهائياً.', tab: 'minutes', b: 'فتح المحاضر' };
+    return { t: 'اكتب التوصية وارفعها', d: 'اختر النتيجة والجزاء المقترح حسب لائحة تمكين، ثم ارفعها لصاحب الصلاحية.', tab: 'decision', b: 'فتح التوصية' };
+  }
+  function journeyHtml(c, mins) {
+    var d = c.decision || {}, ap = d.approval || 'draft';
+    var finMin = mins ? mins.some(function (m) { return m.final; }) : false, hasMin = mins ? mins.length > 0 : false;
+    var att = (c.attachments || []).filter(function (a) { return !a.removed; }).length;
+    var st = [
+      ['فتح التحقيق', 'done'],
+      ['المحضر', finMin ? 'done' : (hasMin ? 'now' : 'todo')],
+      ['الأدلة', att ? 'done' : 'opt'],
+      ['التوصية', ap === 'returned' ? 'warn' : (ap === 'draft' ? (finMin ? 'now' : 'todo') : 'done')],
+      ['القرار', ap === 'approved' || ap === 'rejected' ? 'done' : (ap === 'submitted' ? 'now' : 'todo')],
+      ['الإغلاق', c.status === 'closed' ? 'done' : 'todo']
+    ];
+    var doneN = st.filter(function (s) { return s[1] === 'done'; }).length;
+    var n = nextStep(c, mins), btn = '';
+    var mayAct = n.tab === 'decision' && (c.decision || {}).approval === 'submitted' ? can('approve') : can('edit') || n.tab === 'docs';
+    if (n.b && mayAct) btn = n.act ? '<button type="button" class="btn pri" data-act="' + n.act + '">' + esc(n.b) + '</button>' : '<button type="button" class="btn pri" data-act="jTab" data-t="' + n.tab + '">' + esc(n.b) + '</button>';
+    return '<div class="card journey' + (n.k ? ' j-' + n.k : '') + '" id="journey">' +
+      '<div class="jtrack" style="--jp:' + Math.round((doneN - 1) / (st.length - 1) * 100) + '%">' + st.map(function (s, i) {
+        return '<div class="jst j-' + s[1] + '"><span>' + (s[1] === 'done' ? '✓' : (i + 1)) + '</span><small>' + esc(s[0]) + (s[1] === 'opt' ? ' (اختياري)' : '') + '</small></div>';
+      }).join('') + '</div>' +
+      '<div class="jnext"><div class="jtxt"><small>الخطوة التالية</small><b>' + esc(n.t) + '</b>' + (n.d ? '<p>' + esc(n.d) + '</p>' : '') + '</div>' +
+      '<div class="jside">' + (c.status !== 'closed' ? dueChip(dueDays(c)) : '') + btn + '</div></div></div>';
+  }
+  ACT.jTab = function (el) { var b = document.querySelector('.tabs button[data-t="' + el.dataset.t + '"]'); if (b) { ACT.tab(b); b.scrollIntoView({ block: 'nearest' }); } };
+  var baseCase = VIEWS.case;
+  VIEWS.case = function (id) {
+    baseCase(id);
+    var c = S.cases.get(id), tabs = $('#view .tabs');
+    if (!c || c.deleted || !tabs) return;
+    var cached = S.minutes.has(id) ? S.minutes.get(id) : null;
+    tabs.insertAdjacentHTML('beforebegin', journeyHtml(c, cached));
+    if (!cached) loadMinutes(id).then(function (l) {
+      var j = $('#journey'); if (!j || S.route.name !== 'case' || S.route.arg !== id) return;
+      j.outerHTML = journeyHtml(S.cases.get(id) || c, l);
+    }).catch(function (e) { logError('journey', e); });
+  };
+
+  /* ---------- مهامي: المطلوب من المستخدم الحالي بالذات ---------- */
+  function myTasks() {
+    var out = [], t = today();
+    liveCases().forEach(function (c) {
+      if (c.status === 'closed') return;
+      var ap = (c.decision || {}).approval || 'draft', due = dueDays(c);
+      if (can('approve') && ap === 'submitted') out.push({ c: c, t: 'اتخاذ القرار على التوصية', due: due, k: 'info' });
+      if (!can('edit')) return;
+      if (ap === 'returned') out.push({ c: c, t: 'تعديل توصية أعادها صاحب الصلاحية', due: due, k: 'warn' });
+      else if (ap === 'approved' || ap === 'rejected') out.push({ c: c, t: 'إغلاق التحقيق بعد صدور القرار', due: due });
+      else if (ap === 'draft') {
+        if (c.status === 'await_emp') out.push({ c: c, t: c.statementDue && c.statementDue < t ? 'انتهت مهلة إفادة الموظف' : 'متابعة إفادة الموظف', due: due, k: c.statementDue && c.statementDue < t ? 'bad' : '' });
+        else out.push({ c: c, t: c.status === 'new' ? 'بدء التحقيق وكتابة المحضر' : 'إكمال المحضر ورفع التوصية', due: due });
+      }
+    });
+    return out.sort(function (a, b) { return (a.due == null ? 1e9 : a.due) - (b.due == null ? 1e9 : b.due); });
+  }
+  function tasksCard() {
+    if (!can('edit') && !can('approve')) return '';
+    var l = myTasks(), late = l.filter(function (x) { return x.due != null && x.due < 0; }).length;
+    return '<div class="card mytasks" id="myTasks"><div class="pagehead" style="margin-bottom:10px"><div><h2>مهامي</h2><p class="note" style="margin:0">' +
+      (l.length ? 'عندك ' + l.length + ' مهمة' + (late ? '، منها ' + late + ' متأخرة' : '') + '. الأقرب موعداً أولاً.' : 'ما عليك أي مهمة الحين.') + '</p></div>' +
+      '<button type="button" class="btn sm" data-act="openCmd">' + icon('search') + 'لوحة الأوامر <kbd>Ctrl K</kbd></button></div>' +
+      (l.length ? '<div class="tlist">' + l.slice(0, 8).map(function (x) {
+        return '<a class="trow' + (x.k ? ' t-' + x.k : '') + '" href="#case-' + x.c.id + '"><span class="tdot"></span><div><b>' + esc(x.t) + '</b><small>' + esc(x.c.no) + ' · ' + esc(vNames(x.c)) + '</small></div>' + dueChip(x.due) + '</a>';
+      }).join('') + '</div>' + (l.length > 8 ? '<a class="btn sm" href="#cases" style="margin-top:10px">عرض كل التحقيقات</a>' : '') : '') + '</div>';
+  }
+  var baseDash2 = VIEWS.dashboard;
+  VIEWS.dashboard = function () {
+    baseDash2();
+    var h = $('#view .hud'); if (h) h.insertAdjacentHTML('afterend', tasksCard());
+  };
+
+  /* ---------- لوحة الأوامر (Ctrl + K) ---------- */
+  function cmdItems() {
+    var items = navItems().filter(function (x) { return x[0] !== 'g'; }).map(function (x) { return { l: x[1], s: 'صفحة', ic: x[2], go: '#' + x[0] }; });
+    items.push({ l: 'شرح هذه الصفحة', s: 'مساعدة', ic: 'help', fn: function () { ACT.pageHelp(); } });
+    items.push({ l: 'الجولة التعريفية', s: 'مساعدة', ic: 'help', fn: function () { ACT.startTour(); } });
+    items.push({ l: 'تبديل الوضع الليلي', s: 'إجراء', ic: 'moon', fn: toggleTheme });
+    items.push({ l: 'نسخ رابط النظام', s: 'إجراء', ic: 'file', fn: function () { ACT.copyAppLink(); } });
+    return items;
+  }
+  function openCmd() {
+    if (!S.role || $('dialog.cmdk')) return;
+    var hl = 0, cur = [];
+    var d = openDialog({ title: 'لوحة الأوامر', body: '<div class="cmdin">' + icon('search') + '<input id="cmdQ" type="search" autocomplete="off" placeholder="اكتب اسم صفحة أو إجراء أو رقم تحقيق أو اسم موظف"></div><div id="cmdL" class="cmdl" role="listbox"></div><p class="note cmdh">↑ ↓ للتنقل · Enter للفتح · Esc للإغلاق</p>' });
+    d.classList.add('cmdk');
+    var q = d.querySelector('#cmdQ'), L = d.querySelector('#cmdL');
+    function run(it) { d.close(); if (!it) return; if (it.go) location.hash = it.go; else setTimeout(it.fn, 60); }
+    function draw() {
+      var v = normAr(q.value).trim(), terms = v ? v.split(/\s+/) : [];
+      var base = cmdItems().filter(function (x) { var h = normAr(x.l + ' ' + x.s); return terms.every(function (t) { return h.indexOf(t) >= 0; }); });
+      var cs = v ? searchCases(q.value).slice(0, 6).map(function (c) { return { l: c.no + ' · ' + empNames(c), s: vNames(c) + ' · ' + (STATUS_L[c.status] || ''), ic: 'file', go: '#case-' + c.id }; }) : [];
+      cur = cs.concat(base).slice(0, 12); if (hl >= cur.length) hl = 0;
+      L.innerHTML = cur.length ? cur.map(function (x, i) { return '<button type="button" role="option" class="cmdi' + (i === hl ? ' on' : '') + '" data-i="' + i + '">' + icon(x.ic || 'file') + '<span><b>' + esc(x.l) + '</b><small>' + esc(x.s) + '</small></span></button>'; }).join('') : '<div class="note" style="padding:14px">ما فيه نتيجة. جرّب كلمة ثانية.</div>';
+    }
+    q.addEventListener('input', function () { hl = 0; draw(); });
+    q.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown') { hl = Math.min(cur.length - 1, hl + 1); draw(); e.preventDefault(); }
+      else if (e.key === 'ArrowUp') { hl = Math.max(0, hl - 1); draw(); e.preventDefault(); }
+      else if (e.key === 'Enter') { e.preventDefault(); run(cur[hl]); }
+    });
+    L.addEventListener('click', function (e) { var b = e.target.closest('[data-i]'); if (b) run(cur[+b.dataset.i]); });
+    draw(); q.focus();
+  }
+  ACT.openCmd = openCmd;
+  window.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K') && S.role && $('#nav')) { e.preventDefault(); e.stopImmediatePropagation(); openCmd(); }
+  }, true);
+  var baseShell3 = renderShell;
+  renderShell = function () {
+    baseShell3();
+    var h = $('#topHelp'); if (h && !$('#cmdBtn')) h.insertAdjacentHTML('beforebegin', '<button type="button" class="iconbtn kbtn" id="cmdBtn" data-act="openCmd" title="لوحة الأوامر (Ctrl + K)" aria-label="لوحة الأوامر">' + icon('spark') + '</button>');
+    var q = $('#q'); if (q) q.placeholder = 'ابحث برقم التحقيق أو اسم الموظف أو المخالفة';
+  };
+
+  /* ---------- تقرير التسليم (للطباعة) ---------- */
+  function simpleNext(c) {
+    var ap = (c.decision || {}).approval || 'draft';
+    if (ap === 'submitted') return 'بانتظار قرار صاحب الصلاحية';
+    if (ap === 'returned') return 'تعديل التوصية المعادة';
+    if (ap === 'approved' || ap === 'rejected') return 'إغلاق التحقيق';
+    if (c.status === 'await_emp') return 'بانتظار إفادة الموظف';
+    return c.status === 'new' ? 'بدء التحقيق' : 'إكمال المحضر والتوصية';
+  }
+  VIEWS.handover = function () {
+    if (!can('users')) return setView('<div class="alert warn">هذه الصفحة لمدير النظام.</div>');
+    var c = liveCases(), open = c.filter(function (x) { return x.status !== 'closed'; });
+    var st = {}; c.forEach(function (x) { st[x.status] = (st[x.status] || 0) + 1; });
+    var users = Array.from(S.roles.entries()).filter(function (e) { return !e[1].revoked; });
+    var lib = Array.from(S.library.values()).filter(function (x) { return !x.deleted; });
+    var lb = setting('lastBackup'), setup = setupItems();
+    var tr = function (cells) { return '<tr>' + cells.map(function (x) { return '<td>' + x + '</td>'; }).join('') + '</tr>'; };
+    var tb = function (head, rows) { return rows.length ? '<div class="scroll"><table class="stack"><thead><tr>' + head.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>' : '<p class="note">لا يوجد.</p>'; };
+    setView(pageHead('تقرير التسليم', 'كل ما يحتاجه من يستلم إدارة النظام في صفحة وحدة، جاهزة للطباعة أو الحفظ PDF.', '<button type="button" class="btn pri" data-act="printHandover">' + icon('file') + 'طباعة أو حفظ PDF</button>') +
+      '<div class="hrep">' + (S.logoFaded ? '<img class="hwm" src="' + esc(S.logoFaded) + '" alt="">' : '') +
+      '<div class="hrep-head"><div><h1>تقرير تسليم نظام إدارة التحقيقات الإدارية</h1><p>' + esc(setting('company')) + ' · ' + esc(setting('dept')) + '</p><p>تاريخ التقرير: ' + fmtD(today()) + ' · ' + esc(hijri(today())) + ' · أعدّه: ' + esc(S.me.name || '') + '</p></div><img class="hlogo" src="' + esc(S.logo || 'logo.png') + '" alt="شعار تمكين"></div>' +
+      '<div class="card"><h2>١. الوصول للنظام</h2><p>رابط النظام: <b dir="ltr">' + esc(appLink()) + '</b></p><p class="note">الدخول باسم مستخدم وكلمة مرور لكل شخص. مالك «المساعد القانوني» هو مدير النظام تلقائياً. كلمات المرور لا تظهر في هذا التقرير.</p></div>' +
+      '<div class="card"><h2>٢. حالة تجهيز النظام</h2>' + tb(['الخطوة', 'الحالة'], setup.map(function (x) { return tr([esc(x[0]), x[2] ? '<span class="tag s-closed">مكتملة</span>' : '<span class="tag s-late">غير مكتملة</span> <small class="note">' + esc(x[1]) + '</small>']); })) + '</div>' +
+      '<div class="card"><h2>٣. المستخدمون والأدوار (' + users.length + ')</h2>' + tb(['الاسم', 'اسم المستخدم', 'الدور'], users.map(function (e) { return tr([esc(userName(e[0])), '<span dir="ltr">' + esc((S.names && S.names.get(e[0] + ':u')) || '—') + '</span>', esc(ROLE_L[e[1].role] || e[1].role || '—')]); })) + '</div>' +
+      '<div class="card"><h2>٤. التحقيقات</h2><div class="kv">' + STATUSES.map(function (s) { return '<div><span>' + s[1] + '</span><b>' + (st[s[0]] || 0) + '</b></div>'; }).join('') + '<div><span>الإجمالي</span><b>' + c.length + '</b></div><div><span>المتأخرة</span><b>' + c.filter(isLate).length + '</b></div></div>' +
+      '<h3 style="margin-top:14px">التحقيقات المفتوحة والخطوة التالية في كل منها</h3>' + tb(['رقم التحقيق', 'المخالفة', 'الحالة', 'موعد الإنجاز', 'الخطوة التالية'], open.sort(function (a, b) { return (a.dueDate || '9') < (b.dueDate || '9') ? -1 : 1; }).map(function (x) { return tr(['<b>' + esc(x.no) + '</b>', esc(vNames(x)), esc(STATUS_L[x.status] || ''), fmtD(x.dueDate) + (isLate(x) ? ' <span class="tag s-late">متأخر</span>' : ''), esc(simpleNext(x))]); })) + '</div>' +
+      '<div class="card"><h2>٥. مكتبة الأنظمة واللوائح (' + lib.length + ')</h2>' + tb(['العنوان', 'النوع'], lib.map(function (x) { return tr([esc(x.title || '—'), esc(x.kind || '—')]); })) + '</div>' +
+      '<div class="card"><h2>٦. النسخ الاحتياطي</h2><p>' + (lb && lb.at ? 'آخر نسخة: ' + fmtTs(lb.at) + (lb.by ? ' بواسطة ' + esc(lb.by) : '') : '<b>لم تؤخذ أي نسخة احتياطية بعد.</b>') + '</p><p class="note">يفضّل أخذ نسخة كل أسبوع من «النسخ الاحتياطي» وحفظها في مجلد الشؤون القانونية.</p></div>' +
+      '<div class="card"><h2>٧. خطوات الاستلام</h2><ol class="hlist"><li>أضف المستلم بدور «مدير النظام» من «المستخدمون والصلاحيات».</li><li>يدخل المستلم بحسابه ويتأكد إن كل الصفحات تظهر له، ويشوف الجولة التعريفية.</li><li>راجعوا معاً التحقيقات المفتوحة في البند ٤.</li><li>خذ نسخة احتياطية جديدة يوم التسليم.</li><li>احذف حسابات من ترك الفريق، وأعمالهم تبقى في سجل التدقيق.</li></ol></div>' +
+      '<div class="hsign"><div><span>المسلِّم</span><i></i></div><div><span>المستلم</span><i></i></div><div><span>التاريخ</span><i></i></div></div></div>');
+  };
+  ACT.printHandover = function () { audit('طباعة تقرير التسليم', '', ''); window.print(); };
+  HELP.handover = ['تقرير التسليم', 'صفحة واحدة فيها حالة النظام كاملة لمن يستلم بعدك، جاهزة للطباعة.', ['اضغط «طباعة أو حفظ PDF» واختر «حفظ كـ PDF» من نافذة الطباعة.', 'التقرير ما فيه كلمات مرور.', 'وقّعوه أنت والمستلم يوم التسليم.']];
+  var baseNav2 = navItems;
+  navItems = function () { var l = baseNav2(); if (can('users')) l.push(['handover', 'تقرير التسليم', 'log']); return l; };
+
+  ORDER.push('handover');
   /* شاشات المنع (مثل «ليس لديك دور») فيها زر خروج للدخول بحساب آخر */
   var baseLock = lock;
   lock = function (title, msg, extra) {

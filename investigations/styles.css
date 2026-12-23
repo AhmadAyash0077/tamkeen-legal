@@ -457,3 +457,73 @@ table.pen input{width:100%;min-width:120px}
 #tour .tour-card small{color:var(--cyan);font-weight:600}
 #tour .tour-card b{font:600 18px/1.4 var(--hf)}
 #tour .tour-card p{margin:0 0 6px;color:var(--mut);line-height:1.7}
+/* مسار التحقيق والخطوة التالية */
+.journey{padding:18px 20px;display:flex;flex-direction:column;gap:16px;position:relative;overflow:hidden}
+.journey::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(600px 120px at 85% 0,color-mix(in srgb,var(--cyan) 14%,transparent),transparent 70%)}
+.jtrack{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.jtrack::before,.jtrack::after{content:"";position:absolute;top:16px;inset-inline:8%;height:3px;border-radius:9px;background:var(--line)}
+.jtrack::after{inset-inline-end:auto;width:calc(var(--jp) * .84);background:var(--grad);box-shadow:0 0 12px var(--cyan);transition:width .6s ease}
+.jst{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.jst span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--panel2);border:2px solid var(--line);color:var(--mut)}
+.jst small{color:var(--mut);font-size:12px;line-height:1.4}
+.jst.j-done span{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 0 14px color-mix(in srgb,var(--cyan) 55%,transparent)}
+.jst.j-done small{color:var(--ink)}
+.jst.j-now span{border-color:var(--cyan);color:var(--cyan);animation:jpulse 1.8s ease-in-out infinite}
+.jst.j-now small{color:var(--ink);font-weight:600}
+.jst.j-warn span{border-color:var(--warn);color:var(--warn);animation:jpulse 1.8s ease-in-out infinite}
+.jst.j-opt span{border-style:dashed}
+@keyframes jpulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--cyan) 45%,transparent)}50%{box-shadow:0 0 0 8px transparent}}
+.jnext{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 16px;border-radius:16px;background:var(--panel2);border:1px solid var(--line);border-inline-start:4px solid var(--cyan)}
+.journey.j-warn .jnext{border-inline-start-color:var(--warn)}
+.journey.j-bad .jnext{border-inline-start-color:var(--bad)}
+.jtxt{flex:1;min-width:220px;display:flex;flex-direction:column;gap:2px}
+.jtxt small{color:var(--cyan);font-weight:600;letter-spacing:.3px}
+.jtxt b{font:600 18px/1.4 var(--hf)}
+.jtxt p{margin:0;color:var(--mut);line-height:1.7}
+.jside{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dchip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:99px;font-size:12.5px;font-weight:600;white-space:nowrap;background:color-mix(in srgb,var(--cyan) 14%,transparent);color:var(--ink);border:1px solid color-mix(in srgb,var(--cyan) 40%,transparent)}
+.dchip.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);border-color:color-mix(in srgb,var(--warn) 50%,transparent)}
+.dchip.bad{background:color-mix(in srgb,var(--bad) 16%,transparent);border-color:color-mix(in srgb,var(--bad) 55%,transparent);color:var(--bad)}
+@media (max-width:700px){.jtrack{grid-template-columns:repeat(3,1fr);row-gap:14px}.jtrack::before,.jtrack::after{display:none}}
+/* مهامي */
+.tlist{display:flex;flex-direction:column;gap:8px}
+.trow{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);color:inherit;text-decoration:none;transition:transform .15s,border-color .15s}
+.trow:hover{transform:translateX(-3px);border-color:var(--cyan)}
+.trow div{flex:1;display:flex;flex-direction:column}
+.trow small{color:var(--mut)}
+.tdot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+.trow.t-warn .tdot{background:var(--warn);box-shadow:0 0 10px var(--warn)}
+.trow.t-bad .tdot{background:var(--bad);box-shadow:0 0 10px var(--bad)}
+.trow.t-info .tdot{background:var(--vio);box-shadow:0 0 10px var(--vio)}
+kbd{font:600 11px/1 ui-monospace,monospace;padding:3px 6px;border-radius:6px;border:1px solid var(--line);background:var(--panel2);margin-inline-start:6px}
+/* لوحة الأوامر */
+dialog.cmdk{width:min(640px,94vw);margin-top:12vh}
+dialog.cmdk .db{padding:12px 14px}
+.cmdin{display:flex;align-items:center;gap:8px;padding:4px 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel2)}
+.cmdin input{flex:1;border:0!important;background:transparent!important;box-shadow:none!important;font-size:16px;padding:10px 0!important}
+.cmdl{display:flex;flex-direction:column;gap:4px;margin-top:10px;max-height:52vh;overflow:auto}
+.cmdi{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:12px;border:1px solid transparent;background:transparent;color:inherit;text-align:start;cursor:pointer;font:inherit}
+.cmdi span{display:flex;flex-direction:column}
+.cmdi small{color:var(--mut)}
+.cmdi.on,.cmdi:hover{background:color-mix(in srgb,var(--cyan) 12%,transparent);border-color:color-mix(in srgb,var(--cyan) 40%,transparent)}
+.cmdh{margin:10px 0 0;text-align:center}
+/* تقرير التسليم */
+.hrep{position:relative}
+.hwm{position:absolute;top:30%;left:50%;width:55%;transform:translate(-50%,-50%);opacity:.5;pointer-events:none;z-index:0}
+.hrep>.card,.hrep-head,.hsign{position:relative;z-index:1}
+.hrep-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px}
+.hrep-head h1{margin:0 0 6px;font-size:22px}
+.hrep-head p{margin:0;color:var(--mut)}
+.hlogo{height:64px;background:#fff;border-radius:12px;padding:6px 10px}
+.hsign{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:26px 0 8px}
+.hsign div{display:flex;flex-direction:column;gap:30px}
+.hsign i{border-bottom:1px solid var(--mut)}
+@media print{
+  .top,.side,#tour,.toast,#toast,.pagehead .row,.journey .jside .btn{display:none!important}
+  .app{display:block!important}
+  .content{margin:0!important;padding:0!important;max-width:none!important}
+  .hrep .card{break-inside:avoid;box-shadow:none!important;background:#fff!important;color:#000!important;border:1px solid #bbb!important}
+  .hrep,.hrep *{color:#000!important}
+  .hwm{position:fixed;top:50%;opacity:1}
+  body{background:#fff!important}
+}
