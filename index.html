@@ -1489,6 +1489,14 @@ html[data-skin] .topbar{background:color-mix(in srgb,var(--surface) 82%,transpar
 .ux-qa{display:inline-flex;align-items:center;gap:6px;padding:6px 12px 6px 8px;border-radius:12px;background:rgb(255 255 255 / .94);color:#141a33;text-decoration:none;font-size:.86rem;font-weight:600;box-shadow:0 6px 16px -8px rgb(0 0 0 / .5);transition:transform .2s var(--ux-ease),box-shadow .2s}
 .ux-qa>.ico{width:14px;height:14px;color:var(--qc)}.ux-qa .chip.sm{width:22px;height:22px}
 .ux-qa:hover{transform:translateY(-3px);box-shadow:0 12px 20px -10px rgb(0 0 0 / .6)}
+.ux-hero-top{display:flex;align-items:center;justify-content:space-between;gap:24px}.ux-hero-id{min-width:0;flex:0 1 auto}
+.ux-wisdom{flex:1 1 300px;max-width:600px;margin:0;margin-inline-start:auto;text-align:center;padding:6px 12px;animation:uxUp .8s var(--ux-ease) both}
+.ux-wisdom figcaption{display:flex;align-items:center;justify-content:center;gap:10px;font-size:.78rem;font-weight:600;letter-spacing:.04em;color:color-mix(in srgb,var(--ux-gold) 85%,#fff);margin-bottom:4px}
+.ux-wisdom figcaption i{display:block;width:42px;height:1px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--ux-gold) 80%,#fff),transparent)}
+.ux-wisdom blockquote{margin:0;font:700 clamp(1.5rem,2.4vw,2.3rem)/1.6 "El Messiri","Noto Kufi Arabic",sans-serif;background:linear-gradient(100deg,#fff 0%,color-mix(in srgb,var(--ux-gold) 75%,#fff) 40%,#fff 68%,color-mix(in srgb,var(--ux-gold) 85%,#fff) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 10px rgb(0 0 0 / .35));text-wrap:balance}
+.ux-wisdom blockquote::before{content:"❝ ";-webkit-text-fill-color:color-mix(in srgb,var(--ux-gold) 85%,#fff);font-size:.7em}.ux-wisdom blockquote::after{content:" ❞";-webkit-text-fill-color:color-mix(in srgb,var(--ux-gold) 85%,#fff);font-size:.7em}
+@media (max-width:1100px){.ux-hero-top{flex-wrap:wrap}.ux-wisdom{flex-basis:100%;max-width:none;margin-top:10px;padding:10px 0 0;border-top:1px solid rgb(255 255 255 / .12)}}
+@media (max-width:700px){.ux-wisdom blockquote{font-size:1.25rem}}
 .ux-hero-art{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
 .ux-hero-art .ux-logo-full{width:min(230px,100%);height:88px;color:#fff;opacity:.97}
 .ux-scales{width:min(190px,80%);height:auto;color:var(--ux-gold);filter:drop-shadow(0 8px 16px rgb(0 0 0 / .25))}
@@ -4749,6 +4757,10 @@ function uxModCard(m,i){const all=statRecs(m),M=MODS[m],open=all.filter(r=>isOpe
     h('div',{class:'ux-stack','aria-hidden':'true'},by.map((x,j)=>h('i',{style:`flex:${x.n};opacity:${1-j*.13}`,title:x.s+' '+x.n}))),
     h('div',{class:'ux-mod-leg'},by.slice(0,3).map(x=>h('span',null,x.s+' ',h('b',null,x.n)))))}
 
+/* حكمة اليوم: حكمة تحفيزية تتغير كل يوم (بتوقيت الرياض) وتظهر في رأس لوحة القرار، بخط المسيري العريض */
+const UX_WISDOM=['من جدّ وجد، ومن زرع حصد','النجاح رحلةٌ لا محطة، فاستمتع بالطريق','قطرة الماء تثقب الصخر بالمداومة لا بالقوة','من سار على الدرب وصل','لا تؤجّل عمل اليوم إلى الغد','الصبر مفتاح الفرج','إذا هبّت رياحك فاغتنمها','خطوةٌ صغيرة كل يوم تصنع فرقًا كبيرًا','ابدأ يومك بنيّة صادقة وعملٍ متقن','العقبات درجاتٌ يصعد عليها الطموح','لا يأس مع الحياة، ولا حياة مع اليأس','الإتقان سرّ التميّز، والتميّز سرّ الثقة','اجعل عملك يتكلّم عنك','الفرص لا تنتظر، بل تُصنع','من طلب العُلا سهر الليالي','العزيمة تصنع المستحيل','كن أنت التغيير الذي تريده','الهدوء قوّة، والتأنّي حكمة','كل إنجازٍ عظيم بدأ بقرار شجاع','ما ضاع حقٌّ وراءه مُطالب','التخطيط نصف الطريق، والعمل نصفه الآخر','ثق بنفسك، فأنت أقدر مما تظن','الأمانة تاج العمل','اليوم الذي تبذل فيه جهدك لا يضيع أبدًا','على قدر أهل العزم تأتي العزائم','النظام أساس الإنجاز','ابتسم، فاليوم فرصة جديدة','الكلمة الطيبة مفتاح القلوب','لا تقارن بدايتك بنهايات غيرك','الاجتهاد يسبق الموهبة إذا تكاسلت','اصنع من التحدي فرصة','الحق أحقّ أن يُتّبع','من صبر ظفر','التعلّم لا يتوقّف، والفرص لا تنتهي','دقّة التفاصيل تصنع جودة النتائج','العمل الصامت يُحدث أعلى صوت','قليلٌ دائم خيرٌ من كثيرٍ منقطع','الحكمة أن تعرف ماذا تقول، ومتى تقول','الطموح وقود الإنجاز','اجعل اليوم أفضل من الأمس، وغدًا أفضل من اليوم'];
+function uxWisdom(t){const d=Math.floor(Date.parse((t||todayISO())+'T00:00:00Z')/864e5);const q=UX_WISDOM[((d%UX_WISDOM.length)+UX_WISDOM.length)%UX_WISDOM.length];
+  return h('figure',{class:'ux-wisdom','aria-label':'حكمة اليوم'},h('figcaption',null,h('i'),'حكمة اليوم',h('i')),h('blockquote',null,q))}
 function viewHomeUX(mode){const el=h('div',{class:'ux-page ux-home'});const v={key:'home',el,refresh};
   function refresh(){UX.anim=!v._a;if(!loadingAll())v._a=true;el.classList.toggle('ux-anim',UX.anim);
     const t=todayISO(),now=Date.now();const cs=statRecs('cases'),oc=cs.filter(r=>isOpen('cases',r));const ex=statRecs('executions').filter(r=>r.status!=='ملغى');
@@ -4756,9 +4768,10 @@ function viewHomeUX(mode){const el=h('div',{class:'ux-page ux-home'});const v={k
     const ALL=uxAlerts();const AL={warn:ALL.list.filter(a=>a.sev==='warn'&&!UX.dismissed.has(a.id)).length,alert:ALL.list.filter(a=>a.sev==='alert'&&!UX.dismissed.has(a.id)).length,rec:ALL.recs.filter(r=>!UX.dismissed.has(r.id)).length};const [risk,riskD,riskC]=riskLevel(overdueCount(),mcount('h_result'));const vu=mrecs('v_unpaid');
     const can=S.canWrite!==false;
     const hero=h('section',{class:'ux-hero'},h('div',{class:'ux-hero-bg','aria-hidden':'true'}),
-      h('div',{class:'ux-hero-main'},h('div',{class:'ux-kick'},h('span',{class:'ux-live'},h('i'),'مباشر'),'لوحة القرار · إدارة الشؤون القانونية'),
+      h('div',{class:'ux-hero-main'},h('div',{class:'ux-hero-top'},h('div',{class:'ux-hero-id'},h('div',{class:'ux-kick'},h('span',{class:'ux-live'},h('i'),'مباشر'),'لوحة القرار · إدارة الشؤون القانونية'),
         h('h1',null,greet(),'، ',(S.me.name||'').split(' ')[0]||''),
-        h('p',{class:'ux-date'},icon('calendar'),fmtH(g2h(t))+' · '+fmtG(t),h('span',{class:'ux-clock','data-ux-clock':'full'},'')),
+        h('p',{class:'ux-date'},icon('calendar'),fmtH(g2h(t))+' · '+fmtG(t),h('span',{class:'ux-clock','data-ux-clock':'full'},''))),
+        uxWisdom(t)),
         h('div',{class:'ux-hero-tags'},h('button',{type:'button',class:'ux-risk '+riskC,onclick:()=>location.hash='alerts'},h('i'),'مستوى المتابعة: ',h('b',null,risk),' — ',riskD),
           next?h('button',{type:'button',class:'ux-next',onclick:()=>uxDrawer({title:'الجلسة القادمة',record:{mod:'hearings',r:next}})},icon('gavel'),'الجلسة القادمة بعد ',h('b',{'data-ux-count':hearingTs(next)},''),' · ',titleOf('cases',rec('cases',next.caseId))||''):null,
           ['violations','cases','executions'].some(m=>MODS[m]&&canSee(m))?h('button',{type:'button',class:'ux-next ux-full',onclick:uxOpenFullReport,title:'تقرير واحد من 4 صفحات: نظرة عامة ثم المخالفات ثم القضايا ثم التنفيذ'},'🧭 ',h('b',null,'التقرير المتكامل'),' · PDF من 4 صفحات'):null),
