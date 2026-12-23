@@ -527,3 +527,5 @@ dialog.cmdk .db{padding:12px 14px}
   .hwm{position:fixed;top:50%;opacity:1}
   body{background:#fff!important}
 }
+/* اشتراطات المادة 71 داخل المحضر */
+.art71{margin:16px 0 4px;border-inline-start:4px solid var(--cyan);background:var(--panel2)}
