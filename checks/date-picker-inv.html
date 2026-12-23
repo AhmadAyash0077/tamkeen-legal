@@ -16,7 +16,8 @@ document.getElementById('frm').addEventListener('change',function(e){if(e.target
 // يشغّل نفس كود نظام التحقيقات الحقيقي (من app.js) لخانات التاريخ والوقت
 fetch('../investigations/app.js').then(function(r){return r.text()}).then(function(s){
   var a=s.indexOf('  var PICK = {'),b=s.indexOf('  new MutationObserver(function (list) { list.forEach(function (m) { m.addedNodes.forEach(latinInputs)');
-  new Function(s.slice(a,b)+'\nlatinInputs(document.body);')();
+  var c=s.indexOf('  var AR_D = /'),d=s.indexOf('\n',s.indexOf('  function latn(v)'));
+  new Function(s.slice(c,d)+'\n'+s.slice(a,b)+'\nlatinInputs(document.body);')();
   log('investigations date code loaded');
   document.querySelectorAll('.dpick').forEach(function(p){var r=p.getBoundingClientRect(),q=p.parentNode.querySelector('.dbtn').getBoundingClientRect();log('picker over button: '+Math.round(r.left)+','+Math.round(r.top)+' '+Math.round(r.width)+'x'+Math.round(r.height)+' / button '+Math.round(q.left)+','+Math.round(q.top)+' '+Math.round(q.width)+'x'+Math.round(q.height))});
 });
