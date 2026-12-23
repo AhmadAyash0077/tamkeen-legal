@@ -13,15 +13,13 @@ fetch('../index.html').then(r=>r.text()).then(src=>{
   const h=(t,at,...k)=>{const e=document.createElement(t);for(const x in at||{})e.setAttribute(x,at[x]);k.flat().forEach(c=>c!=null&&e.append(c));return e};
   const todayISO=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Riyadh'});
   const uxWisdom=new Function('h','todayISO',src.slice(a,b)+';return uxWisdom')(h,todayISO);
-  const c=src.indexOf('function sv('),c2=src.indexOf('\n',c),d=src.indexOf('function uxScales(){'),d2=src.indexOf('function uxKpi(',d);
-  const uxScales=new Function('SVGNS',src.slice(c,c2)+'\n'+src.slice(d,d2)+';return uxScales')('http://www.w3.org/2000/svg');
   const days=(new URLSearchParams(location.search).get('day'))||todayISO();
   const hero=h('section',{class:'ux-hero'},h('div',{class:'ux-hero-bg','aria-hidden':'true'}),
     h('div',{class:'ux-hero-main'},h('div',{class:'ux-hero-top'},h('div',{class:'ux-hero-id'},h('div',{class:'ux-kick'},h('span',{class:'ux-live'},h('i'),'مباشر'),'لوحة القرار · إدارة الشؤون القانونية'),
       h('h1',null,'صباح الخير، أحمد'),h('p',{class:'ux-date'},'14 رجب 1448هـ · 23/12/2026م · 11:11:24 ص بتوقيت الرياض')),uxWisdom(days)),
       h('div',{class:'ux-hero-tags'},h('button',{class:'ux-risk bad'},h('i'),'مستوى المتابعة: ',h('b',null,'مرتفع'),' — بنود فائتة تحتاج قرارًا هذا الأسبوع'),h('button',{class:'ux-next'},'الجلسة القادمة بعد ',h('b',null,'22:13:35'),' · جلسة تجريبية'),h('button',{class:'ux-next ux-full'},'🧭 ',h('b',null,'التقرير المتكامل'),' · PDF من 4 صفحات')),
       h('div',{class:'ux-quick'},['قضية','جلسة','طلب تنفيذ','عقد','سند','مخالفة','طلب'].map(l=>h('a',{class:'ux-qa',href:'#'},'+ ',l)))),
-    h('div',{class:'ux-hero-art'},h('span',{class:'ux-logo-full',role:'img','aria-label':'شعار تمكين'}),uxScales(),h('blockquote',null,'«العدل أساس المُلك»')));
+    h('div',{class:'ux-hero-art'},h('div',{style:'height:70px;color:#fff;font:700 28px sans-serif'},'تمكين'),h('blockquote',null,'«العدل أساس المُلك»')));
   document.getElementById('host').append(hero);
 });
 </script></body></html>
