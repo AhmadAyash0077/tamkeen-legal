@@ -125,7 +125,7 @@ function icon(n) {
     book: 'M4 19.5A2.5 2.5 0 016.5 17H20V2H6.5A2.5 2.5 0 004 4.5v15zM20 17v5H6.5A2.5 2.5 0 014 19.5', chart: 'M3 3v18h18M7 15l4-4 3 3 5-6',
     bell: 'M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0', users: 'M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8',
     gear: 'M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z',
-    shield: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z', invest: 'M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h6M14 2l6 6v3M14 2v6h6M8 9h3M8 13h4M20 16.5a3.5 3.5 0 11-7 0 3.5 3.5 0 017 0zM19 19l3 3', log: 'M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8',
+    shield: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z', help: 'M12 22a10 10 0 100-20 10 10 0 000 20zM9.1 9a3 3 0 015.8 1c0 2-3 3-3 3M12 17h.01', invest: 'M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h6M14 2l6 6v3M14 2v6h6M8 9h3M8 13h4M20 16.5a3.5 3.5 0 11-7 0 3.5 3.5 0 017 0zM19 19l3 3', log: 'M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8',
     save: 'M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2zM17 21v-8H7v8M7 3v5h8', trash: 'M3 6h18M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6M10 11v6M14 11v6M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2',
     heart: 'M22 12h-4l-3 9L9 3l-3 9H2', search: 'M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.35-4.35', moon: 'M21 12.8A9 9 0 1111.2 3 7 7 0 0021 12.8z',
     menu: 'M3 12h18M3 6h18M3 18h18', person: 'M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z', x: 'M18 6L6 18M6 6l12 12',
@@ -2694,6 +2694,150 @@ if (window.INV_HOSTED) (function () {
     if ((m.notes || '').indexOf(note) < 0) m.notes = ((m.notes || '').trim() ? m.notes.trim() + '\n' : '') + note;
     dirty = true; audit('إدراج إجابات الموظف المكتوبة', curCase().no, (m.emp && m.emp.name) || '');
     renderTab(S.cases.get(S.route.arg)); toast('أُدرجت ' + added + ' إجابة' + (signed ? ' وتوقيع الموظف' : '') + '. احفظ المحضر.');
+  };
+
+  /* ================= الدليل داخل النظام: شرح كل صفحة، وجولة تعريفية، وقائمة البداية، وقسم التسليم ================= */
+  var HELP = {
+    dashboard: ['لوحة التحكم', 'ملخص كل شي في نظرة: عدد التحقيقات المفتوحة والمغلقة، والمتأخرة، وآخر التحقيقات تحديثاً.', ['اضغط أي رقم يوديك لقائمة التحقيقات المطابقة.', 'زر «تحقيق جديد» يبدأ تحقيق من هنا مباشرة.', 'قائمة «ابدأ من هنا» تظهر لمدير النظام لين يكمّل تجهيز النظام.']],
+    cases: ['التحقيقات', 'كل التحقيقات في جدول واحد، مع البحث والفلترة بالحالة.', ['اضغط رقم التحقيق عشان تفتح ملفه.', 'فلتر بالحالة: جديد، قيد الإجراء، بانتظار إفادة الموظف، بانتظار اعتماد القرار، مغلق.', 'تقدر تبحث من أي مكان بـ Ctrl + K.']],
+    'new': ['تحقيق جديد', 'تفتح هنا ملف تحقيق جديد، ويعطيه النظام رقماً تلقائياً.', ['عبّي تاريخ الفتح ومصدر البلاغ ووصف الواقعة.', 'أضف الموظف المحال للتحقيق، وتقدر تضيف أكثر من موظف.', 'أضف المخالفة واربطها بالموظف، ثم احفظ.', 'بعد الحفظ يفتح لك ملف التحقيق بكل تبويباته.']],
+    'case': ['ملف التحقيق', 'كل ما يخص التحقيق في تبويبات، بالترتيب من اليمين لليسار.', ['«محاضر التحقيق»: اكتب الأسئلة، وسجّل الإجابات بنفسك أو أرسل للموظف «رابط إجابة» يجاوب ويوقّع منه.', '«الأدلة والمرفقات»: ارفع صور الكاميرات والتقارير.', '«المستندات»: استدعاء، طلب إفادة، المحضر، القرار، كلها PDF وWord بشعار تمكين.', '«التوصية والقرار»: النتيجة والجزاء المقترح، ثم رفعه لصاحب الصلاحية.']],
+    edit: ['تعديل التحقيق', 'تعدّل بيانات البلاغ والموظفين والمخالفات. كل تعديل يحفظ نسخة سابقة في «النسخ السابقة».', ['عدّل ما تحتاجه ثم احفظ.', 'إذا خرجت بدون حفظ، يسألك النظام قبل ما يضيع التعديل.']],
+    decisions: ['التوصيات والقرارات', 'كل التوصيات المرفوعة وتنتظر قرار صاحب الصلاحية.', ['صاحب الصلاحية يفتح التوصية ويطّلع على الملف.', 'يختار: اعتماد القرار، أو إعادة للمحقق، أو رفض التوصية.', 'النظام ما يعتمد أي جزاء تلقائياً، لازم ضغطة صاحب الصلاحية.', 'بعد الاعتماد يُغلق التحقيق تلقائياً.']],
+    alerts: ['التنبيهات', 'كل شي يحتاج انتباهك: جلسات قريبة، تحقيقات متأخرة، قرارات تنتظر، ومهل إفادة.', ['اضغط التنبيه يوديك للتحقيق نفسه.']],
+    library: ['مكتبة الأنظمة واللوائح', 'النصوص الرسمية اللي يرجع لها النظام عند تسجيل المخالفات. النظام ما يكتب نصاً نظامياً من عنده.', ['زر «إضافة نظام العمل ولائحته التنفيذية» يضيفهم بنصهم الرسمي ورابط المصدر.', 'ارفع «لائحة تنظيم العمل» المعتمدة في تمكين من «إضافة نظام أو لائحة».', 'ابحث بكلمة مثل: الغياب، التأخر، الإنذار.']],
+    templates: ['قوالب الأسئلة', 'أسئلة جاهزة لكل نوع مخالفة، تختارها بضغطة داخل المحضر.', ['عدّل الأسئلة أو أضف أسئلة جديدة لكل مخالفة.', 'الأسئلة العامة تظهر مع كل التحقيقات.']],
+    reports: ['التقارير', 'إحصاءات التحقيقات حسب الحالة والمخالفة والإدارة، مع تصدير Excel.', ['اختر الفترة ثم اضغط تصدير.']],
+    employees: ['سجل الموظفين', 'كل موظف مر عليه تحقيق، وتحقيقاته السابقة ونتائجها.', ['مفيد لمعرفة التكرار قبل اقتراح الجزاء.']],
+    settings: ['الإعدادات والقوائم', 'قوائم النظام اللي تظهر في النماذج.', ['أنواع المخالفات ومصادر البلاغ والنتائج.', 'جدول الجزاءات: عبّيه من لائحة تنظيم العمل المعتمدة في تمكين، والنظام يقترح منه.', 'المهل: مهلة الإفادة ومدة إنجاز التحقيق.']],
+    users: ['المستخدمون والصلاحيات', 'مين يدخل النظام، وإيش يقدر يسوي.', ['«إضافة مستخدم»: تطلع له بيانات دخول مع زر «نسخ البيانات».', '«نسخ بيانات الدخول» جنب كل مستخدم: رسالة فيها الرابط واسمه.', '«تغيير الدور»: محقق، صاحب صلاحية، مطّلع، مدير النظام.', '«حذف الحساب» يمنعه من الدخول فوراً، وتبقى أعماله في السجل.']],
+    audit: ['سجل التدقيق', 'كل إجراء في النظام: مين سوّاه ومتى، وما ينحذف.', ['فلتر بالمستخدم أو التاريخ لما تحتاج تراجع شي.']],
+    backup: ['النسخ الاحتياطي', 'تنزيل نسخة كاملة من بيانات التحقيقات لجهازك، واستعادتها عند الحاجة.', ['خذ نسخة كل أسبوع على الأقل واحفظها في مكان آمن.', 'تقدر تحمي النسخة بكلمة مرور.']],
+    trash: ['المحذوفات', 'التحقيقات المحذوفة تبقى هنا، وتقدر ترجعها.', ['الحذف النهائي لمدير النظام فقط، وما يرجع بعده.']],
+    health: ['سلامة النظام', 'فحص سريع إن كل شي شغال: الاتصال، آخر نسخة احتياطية، والأخطاء المسجلة.', ['إذا طلع تنبيه أحمر، اتبع الشرح المكتوب جنبه.']],
+    help: ['دليل الاستخدام', 'كل شي عن النظام في صفحة وحدة.', ['ابدأ بالجولة التعريفية إذا أول مرة.']]
+  };
+  function helpBody(h) { return '<p style="margin:0 0 10px">' + esc(h[1]) + '</p><ol class="hlist">' + h[2].map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol><p class="note" style="margin:12px 0 0">للشرح الكامل افتح «دليل الاستخدام» من القائمة.</p>'; }
+  ACT.pageHelp = function () {
+    var h = HELP[S.route.name] || HELP.dashboard;
+    openDialog({ title: 'شرح الصفحة: ' + h[0], body: helpBody(h), foot: '<a class="btn" href="#help" data-close>دليل الاستخدام</a><button type="button" class="btn pri" data-close>فهمت</button>' });
+  };
+  var basePH = pageHead;
+  pageHead = function (t, sub, actions) {
+    var hb = HELP[S.route.name] ? '<button type="button" class="iconbtn helpq" data-act="pageHelp" title="شرح هذه الصفحة" aria-label="شرح هذه الصفحة">' + icon('help') + '</button>' : '';
+    return basePH(t, sub, (actions || '') + hb);
+  };
+  /* زر الشرح في الأعلى أيضاً، لكل الصفحات */
+  var baseShell2 = renderShell;
+  renderShell = function () {
+    baseShell2();
+    var tl = $('.top .toplogo'); if (tl && !$('#topHelp')) tl.insertAdjacentHTML('beforebegin', '<button type="button" class="iconbtn" id="topHelp" data-act="pageHelp" aria-label="شرح هذه الصفحة" title="شرح هذه الصفحة">' + icon('help') + '</button>');
+  };
+  var baseNav = navItems;
+  navItems = function () { return baseNav().concat([['g', 'المساعدة'], ['help', 'دليل الاستخدام', 'help']]); };
+
+  /* ---------- الجولة التعريفية ---------- */
+  function tourSteps() {
+    var s = [
+      ['.sysname', 'أهلاً بك في نظام التحقيقات', 'جولة سريعة تعرّفك على النظام في أقل من دقيقة. تقدر توقفها متى ما تبي، وترجع لها من «دليل الاستخدام».'],
+      ['#nav', 'القائمة', 'من هنا تتنقل بين كل الصفحات. اللي يظهر لك حسب دورك في النظام.'],
+      ['#nav a[href="#new"]', 'تحقيق جديد', 'كل شي يبدأ من هنا: تفتح ملف تحقيق، ويعطيه النظام رقماً تلقائياً.'],
+      ['#nav a[href="#cases"]', 'التحقيقات', 'كل التحقيقات في مكان واحد. افتح أي تحقيق وبتلقى المحاضر والأدلة والمستندات والقرار في تبويبات.'],
+      ['#nav a[href="#decisions"]', 'التوصيات والقرارات', 'هنا صاحب الصلاحية يعتمد القرار أو يعيده. ولا يُعتمد أي جزاء بدون ضغطته.'],
+      ['#nav a[href="#library"]', 'مكتبة الأنظمة', 'نظام العمل ولائحته ولوائح تمكين. النظام يعرض المواد بنصها ومصدرها ولا يكتب من عنده.'],
+      ['#q', 'البحث', 'ابحث برقم التحقيق أو اسم الموظف من أي صفحة، أو اضغط Ctrl + K.'],
+      ['#topHelp', 'زر الشرح', 'في أي صفحة تحتار فيها، اضغط هذا الزر ويطلع لك شرح الصفحة خطوة بخطوة.'],
+      ['#nav a[href="#help"]', 'دليل الاستخدام', 'الدليل الكامل، ودورة التحقيق، والصلاحيات، وكل شي يحتاجه اللي يستلم النظام.']
+    ];
+    return s.filter(function (x) { return document.querySelector(x[0]); });
+  }
+  function endTour() { var o = $('#tour'); if (o) o.remove(); try { localStorage.setItem('inv_tour_' + (S.me && S.me.id), '1'); } catch (e) { } }
+  function showTour(i) {
+    var steps = tourSteps(); if (!steps.length) return;
+    if (i >= steps.length) return endTour();
+    var st = steps[i], el = document.querySelector(st[0]); if (!el) return showTour(i + 1);
+    var side = $('#side'); if (side && side.contains(el) && window.innerWidth < 900) side.classList.add('open');
+    try { el.scrollIntoView({ block: 'nearest' }); } catch (e) { }
+    var r = el.getBoundingClientRect(), pad = 6;
+    var o = $('#tour'); if (!o) { o = document.createElement('div'); o.id = 'tour'; document.body.appendChild(o); }
+    var top = Math.min(window.innerHeight - 230, r.bottom + 14), left = Math.max(12, Math.min(window.innerWidth - 352, r.left + r.width / 2 - 170));
+    if (r.bottom + 240 > window.innerHeight) top = Math.max(12, r.top - 230);
+    o.innerHTML = '<div class="tour-hole" style="top:' + (r.top - pad) + 'px;left:' + (r.left - pad) + 'px;width:' + (r.width + 2 * pad) + 'px;height:' + (r.height + 2 * pad) + 'px"></div>' +
+      '<div class="tour-card" role="dialog" aria-live="polite" style="top:' + top + 'px;left:' + left + 'px"><small>' + (i + 1) + ' من ' + steps.length + '</small><b>' + esc(st[1]) + '</b><p>' + esc(st[2]) + '</p>' +
+      '<div class="row"><button type="button" class="btn pri sm" data-tour="next">' + (i === steps.length - 1 ? 'انتهينا' : 'التالي') + '</button>' + (i ? '<button type="button" class="btn sm" data-tour="prev">السابق</button>' : '') + '<button type="button" class="btn sm" data-tour="skip">تخطي الجولة</button></div></div>';
+    o.querySelector('[data-tour="next"]').onclick = function () { showTour(i + 1); };
+    var pv = o.querySelector('[data-tour="prev"]'); if (pv) pv.onclick = function () { showTour(i - 1); };
+    o.querySelector('[data-tour="skip"]').onclick = endTour;
+  }
+  ACT.startTour = function () { if (S.route.name !== 'dashboard') location.hash = '#dashboard'; setTimeout(function () { showTour(0); }, 350); };
+  window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('#tour')) endTour(); });
+  function maybeTour() {
+    try { if (!S.me || !S.role || localStorage.getItem('inv_tour_' + S.me.id)) return; } catch (e) { return; }
+    setTimeout(function () { if (!$('#tour') && !document.querySelector('dialog[open]')) showTour(0); }, 900);
+  }
+
+  /* ---------- قائمة «ابدأ من هنا» لمدير النظام ---------- */
+  function setupItems() {
+    var lib = Array.from(S.library.values()).filter(function (x) { return !x.deleted; });
+    var pens = setting('penalties') || {}, hasPen = Object.keys(pens).some(function (k) { return pens[k] && (pens[k].s || []).some(Boolean); });
+    var lb = setting('lastBackup');
+    return [
+      ['إضافة فريق التحقيق', 'أضف المحققين وصاحب الصلاحية من «المستخدمون والصلاحيات».', S.roles.size > 0, '#users'],
+      ['إضافة نظام العمل ولائحته', 'بضغطة من «مكتبة الأنظمة».', !!(S.library.get('boelaborlaw') && !S.library.get('boelaborlaw').deleted), '#library'],
+      ['رفع لائحة تنظيم العمل في تمكين', 'ارفعها من «مكتبة الأنظمة» واختر نوعها «لائحة تنظيم العمل».', lib.some(function (x) { return x.kind === 'لائحة تنظيم العمل' || x.kind === 'لائحة الجزاءات'; }), '#library'],
+      ['تعبئة جدول الجزاءات', 'من «الإعدادات والقوائم»، حسب لائحة تمكين المعتمدة.', hasPen, '#settings'],
+      ['فتح أول تحقيق', 'من «تحقيق جديد».', liveCases().length > 0, '#new'],
+      ['أخذ نسخة احتياطية', 'من «النسخ الاحتياطي»، ويفضّل كل أسبوع.', !!(lb && lb.at && Date.now() - lb.at < 14 * 864e5), '#backup']
+    ];
+  }
+  function setupCard() {
+    var it = setupItems(), done = it.filter(function (x) { return x[2]; }).length;
+    return '<div class="card setup" id="setupCard"><div class="pagehead" style="margin-bottom:8px"><div><h2>ابدأ من هنا</h2><p class="note" style="margin:0">خطوات تجهيز النظام، تختفي لما تكتمل. تم ' + done + ' من ' + it.length + '.</p></div><div class="row"><button type="button" class="btn sm" data-act="startTour">الجولة التعريفية</button><button type="button" class="btn sm" data-act="hideSetup">إخفاء</button></div></div>' +
+      '<div class="setup-bar"><i style="width:' + Math.round(done / it.length * 100) + '%"></i></div><ol class="setup-list">' + it.map(function (x) {
+        return '<li class="' + (x[2] ? 'ok' : '') + '"><span class="ck">' + (x[2] ? '✓' : '') + '</span><div><b>' + esc(x[0]) + '</b><small>' + esc(x[1]) + '</small></div>' + (x[2] ? '' : '<a class="btn sm" href="' + x[3] + '">ابدأ</a>') + '</li>';
+      }).join('') + '</ol></div>';
+  }
+  ACT.hideSetup = function () { try { localStorage.setItem('inv_setup_hidden', '1'); } catch (e) { } var c = $('#setupCard'); if (c) c.remove(); };
+  var baseDash = VIEWS.dashboard;
+  VIEWS.dashboard = function () {
+    baseDash();
+    var hidden = false; try { hidden = localStorage.getItem('inv_setup_hidden') === '1'; } catch (e) { }
+    var all = setupItems().every(function (x) { return x[2]; });
+    var v = $('#view');
+    if (v && S.role === 'admin' && !hidden && !all) v.insertAdjacentHTML('afterbegin', setupCard());
+    maybeTour();
+  };
+
+  /* ---------- صفحة دليل الاستخدام ---------- */
+  var ORDER = ['dashboard', 'new', 'case', 'cases', 'decisions', 'alerts', 'library', 'templates', 'reports', 'employees', 'settings', 'users', 'audit', 'backup', 'trash', 'health'];
+  VIEWS.help = function () {
+    var flow = [
+      ['فتح التحقيق', '«تحقيق جديد»: البلاغ والموظف والمخالفة.'],
+      ['المحضر', 'أسئلة من القوالب، والإجابات حضورياً أو عبر رابط الموظف.'],
+      ['الأدلة والمستندات', 'ارفع الأدلة، وطلّع الاستدعاء والمحضر PDF.'],
+      ['التوصية', 'النتيجة والجزاء المقترح، ثم رفعها.'],
+      ['القرار', 'صاحب الصلاحية يعتمد، ويُغلق التحقيق.']
+    ];
+    var roles = [['مدير النظام', 'كل الصلاحيات، ومعها المستخدمون والإعدادات والنسخ الاحتياطي والحذف النهائي.'], ['محقق', 'يفتح التحقيقات ويكتب المحاضر ويرسل روابط الإجابة ويصدّر المستندات.'], ['صاحب صلاحية', 'يطّلع على الملفات ويعتمد القرارات أو يعيدها أو يرفضها.'], ['مطّلع', 'يشوف فقط، بدون أي تعديل.']];
+    var pages = ORDER.filter(function (k) { return k === 'case' || navItems().some(function (x) { return x[0] === k; }); });
+    setView(pageHead('دليل الاستخدام', 'كل شي تحتاجه عشان تشتغل على النظام، أو تسلّمه لغيرك.', '<button type="button" class="btn pri" data-act="startTour">' + icon('help') + 'الجولة التعريفية</button><a class="btn" href="guide.pdf" target="_blank" rel="noopener">' + icon('file') + 'الدليل PDF</a>') +
+      '<div class="card"><h2>دورة التحقيق</h2><div class="flow">' + flow.map(function (f, i) { return '<div class="fstep"><span>' + (i + 1) + '</span><b>' + esc(f[0]) + '</b><small>' + esc(f[1]) + '</small></div>'; }).join('') + '</div></div>' +
+      '<div class="card"><h2>رابط إجابة الموظف</h2><ol class="hlist"><li>افتح المحضر واكتب الأسئلة، ثم «إنشاء رابط للموظف» وحدد المهلة.</li><li>انسخ الرسالة وأرسلها للموظف بالإيميل أو واتساب.</li><li>الموظف يفتح الرابط بدون حساب، يجاوب ويوقّع ويرسل مرة وحدة.</li><li>في المحضر اضغط «إدراج الإجابات في المحضر»، ثم احفظ واعتمد المحضر.</li></ol></div>' +
+      '<div class="card"><h2>شرح كل صفحة</h2><p class="note" style="margin-top:0">نفس الشرح يطلع لك من زر «؟» أعلى أي صفحة.</p><div class="hgrid">' + pages.map(function (k) {
+        var h = HELP[k]; return '<details class="hcard"><summary><b>' + esc(h[0]) + '</b><small>' + esc(h[1]) + '</small></summary><ol class="hlist">' + h[2].map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' + (k !== 'case' ? '<a class="btn sm" href="#' + k + '">افتح الصفحة</a>' : '') + '</details>';
+      }).join('') + '</div></div>' +
+      '<div class="card"><h2>الأدوار والصلاحيات</h2><div class="scroll"><table class="stack"><thead><tr><th>الدور</th><th>إيش يقدر يسوي</th></tr></thead><tbody>' + roles.map(function (r) { return '<tr><td><b>' + esc(r[0]) + '</b></td><td>' + esc(r[1]) + '</td></tr>'; }).join('') + '</tbody></table></div></div>' +
+      (S.role === 'admin' ? '<div class="card handover"><h2>لمن يستلم إدارة النظام</h2><ol class="hlist">' +
+        '<li><b>مدير النظام:</b> مالك «المساعد القانوني» يكون مدير النظام هنا تلقائياً. وتقدر تعطي أي شخص دور «مدير النظام» من «المستخدمون والصلاحيات».</li>' +
+        '<li><b>قبل ما تسلّم:</b> أضف المستلم بدور «مدير النظام»، وخلّه يدخل ويتأكد إن كل الصفحات تظهر له.</li>' +
+        '<li><b>الحسابات:</b> كل شخص له حساب خاص. لا تشاركون حساباً واحداً، لأن السجل يكتب اسم كل منفّذ.</li>' +
+        '<li><b>المغادرين:</b> احذف حساب أي موظف يترك الفريق من «المستخدمون والصلاحيات»، وأعماله تبقى في السجل.</li>' +
+        '<li><b>النسخ الاحتياطي:</b> خذ نسخة كل أسبوع من «النسخ الاحتياطي»، واحفظها في مجلد الشؤون القانونية.</li>' +
+        '<li><b>اللوائح:</b> أي تعديل على لائحة تمكين، ارفع النسخة الجديدة في المكتبة وحدّث جدول الجزاءات من «الإعدادات والقوائم».</li>' +
+        '<li><b>البيانات:</b> محفوظة في قاعدة بيانات «المساعد القانوني» بجداول منفصلة، وما يشوفها إلا من له دور في هذا النظام.</li>' +
+        '<li><b>سلامة النظام:</b> افتح «سلامة النظام» مرة بالشهر، وإذا طلع تنبيه أحمر اتبع الشرح جنبه.</li>' +
+        '</ol></div>' : '') +
+      '<p class="note" style="text-align:center">إعداد: أحمد عياش · إدارة الشؤون القانونية</p>');
   };
 
   /* شاشات المنع (مثل «ليس لديك دور») فيها زر خروج للدخول بحساب آخر */
