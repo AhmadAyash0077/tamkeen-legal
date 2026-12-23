@@ -2479,9 +2479,9 @@ if (window.INV_HOSTED) (function () {
   /* أسماء المستخدمين لصفحة المستخدمين */
   var namesLoaded = false;
   async function loadUsernames() {
-    var ids = Array.from(S.roles.keys()); if (!ids.length || !S.user.profiles) return;
+    var ids = Array.from(S.roles.keys()); if (S.me && S.me.id && ids.indexOf(S.me.id) < 0) ids.push(S.me.id); if (!ids.length || !S.user.profiles) return;
     var ps = await S.user.profiles(ids); Object.keys(ps).forEach(function (k) { if (ps[k].username) S.names.set(k + ':u', ps[k].username); });
-    namesLoaded = true; if (S.route.name === 'users') route(true);
+    namesLoaded = true; if (S.route.name === 'users' || S.route.name === 'handover') route(true);
   }
 
   var baseUsers = VIEWS.users;
@@ -2986,6 +2986,7 @@ if (window.INV_HOSTED) (function () {
   }
   VIEWS.handover = function () {
     if (!can('users')) return setView('<div class="alert warn">هذه الصفحة لمدير النظام.</div>');
+    if (!namesLoaded) loadUsernames().catch(function (e) { logError('handoverNames', e); });
     var c = liveCases(), open = c.filter(function (x) { return x.status !== 'closed'; });
     var st = {}; c.forEach(function (x) { st[x.status] = (st[x.status] || 0) + 1; });
     var users = Array.from(S.roles.entries()).filter(function (e) { return !e[1].revoked; });
@@ -2998,7 +2999,7 @@ if (window.INV_HOSTED) (function () {
       '<div class="hrep-head"><div><h1>تقرير تسليم نظام إدارة التحقيقات الإدارية</h1><p>' + esc(setting('company')) + ' · ' + esc(setting('dept')) + '</p><p>تاريخ التقرير: ' + fmtD(today()) + ' · ' + esc(hijri(today())) + ' · أعدّه: ' + esc(S.me.name || '') + '</p></div><img class="hlogo" src="' + esc(S.logo || 'logo.png') + '" alt="شعار تمكين"></div>' +
       '<div class="card"><h2>١. الوصول للنظام</h2><p>رابط النظام: <b dir="ltr">' + esc(appLink()) + '</b></p><p class="note">الدخول باسم مستخدم وكلمة مرور لكل شخص. مالك «المساعد القانوني» هو مدير النظام تلقائياً. كلمات المرور لا تظهر في هذا التقرير.</p></div>' +
       '<div class="card"><h2>٢. حالة تجهيز النظام</h2>' + tb(['الخطوة', 'الحالة'], setup.map(function (x) { return tr([esc(x[0]), x[2] ? '<span class="tag s-closed">مكتملة</span>' : '<span class="tag s-late">غير مكتملة</span> <small class="note">' + esc(x[1]) + '</small>']); })) + '</div>' +
-      '<div class="card"><h2>٣. المستخدمون والأدوار (' + users.length + ')</h2>' + tb(['الاسم', 'اسم المستخدم', 'الدور'], users.map(function (e) { return tr([esc(userName(e[0])), '<span dir="ltr">' + esc((S.names && S.names.get(e[0] + ':u')) || '—') + '</span>', esc(ROLE_L[e[1].role] || e[1].role || '—')]); })) + '</div>' +
+      '<div class="card"><h2>٣. المستخدمون والأدوار (' + (users.length + (S.isOwner ? 1 : 0)) + ')</h2>' + tb(['الاسم', 'اسم المستخدم', 'الدور'], (S.isOwner ? [tr([esc(S.me.name || '') + ' <small class="note">(أنت)</small>', '<span dir="ltr">' + esc((S.names && S.names.get(S.me.id + ':u')) || '—') + '</span>', 'مدير النظام <small class="note">(مالك المساعد القانوني)</small>'])] : []).concat(users.map(function (e) { return tr([esc(userName(e[0])), '<span dir="ltr">' + esc((S.names && S.names.get(e[0] + ':u')) || '—') + '</span>', esc(ROLE_L[e[1].role] || e[1].role || '—')]); }))) + '</div>' +
       '<div class="card"><h2>٤. التحقيقات</h2><div class="kv">' + STATUSES.map(function (s) { return '<div><span>' + s[1] + '</span><b>' + (st[s[0]] || 0) + '</b></div>'; }).join('') + '<div><span>الإجمالي</span><b>' + c.length + '</b></div><div><span>المتأخرة</span><b>' + c.filter(isLate).length + '</b></div></div>' +
       '<h3 style="margin-top:14px">التحقيقات المفتوحة والخطوة التالية في كل منها</h3>' + tb(['رقم التحقيق', 'المخالفة', 'الحالة', 'موعد الإنجاز', 'الخطوة التالية'], open.sort(function (a, b) { return (a.dueDate || '9') < (b.dueDate || '9') ? -1 : 1; }).map(function (x) { return tr(['<b>' + esc(x.no) + '</b>', esc(vNames(x)), esc(STATUS_L[x.status] || ''), fmtD(x.dueDate) + (isLate(x) ? ' <span class="tag s-late">متأخر</span>' : ''), esc(simpleNext(x))]); })) + '</div>' +
       '<div class="card"><h2>٥. مكتبة الأنظمة واللوائح (' + lib.length + ')</h2>' + tb(['العنوان', 'النوع'], lib.map(function (x) { return tr([esc(x.title || '—'), esc(x.kind || '—')]); })) + '</div>' +
