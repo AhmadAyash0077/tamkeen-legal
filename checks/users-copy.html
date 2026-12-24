@@ -1,0 +1,24 @@
+<!doctype html><html lang="ar" dir="rtl" data-ui="glass" data-skin="silver" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تجربة نسخ بيانات الدخول (بيانات تجريبية)</title>
+<link rel="stylesheet" href="../glass-ui.css"><link rel="stylesheet" href="../future-skin.css">
+<style>body{margin:0;padding:24px;background:#050608;color:#f0f3f8}#host{max-width:1300px}#log{white-space:pre-wrap;font:13px/1.6 monospace;background:#11151b;border:1px solid #2a313b;border-radius:10px;padding:12px;margin-top:14px}</style></head><body><div id="host"></div><div id="log">النص المنسوخ يظهر هنا</div>
+<script>
+// يشغّل كود لوحة «المستخدمون وطلبات الدخول» الحقيقي من index.html على مستخدمين تجريبيين، بدون قاعدة بيانات
+fetch('../index.html').then(r=>r.text()).then(src=>{
+  const doc=new DOMParser().parseFromString(src,'text/html');
+  doc.querySelectorAll('style').forEach(st=>document.head.appendChild(document.importNode(st,true)));
+  const R=document.documentElement.style;[['--ux-gold','#c9d1dd'],['--surface','#0f1217'],['--surface-2','#161a21'],['--line','#232933'],['--ink','#f0f3f8'],['--ink-2','#9aa6b8'],['--accent','#dfe5ee'],['--bg','#050608']].forEach(([k,v])=>R.setProperty(k,v));
+  const line=k=>{const i=src.indexOf(k);return src.slice(i,src.indexOf('\n',i))};
+  const ic=src.indexOf('const IC={'),icE=src.indexOf('\n};',ic)+3;
+  const hS=src.indexOf('function h(tag,props,...kids){'),hE=src.indexOf('\n}',hS)+2;
+  const uS=src.indexOf('/* ========== 4) المستخدمون'),uE=src.indexOf('\n',src.indexOf('async function uxReqBadge('));
+  const code=[src.slice(ic,icE),line('function icon(n){'),src.slice(hS,hE),line('function chip(nameOrMod'),line('function ph(title,ic'),line('function toast(msg'),line('function uxModal(title'),src.slice(uS,uE)].join('\n');
+  const L=document.getElementById('log');
+  navigator.clipboard.writeText=t=>{L.textContent='آخر نص منسوخ:\n'+t;return Promise.resolve()};
+  const C={active:()=>true,email:()=>'ahmed@users.tamkeen.local',requests:async()=>[],members:async()=>[{email:'ahmed@users.tamkeen.local',name:'أحمد عياش',role:'owner'},{email:'zaher@users.tamkeen.local',name:'أ. زاهر بن زاهر',role:'viewer'},{email:'sultan@users.tamkeen.local',name:'سلطان القصيمي',role:'editor'}]};
+  window.__CLOUD=C;
+  const fn=new Function('META','S','UX','audit','fmtTs','UX_SQL',code+';return uxUsersPanel');
+  const panel=fn({}, {me:{isOwner:true,name:'أحمد عياش'}}, {}, ()=>{}, t=>t, '')();
+  document.getElementById('host').append(panel);
+});
+</script></body></html>
