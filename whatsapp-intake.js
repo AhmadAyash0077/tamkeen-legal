@@ -223,8 +223,9 @@
     if (p.caseNo && root.normDigits && root.normDigits(c.caseNo || '').replace(/\s/g,'') !== p.caseNo) return;
     pendingHearing = null;
     try {
-      const hid = await root.hearingNoticeSave({caseId:id, date:p.date, time:p.time, link:p.link, place:p.place, message:p.message});
-      root.toast && root.toast('أُضيفت جلسة ' + fmtDate(p.date) + ' الساعة ' + p.time + ' للقضية');
+      const res = await root.hearingNoticeSave({caseId:id, date:p.date, time:p.time, link:p.link, place:p.place, message:p.message});
+      const hid = typeof res === 'string' ? res : res.id, moved = (res && res.moved) || [], failed = (res && res.failed) || [];
+      root.toast && root.toast('أُضيفت جلسة ' + fmtDate(p.date) + ' الساعة ' + p.time + ' للقضية' + (moved.length ? '، وصارت الجلسة السابقة «مؤجلة»' : '') + (failed.length ? '. تعذر تحديث الجلسة السابقة؛ عدّلها يدويًا' : ''));
       return hid;
     } catch (e){ root.toast && root.toast('لم تُضف الجلسة: ' + e.message); }
   }
@@ -264,8 +265,11 @@
           const time = timeIn.value;
           if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) throw new Error('أدخل وقت الجلسة.');
           if (mod === 'cases'){
-            const hid = await root.hearingNoticeSave({caseId:id, date:p.date, time, link:p.link || '', place:p.place || '', message: raw});
-            out.replaceChildren(box('ok', root.h('span', null, 'أُضيفت الجلسة. ', root.h('a', {href:'#hearings-' + hid}, 'فتح الجلسة'))));
+            const res = await root.hearingNoticeSave({caseId:id, date:p.date, time, link:p.link || '', place:p.place || '', message: raw});
+            const hid = typeof res === 'string' ? res : res.id, moved = (res && res.moved) || [], failed = (res && res.failed) || [];
+            out.replaceChildren(box('ok', root.h('span', null, 'أُضيفت الجلسة. ', root.h('a', {href:'#hearings-' + hid}, 'فتح الجلسة'),
+              moved.length ? ' وصارت الجلسة السابقة (' + moved.map(r => fmtDate(root.dateG ? root.dateG(r.date) : '')).join('، ') + ') «مؤجلة».' : '',
+              failed.length ? ' تعذر تحديث الجلسة السابقة إلى «مؤجلة»؛ عدّلها يدويًا.' : '')));
           } else {
             const fresh = root.rec('taradi', id);
             const hist = Array.isArray(fresh.dateHistory) ? fresh.dateHistory.slice() : [];

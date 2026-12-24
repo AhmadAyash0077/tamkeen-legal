@@ -3750,7 +3750,16 @@ async function hearingNoticeSave(d){
   const res=await writeDoc('hearings',id,{caseId:d.caseId,date:{orig:'g',g:d.date,h:g2h(d.date),verified:true},time:d.time,place:d.place||'',link:d.link||'',status:'مجدولة',source:'إشعار جلسة',noticeMessage:d.message||'',noticeExtractedText:d.extracted||''},null,{create:true});
   if(res.exists)throw new Error('هذا الموعد أُضيف مسبقًا.');
   if(!res.ok)throw new Error('تعذر حفظ الجلسة؛ بياناتك ما زالت هنا لإعادة المحاولة.');
-  audit('إضافة من إشعار','hearings',id,d.date+' '+d.time);return id;
+  audit('إضافة من إشعار','hearings',id,d.date+' '+d.time);
+  /* الجلسة السابقة لنفس القضية (اليوم أو بعده) تصير مؤجلة؛ الجلسات الأقدم تبقى لتسجيل نتيجتها */
+  const at=r=>{const g=dateG(r.date);return g?Date.parse(`${g}T${/^\d{2}:\d{2}$/.test(r.time||'')?r.time:'23:59'}:00+03:00`):null},newTs=Date.parse(`${d.date}T${d.time}:00+03:00`),today=new Date(Date.now()+3*36e5).toISOString().slice(0,10),moved=[],failed=[];
+  const prev=recs('hearings').filter(r=>r.id!==id&&!r.deleted&&r.caseId===d.caseId&&r.status==='مجدولة'&&!String(r.result||'').trim()&&at(r)!=null&&at(r)<newTs&&dateG(r.date)>=today).sort((a,b)=>at(b)-at(a))[0];
+  if(prev){
+    const note=`تحدد موعد جديد ${d.date.slice(8)}/${d.date.slice(5,7)}/${d.date.slice(0,4)} الساعة ${d.time} (من إشعار الجلسة)`;
+    const up=await writeDoc('hearings',prev.id,{status:'مؤجلة',result:note,postponedTo:id},prev.rev);
+    if(up&&up.ok){moved.push(prev);audit('تأجيل من إشعار','hearings',prev.id,note)}else failed.push(prev);
+  }
+  return {id,moved,failed};
 }
 function taradiImageFields(raw){
   const lines=String(raw||'').replace(/[\u200e\u200f\u202a-\u202e]/g,'').split(/\r?\n/).map(l=>l.replace(/^[^\u0600-\u06ffA-Za-z0-9]+/,'').trim()).filter(Boolean);
@@ -3802,8 +3811,8 @@ function hearingNoticePanel(mod='hearings'){
   function lock(v){busy=v;button.disabled=v;files.disabled=v;text.disabled=v}
   async function persist(d){
     lock(true);try{
-      savedId=await (isTaradi?taradiNoticeSave(d):hearingNoticeSave(d));review.replaceChildren();button.disabled=true;
-      report(h('span',null,isTaradi&&(!d.plaintiff||!d.defendant||!d.subject)?'تم حفظ الجلسة بالموعد ورقم الطلب. بيانات الأطراف أو الموضوع غير واردة في الإشعار وتحتاج استكمالًا. ':'تم حفظ الجلسة. ',h('a',{href:'#'+mod+'-'+savedId},'فتح الجلسة')),'ok');
+      const out=await (isTaradi?taradiNoticeSave(d):hearingNoticeSave(d));savedId=typeof out==='string'?out:out.id;const moved=out&&out.moved||[],failed=out&&out.failed||[];review.replaceChildren();button.disabled=true;
+      report(h('span',null,isTaradi&&(!d.plaintiff||!d.defendant||!d.subject)?'تم حفظ الجلسة بالموعد ورقم الطلب. بيانات الأطراف أو الموضوع غير واردة في الإشعار وتحتاج استكمالًا. ':'تم حفظ الجلسة. ',h('a',{href:'#'+mod+'-'+savedId},'فتح الجلسة'),moved.length?h('span',null,' وتحدّثت الجلسة السابقة ('+moved.map(r=>fmtG(dateG(r.date))).join('، ')+') إلى «مؤجلة».'):null),'ok');if(failed.length)report(h('span',null,'تعذر تحديث الجلسة السابقة إلى «مؤجلة»؛ عدّلها يدويًا: ',...failed.map(r=>h('a',{href:'#hearings-'+r.id},fmtG(dateG(r.date))))),'warn');
       if(images.length)await uploadFiles(images,[mod+':'+savedId],report,'إشعار جلسة');
       text.value='';files.value='';images=[];selected.textContent='';
     }catch(e){report(e.message,'bad')}finally{lock(false)}
@@ -7045,7 +7054,7 @@ boot().then(()=>{if(db)try{sessionStorage.removeItem('tl_boot_retry')}catch(e){}
 <script src="autofill.js?v=1"></script>
 <script src="ocr-boost.js?v=4"></script>
 <script src="entry-ux.js?v=1"></script>
-<script src="whatsapp-intake.js?v=11"></script>
+<script src="whatsapp-intake.js?v=12"></script>
 <script src="contract-reader.js?v=11"></script>
 <script src="ai-employees.js?v=6"></script>
 <link rel="stylesheet" href="polish.css?v=9"><script src="polish.js?v=4"></script>
