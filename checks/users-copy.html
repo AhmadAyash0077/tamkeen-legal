@@ -15,7 +15,7 @@ fetch('../index.html').then(r=>r.text()).then(src=>{
   const code=[src.slice(ic,icE),line('function icon(n){'),src.slice(hS,hE),line('function chip(nameOrMod'),line('function ph(title,ic'),line('function toast(msg'),line('function uxModal(title'),src.slice(uS,uE)].join('\n');
   const L=document.getElementById('log');
   navigator.clipboard.writeText=t=>{L.textContent='آخر نص منسوخ:\n'+t;return Promise.resolve()};
-  const C={active:()=>true,email:()=>'ahmed@users.tamkeen.local',requests:async()=>[],members:async()=>[{email:'ahmed@users.tamkeen.local',name:'أحمد عياش',role:'owner'},{email:'zaher@users.tamkeen.local',name:'أ. زاهر بن زاهر',role:'viewer'},{email:'sultan@users.tamkeen.local',name:'سلطان القصيمي',role:'editor'}]};
+  const C={active:()=>true,adminCreateUser:async()=>{},resolveRequest:async()=>{},email:()=>'ahmed@users.tamkeen.local',requests:async()=>[],members:async()=>[{email:'ahmed@users.tamkeen.local',name:'أحمد عياش',role:'owner'},{email:'zaher@users.tamkeen.local',name:'أ. زاهر بن زاهر',role:'viewer'},{email:'sultan@users.tamkeen.local',name:'سلطان القصيمي',role:'editor'}]};
   window.__CLOUD=C;
   const fn=new Function('META','S','UX','audit','fmtTs','UX_SQL',code+';return uxUsersPanel');
   const panel=fn({}, {me:{isOwner:true,name:'أحمد عياش'}}, {}, ()=>{}, t=>t, '')();
