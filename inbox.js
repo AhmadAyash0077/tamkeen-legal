@@ -8,7 +8,26 @@
     attest: ['تصديق غرفة', '#64d2ff', null],
     hr: ['طلب موارد بشرية', '#8e8e93', null],
     wholesale: ['طلب جملة', '#30d158', 'contracts'],
+    bond_update: ['تحديث سند', '#ff8a6b', 'contracts'],
+    attest_doc: ['ورقة تصديق', '#5fe3c0', 'contracts'],
   };
+  const WH_KINDS = ['wholesale', 'bond_update', 'attest_doc'];
+  const toFiles = fs => fs.filter(f => f.b64).map(f => { const bin = atob(f.b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new File([u], f.name, { type: f.mime || '' }); });
+  const money = n => Number(n || 0).toLocaleString('en-US') + ' ر.س';
+  const metaLines = r => { const m = r.meta || {}; const g = m.guarantor; return [m.entity ? 'نوع المنشأة: ' + m.entity : '', m.amount ? 'مبلغ السند: ' + money(m.amount) : '', g ? 'الكفيل الضامن: ' + [g.name, g.nat, g.id, g.mobile].filter(Boolean).join(' / ') : ''].filter(Boolean); };
+  // يرفع أوراق الطلب لملف العميل ويربط المهمة بالملف
+  async function attachToContract(r, category, after, msg) {
+    const cid = (r.meta || {}).contract_id;
+    if (!cid || !/^[\w-]+$/.test(cid)) { msg.textContent = 'الملف غير معروف'; return false; }
+    if (typeof uploadFiles !== 'function' || typeof rec !== 'function' || !rec('contracts', cid)) { msg.textContent = 'الملف غير موجود في البرنامج'; return false; }
+    const fs = filesCache[r.id] || (filesCache[r.id] = await cloud().inboxFiles(r.id) || []);
+    const files = toFiles(fs); if (!files.length) { msg.textContent = 'ما فيه أوراق'; return false; }
+    let bad = false; await uploadFiles(files, ['contracts:' + cid], (t, c) => { msg.textContent = t; if (c === 'bad') bad = true; }, category);
+    if (bad) return false;
+    if (after) { const ok = await after(cid); if (!ok) { msg.textContent = 'انرفعت الأوراق لكن تعذر تحديث الملف'; return false; } }
+    await window.__inboxLink(r.id, 'contracts/' + cid);
+    return cid;
+  }
   const STATUS = { new: 'جديد', done: 'تم', converted: 'تم التحويل' };
   const cloud = () => window.__CLOUD && window.__CLOUD.inboxList ? window.__CLOUD : null;
   let cache = [];
@@ -84,12 +103,36 @@
         ev.target.disabled = true; msg.textContent = 'جارٍ تجهيز الأوراق…';
         try {
           const fs = filesCache[r.id] || (filesCache[r.id] = await cloud().inboxFiles(r.id) || []);
-          const files = fs.filter(f => f.b64).map(f => { const bin = atob(f.b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new File([u], f.name, { type: f.mime || '' }); });
-          const note = [r.summary, 'المرسل: ' + (r.sender || '') + ' — ' + fmt(r.received_at), r.ref_no ? 'السجل التجاري: ' + r.ref_no : '', 'اسم المنشأة: ' + (r.party || '')].filter(Boolean).join('\n');
+          const files = toFiles(fs);
+          const note = [r.summary, ...metaLines(r), 'المرسل: ' + (r.sender || '') + ' — ' + fmt(r.received_at), r.ref_no ? 'السجل التجاري: ' + r.ref_no : '', 'اسم المنشأة: ' + (r.party || '')].filter(Boolean).join('\n');
           msg.textContent = ''; ev.target.disabled = false;
           window.WholesaleReception.open({ message: note, files, inboxId: r.id });
         } catch (e) { msg.textContent = 'تعذر تحميل الأوراق، أعد المحاولة'; ev.target.disabled = false; }
       } }, '📦 افتح ملف جملة'));
+    }
+    if (r.kind === 'bond_update' && r.status === 'new' && !unl) {
+      act.push(h('button', { class: 'btn primary sm', onclick: async ev => {
+        ev.target.disabled = true; msg.textContent = 'جارٍ رفع السند للملف…';
+        try { const cid = await attachToContract(r, typeof BOND_CAT !== 'undefined' ? BOND_CAT : 'سند لأمر أو ضمان', null, msg); if (cid) { toast('انحفظت الأوراق في الملف. كمّل «تحديث سند فقط» بالمبلغ'); location.hash = '#contracts-' + cid; } else ev.target.disabled = false; }
+        catch (e) { msg.textContent = 'تعذر الرفع، أعد المحاولة'; ev.target.disabled = false; }
+      } }, '✍️ أضف السند للملف وافتحه'));
+    }
+    if (r.kind === 'attest_doc' && r.status === 'new' && !unl) {
+      act.push(h('button', { class: 'btn primary sm', onclick: async ev => {
+        ev.target.disabled = true; msg.textContent = 'جارٍ رفع ورقة التصديق…';
+        try {
+          const cid = await attachToContract(r, 'تصديق الغرفة', async id => {
+            const f = rec('contracts', id); const st = { ...(f.stages || {}) }; if (st.chamberAt) return true;
+            st.chamberAt = todayISO(); st.chamberBy = S.me.id;
+            const w = await writeDoc('contracts', id, { stages: st }, f.rev, { force: true });
+            if (w && w.ok) { try { audit('تأكيد مرحلة: تصديق الغرفة التجارية (من رابط الجملة)', 'contracts', id, st.chamberAt); } catch (x) {} return true; } return false;
+          }, msg);
+          if (cid) { toast('انحفظت ورقة التصديق في الملف وانقفلت خطوة التصديق'); await load(); redraw(); } else ev.target.disabled = false;
+        } catch (e) { msg.textContent = 'تعذر الرفع، أعد المحاولة'; ev.target.disabled = false; }
+      } }, '🏛️ أضف للملف واقفل التصديق'));
+    }
+    if ((r.kind === 'bond_update' || r.kind === 'attest_doc') && r.status === 'new' && (r.meta || {}).contract_id && /^[\w-]+$/.test(r.meta.contract_id)) {
+      act.push(h('a', { class: 'btn sm', href: '#contracts-' + r.meta.contract_id }, 'فتح الملف'));
     }
     if (pre) {
       act.push(h('button', { class: 'btn primary sm', onclick: () => { S.prefill = pre; location.hash = 'new-' + pre.mod; } },
@@ -109,13 +152,13 @@
     }
     if (r.source !== 'link') act.push(h('button', { class: 'btn sm ghost', title: 'ينسخ عنوان الرسالة لتبحث عنه في بريدك', onclick: async () => { try { await navigator.clipboard.writeText(r.subject); msg.textContent = 'نُسخ عنوان الإيميل، الصقه في بحث بريدك'; } catch (e) { msg.textContent = r.subject; } } }, 'نسخ عنوان الإيميل'));
     const filesBox = h('div', { class: 'small' });
-    if ((r.kind === 'execution' || r.kind === 'wholesale') && window.__CLOUD && window.__CLOUD.inboxFiles) {
+    if ((r.kind === 'execution' || WH_KINDS.includes(r.kind)) && window.__CLOUD && window.__CLOUD.inboxFiles) {
       const paint = fs => {
         if (!fs || !fs.length) return;
-        const wh = r.kind === 'wholesale';
+        const wh = WH_KINDS.includes(r.kind);
         filesBox.replaceChildren(h('b', null, wh ? 'الأوراق المرفوعة: ' : 'المرفقات في الإيميل: '),
           ...fs.map(f => h('div', { class: 'muted' }, '📎 ' + f.name + (f.size_bytes ? ' — ' + kb(f.size_bytes) : ''))),
-          h('div', { class: 'muted' }, wh ? 'اضغط «افتح ملف جملة» والبرنامج يقرأها ويعبي البيانات.' : 'اضغط «فتح الإيميل» لتحميلها، وارفعها مع السجل بعد الحفظ.'));
+          h('div', { class: 'muted' }, wh ? (r.kind === 'wholesale' ? 'اضغط «افتح ملف جملة» والبرنامج يقرأها ويعبي البيانات.' : r.kind === 'attest_doc' ? 'اضغط «أضف للملف واقفل التصديق» وتنحفظ في ملف العميل.' : 'اضغط «أضف السند للملف وافتحه»، وبعدها «تحديث سند فقط» بالمبلغ.') : 'اضغط «فتح الإيميل» لتحميلها، وارفعها مع السجل بعد الحفظ.'));
       };
       if (filesCache[r.id]) paint(filesCache[r.id]);
       else window.__CLOUD.inboxFiles(r.id).then(fs => { filesCache[r.id] = fs || []; paint(filesCache[r.id]); }).catch(() => {});
@@ -125,6 +168,7 @@
         h('b', null, r.subject),
         h('span', { class: 'small muted' }, k[0] + ' • ' + (STATUS[r.status] || r.status))),
       r.party ? h('div', { class: 'small' }, 'الطرف: ' + r.party + (r.branch ? ' — فرع ' + r.branch : '')) : null,
+      ...metaLines(r).map(t => h('div', { class: 'small' }, t)),
       r.summary ? h('div', { class: 'small muted' }, r.summary) : null,
       filesBox,
       h('div', { class: 'small muted' }, (r.source === 'link' ? 'من رابط الجملة — ' + (r.sender || '') : r.source === 'alaa' ? 'من الإدارة' : 'من سمارت اتش ار') + ' • ' + fmt(r.received_at)),
@@ -166,13 +210,13 @@
   // شريط في صفحة العقود إذا فيه طلبات جملة جديدة
   function contractsBanner() {
     if (!/^#contracts(~\w+)?$/.test(location.hash) || !S.me.isOwner) return;
-    const n = cache.filter(r => r.kind === 'wholesale' && r.status === 'new').length;
+    const n = cache.filter(r => WH_KINDS.includes(r.kind) && r.status === 'new').length;
     const v = document.getElementById('view'); if (!v) return;
     const old = v.querySelector('.wh-inbound'); if (old) old.remove();
     if (!n) return;
     const head = v.querySelector('.page-head');
     const b = h('a', { class: 'panel wh-inbound', href: '#inbox~wholesale', style: 'display:flex;gap:10px;align-items:center;border-inline-start:4px solid #30d158;text-decoration:none;color:inherit;margin:8px 0' },
-      h('b', null, '📥 طلبات واردة من قسم الجملة: ' + n), h('span', { class: 'small muted' }, 'افتحها وحوّلها لملف بضغطة ←'));
+      h('b', null, '📥 طلبات واردة من قسم الجملة: ' + n), h('span', { class: 'small muted' }, 'طلبات جديدة وتحديث سندات وأوراق تصديق ←'));
     if (head && head.parentNode) head.after(b); else v.prepend(b);
   }
   window.addEventListener('hashchange', () => setTimeout(contractsBanner, 300));
@@ -181,12 +225,12 @@
     const list = h('div', { style: 'display:flex;flex-direction:column;gap:10px' });
     const info = h('p', { class: 'small muted' });
     let filter = 'open';
-    const filters = [['open', 'المفتوحة'], ['wholesale', 'طلبات الجملة'], ['execution', 'طلبات التنفيذ'], ['investigation', 'التحقيقات'], ['all', 'الكل']];
+    const filters = [['open', 'المفتوحة'], ['wholesale', 'قسم الجملة'], ['execution', 'طلبات التنفيذ'], ['investigation', 'التحقيقات'], ['all', 'الكل']];
     if (/~wholesale$/.test(location.hash)) filter = 'wholesale';
     const bar = h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' });
     function draw() {
       bar.replaceChildren(...filters.map(([k, l]) => h('button', { class: 'btn sm' + (k === filter ? ' primary' : ' ghost'), onclick: () => { filter = k; draw(); } }, l)));
-      const rows = cache.filter(r => filter === 'all' ? true : filter === 'open' ? r.status === 'new' : r.kind === filter);
+      const rows = cache.filter(r => filter === 'all' ? true : filter === 'open' ? r.status === 'new' : filter === 'wholesale' ? WH_KINDS.includes(r.kind) : r.kind === filter);
       info.textContent = rows.length ? rows.length + ' طلب' : 'لا توجد طلبات هنا.';
       list.replaceChildren(...rows.map(r => card(r, draw)));
     }
