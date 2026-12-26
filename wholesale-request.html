@@ -254,21 +254,21 @@ html{overflow-x:hidden}
   }
 
   // خانة المبلغ والكفيل الضامن
-  function amountBox(host) {
+  function amountBox(host, onLimit) {
     const wrap = el('div');
     const f = el('div', 'f'); const inp = el('input', 'ltr'); inp.type = 'tel'; inp.inputMode = 'decimal'; inp.maxLength = 16; inp.placeholder = ' ';
     const lb = el('label'); lb.append('مبلغ السند (ر.س) '); const rq = el('span', 'req', '*'); lb.append(rq);
     f.append(inp, lb);
     const hint = el('div', 'amt-hint', '');
     const g = el('div', 'guar'); g.hidden = true;
-    const gh = el('div', 'gh', '🛡️ الكفيل الضامن'); const gs = el('div', 'gs', 'المبلغ 150 ألف أو أكثر، فلازم بيانات الكفيل الضامن.');
+    const gh = el('div', 'gh', '🛡️ الكفيل الضامن'); const gs = el('div', 'gs', 'المبلغ 150 ألف أو أكثر، فلازم بيانات الكفيل الضامن وصورة هويته في الأوراق.');
     const mk = (label, cls, mode, max, req) => { const d = el('div', 'f'); const i = el('input', cls || ''); i.type = 'text'; if (mode) i.inputMode = mode; i.maxLength = max; i.placeholder = ' '; const l = el('label'); l.append(label + ' '); if (req) l.append(el('span', 'req', '*')); d.append(i, l); return [d, i]; };
     const [d1, gName] = mk('اسم الكفيل', '', '', 120, true), [d2, gId] = mk('رقم هوية الكفيل (10 أرقام)', 'ltr', 'numeric', 10, true), [d3, gNat] = mk('الجنسية', '', '', 40), [d4, gMob] = mk('جوال الكفيل', 'ltr', 'tel', 16);
     const r1 = el('div', 'row'); r1.append(d3, d4);
     g.append(gh, gs, d1, d2, r1);
     wrap.append(f, hint, g); host.replaceWith(wrap);
     const val = () => Number(digits(inp.value).replace(/[^0-9.]/g, '')) || 0;
-    inp.addEventListener('input', () => { const v = val(); hint.textContent = v ? v.toLocaleString('en-US') + ' ر.س' : ''; g.hidden = v < G_LIMIT; });
+    inp.addEventListener('input', () => { const v = val(); hint.textContent = v ? v.toLocaleString('en-US') + ' ر.س' : ''; const was = !g.hidden; g.hidden = v < G_LIMIT; if (onLimit && was !== !g.hidden) onLimit(!g.hidden); });
     return {
       get amount() { return val(); },
       check(say) {
@@ -280,7 +280,7 @@ html{overflow-x:hidden}
         return true;
       },
       get guarantor() { return val() >= G_LIMIT ? { name: gName.value.trim(), id: digits(gId.value).replace(/\D/g, ''), nat: gNat.value.trim(), mobile: digits(gMob.value).replace(/[^0-9+]/g, '') } : null; },
-      reset() { [inp, gName, gId, gNat, gMob].forEach(i => i.value = ''); hint.textContent = ''; g.hidden = true; }
+      reset() { [inp, gName, gId, gNat, gMob].forEach(i => i.value = ''); hint.textContent = ''; g.hidden = true; if (onLimit) onLimit(false); }
     };
   }
 
@@ -379,12 +379,13 @@ html{overflow-x:hidden}
 
   // ===== طلب جديد =====
   const fNew = $('fNew'), uNew = sendBox(fNew.querySelector('[data-sendbox]'), 'إرسال الطلب');
-  const aNew = amountBox(fNew.querySelector('[data-amount]'));
+  const aNew = amountBox(fNew.querySelector('[data-amount]'), on => { NEW_DOCS.find(d => d.k === 'gid').hidden = !on; dNew.refresh(); });
   const NEW_DOCS = [
     { k: 'cr', t: 'السجل التجاري', ic: '📜' }, { k: 'id', t: 'هوية المسؤول', ic: '🪪' },
     { k: 'balady', t: 'رخصة بلدي', ic: '🏛️' }, { k: 'vat', t: 'شهادة الضريبة', ic: '🧾' },
     { k: 'addr', t: 'العنوان الوطني', ic: '📍' }, { k: 'shop', t: 'صورة المحل', ic: '🏪' },
     { k: 'aoa', t: 'عقد التأسيس', ic: '📑', wide: true, hidden: true },
+    { k: 'gid', t: 'هوية الكفيل الضامن', ic: '🛡️', wide: true, hidden: true },
     { k: 'other', t: 'أوراق ثانية', ic: '📎', wide: true, extra: true }
   ];
   const dNew = docsBox(fNew.querySelector('[data-docs]'), fNew.querySelector('[data-cnt]'), NEW_DOCS, uNew.say);
@@ -407,9 +408,9 @@ html{overflow-x:hidden}
 
   // ===== تحديث سند =====
   const fBond = $('fBond'), uBond = sendBox(fBond.querySelector('[data-sendbox]'), 'إرسال تحديث السند');
-  const aBond = amountBox(fBond.querySelector('[data-amount]'));
-  const BOND_DOCS = [...NEW_DOCS.filter(d => d.k !== 'other' && d.k !== 'aoa').map(d => ({ ...d })),
-    { k: 'aoa', t: 'عقد التأسيس', ic: '📑', wide: true, hidden: true }, { k: 'other', t: 'أوراق ثانية', ic: '📎', wide: true, extra: true }];
+  const aBond = amountBox(fBond.querySelector('[data-amount]'), on => { BOND_DOCS.find(d => d.k === 'gid').hidden = !on; dBond.refresh(); });
+  const BOND_DOCS = [...NEW_DOCS.filter(d => !['other', 'aoa', 'gid'].includes(d.k)).map(d => ({ ...d })),
+    { k: 'aoa', t: 'عقد التأسيس', ic: '📑', wide: true, hidden: true }, { k: 'gid', t: 'هوية الكفيل الضامن', ic: '🛡️', wide: true, hidden: true }, { k: 'other', t: 'أوراق ثانية', ic: '📎', wide: true, extra: true }];
   const dBond = docsBox(fBond.querySelector('[data-docs]'), fBond.querySelector('[data-cnt]'), BOND_DOCS, uBond.say);
   let entityB = 'مؤسسة';
   $('entityB').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {

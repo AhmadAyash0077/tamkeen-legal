@@ -14,7 +14,7 @@
   const WH_KINDS = ['wholesale', 'bond_update', 'attest_doc'];
   // تصنيف أوراق تحديث السند حسب اسم الخانة في صفحة الرابط
   const DOC_CATS = [['السند الجديد', null], ['السجل التجاري', 'السجل التجاري'], ['هوية المسؤول', 'الهوية الوطنية للشخص المسؤول'], ['رخصة بلدي', 'رخصة النشاط التجاري (بلدي)'],
-    ['شهادة الضريبة', 'شهادة ضريبة القيمة المضافة'], ['العنوان الوطني', 'إثبات العنوان الوطني'], ['صورة المحل', 'صورة المحل'], ['عقد التأسيس', 'عقد التأسيس']];
+    ['شهادة الضريبة', 'شهادة ضريبة القيمة المضافة'], ['العنوان الوطني', 'إثبات العنوان الوطني'], ['صورة المحل', 'صورة المحل'], ['عقد التأسيس', 'عقد التأسيس'], ['هوية الكفيل الضامن', 'هوية الكفيل الضامن']];
   const bondCat = name => { const m = DOC_CATS.find(([p]) => String(name).startsWith(p)); if (!m) return ''; return m[1] === null ? (typeof BOND_CAT !== 'undefined' ? BOND_CAT : 'سند لأمر أو ضمان') : m[1]; };
   const toFiles = fs => fs.filter(f => f.b64).map(f => { const bin = atob(f.b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new File([u], f.name, { type: f.mime || '' }); });
   const money = n => Number(n || 0).toLocaleString('en-US') + ' ر.س';
