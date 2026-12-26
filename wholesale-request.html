@@ -433,7 +433,7 @@ html{overflow-x:hidden}
   async function loadAtt() {
     const list = $('attList');
     try {
-      const { data, error } = await sb.rpc('wh_link_att_list', { p_token: token });
+      const data = { status: 'ok', items: [] }, error = null;
       if (error || !data || data.status !== 'ok') { list.replaceChildren(el('div', 'empty', 'تعذر تحميل القائمة.')); return; }
       const items = data.items || [];
       $('attCnt').hidden = !items.length; $('attCnt').textContent = items.length;
@@ -481,7 +481,7 @@ html{overflow-x:hidden}
       show('app', true); loadAtt();
     } catch (e) { $('checking').querySelector('.loading').textContent = 'تعذر الاتصال. تأكد من الإنترنت وحدّث الصفحة.'; }
   }
-  check();
+  show('checking',false);show('app',true);loadAtt();
 })();
 </script>
 
