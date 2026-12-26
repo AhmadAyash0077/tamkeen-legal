@@ -2737,7 +2737,7 @@ function contractPages(v){
   const A=(st,...k)=>h('div',{class:'abs',style:st},k);
   const L=(t,a)=>h('td',{class:'lab',...(a||{})},t);const V=(t,a)=>h('td',{class:'val',...(a||{})},B(t));
   const grid=ws=>h('colgroup',null,ws.map(w=>h('col',{style:`width:${(w/15).toFixed(2)}px`})));
-  const page=(...k)=>h('div',{class:'a4',style:`background-image:url("${LETTERHEAD}")`},h('div',{class:'abs xwm'}),h('div',{class:'abs xlgc'}),h('div',{class:'abs xlg',style:`background-image:url("${LETTERHEAD}")`}),h('div',{class:'abs xadr'},h('span',null,'ص.ب 30934 جدة 21487'),h('i',null,'•'),h('span',null,'هاتف 4444 629 12 966+')),k);
+  const page=(...k)=>h('div',{class:'a4',style:`background-image:url("${LETTERHEAD}")`},h('div',{class:'abs xwm'}),h('div',{class:'abs xlgc'}),h('div',{class:'abs xlg',style:`background-image:url("${LETTERHEAD}")`}),h('div',{class:'abs xadr'},h('span',null,'ص.ب 30934 جدة 21487'),h('i',null,'•'),h('span',null,'هاتف ',h('bdi',{dir:'ltr'},'+966 12 629 4444'))),k);
   const TM='شركة تمكين الدولية للأجهزة المنزلية';
   const TOT=4,foot=n=>A('left:56px;right:56px;top:972px;height:24px',h('div',{class:'ft'},h('span',null,`صفحة ${n} من ${TOT}`)));
   const sec=(n,t,s)=>h('div',{class:'xsec'},h('b',null,n),h('span',null,t),s?h('small',null,s):null);
