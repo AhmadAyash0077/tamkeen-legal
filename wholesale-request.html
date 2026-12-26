@@ -184,7 +184,7 @@ html{overflow-x:hidden}
         <div class="f"><textarea id="noteBond" maxlength="4000" placeholder=" "></textarea><label for="noteBond">ملاحظات (اختياري)</label></div>
       </div>
       <div class="card">
-        <div class="head"><span class="num">2</span><h2>السند وأوراق العميل</h2><small data-cnt></small></div>
+        <div class="head"><span class="num">2</span><h2>أوراق العميل</h2><small data-cnt></small></div>
         <div data-docs></div>
       </div>
       <div class="card" data-sendbox></div>
@@ -408,7 +408,7 @@ html{overflow-x:hidden}
   // ===== تحديث سند =====
   const fBond = $('fBond'), uBond = sendBox(fBond.querySelector('[data-sendbox]'), 'إرسال تحديث السند');
   const aBond = amountBox(fBond.querySelector('[data-amount]'));
-  const BOND_DOCS = [{ k: 'bond', t: 'السند الجديد', ic: '✍️', wide: true }, ...NEW_DOCS.filter(d => d.k !== 'other' && d.k !== 'aoa').map(d => ({ ...d })),
+  const BOND_DOCS = [...NEW_DOCS.filter(d => d.k !== 'other' && d.k !== 'aoa').map(d => ({ ...d })),
     { k: 'aoa', t: 'عقد التأسيس', ic: '📑', wide: true, hidden: true }, { k: 'other', t: 'أوراق ثانية', ic: '📎', wide: true, extra: true }];
   const dBond = docsBox(fBond.querySelector('[data-docs]'), fBond.querySelector('[data-cnt]'), BOND_DOCS, uBond.say);
   let entityB = 'مؤسسة';

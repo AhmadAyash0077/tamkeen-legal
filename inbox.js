@@ -118,10 +118,10 @@
     }
     if (r.kind === 'bond_update' && r.status === 'new' && !unl) {
       act.push(h('button', { class: 'btn primary sm', onclick: async ev => {
-        ev.target.disabled = true; msg.textContent = 'جارٍ رفع السند للملف…';
-        try { const cid = await attachToContract(r, bondCat, null, msg); if (cid) { toast('انحفظت الأوراق في الملف. كمّل «تحديث سند فقط» بالمبلغ'); location.hash = '#contracts-' + cid; } else ev.target.disabled = false; }
+        ev.target.disabled = true; msg.textContent = 'جارٍ رفع الأوراق للملف…';
+        try { const cid = await attachToContract(r, bondCat, null, msg); if (cid) { toast('انحفظت الأوراق في الملف. أضف السند من «تحديث سند فقط»'); location.hash = '#contracts-' + cid; } else ev.target.disabled = false; }
         catch (e) { msg.textContent = 'تعذر الرفع، أعد المحاولة'; ev.target.disabled = false; }
-      } }, '✍️ أضف السند للملف وافتحه'));
+      } }, '📎 أضف الأوراق للملف وافتحه'));
     }
     if (r.kind === 'attest_doc' && r.status === 'new' && !unl) {
       act.push(h('button', { class: 'btn primary sm', onclick: async ev => {
@@ -164,7 +164,7 @@
         const wh = WH_KINDS.includes(r.kind);
         filesBox.replaceChildren(h('b', null, wh ? 'الأوراق المرفوعة: ' : 'المرفقات في الإيميل: '),
           ...fs.map(f => h('div', { class: 'muted' }, '📎 ' + f.name + (f.size_bytes ? ' — ' + kb(f.size_bytes) : ''))),
-          h('div', { class: 'muted' }, wh ? (r.kind === 'wholesale' ? 'اضغط «افتح ملف جملة» والبرنامج يقرأها ويعبي البيانات.' : r.kind === 'attest_doc' ? 'اضغط «أضف للملف واقفل التصديق» وتنحفظ في ملف العميل.' : 'اضغط «أضف السند للملف وافتحه»، وبعدها «تحديث سند فقط» بالمبلغ.') : 'اضغط «فتح الإيميل» لتحميلها، وارفعها مع السجل بعد الحفظ.'));
+          h('div', { class: 'muted' }, wh ? (r.kind === 'wholesale' ? 'اضغط «افتح ملف جملة» والبرنامج يقرأها ويعبي البيانات.' : r.kind === 'attest_doc' ? 'اضغط «أضف للملف واقفل التصديق» وتنحفظ في ملف العميل.' : 'اضغط «أضف الأوراق للملف وافتحه»، وبعدها أضف السند من «تحديث سند فقط».') : 'اضغط «فتح الإيميل» لتحميلها، وارفعها مع السجل بعد الحفظ.'));
       };
       if (filesCache[r.id]) paint(filesCache[r.id]);
       else window.__CLOUD.inboxFiles(r.id).then(fs => { filesCache[r.id] = fs || []; paint(filesCache[r.id]); }).catch(() => {});
