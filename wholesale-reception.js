@@ -128,6 +128,8 @@
     const byCat = new Map();
     for (const d of docs) { if (!byCat.has(d.cat)) byCat.set(d.cat, []); byCat.get(d.cat).push(d.file); }
     for (const [cat, files] of byCat) await uploadFiles(files, ['contracts:' + id], report || (() => {}), cat === 'أخرى' ? '' : cat);
+    // نسخة واحدة كاملة من الأوراق فوق الأوراق المنفصلة
+    try { if (typeof root.__whMergePdf === 'function') { const m = await root.__whMergePdf(docs.map(d => d.file), fields.trade_name || ''); if (m) await uploadFiles([m], ['contracts:' + id], report || (() => {}), root.__whMergedCat || 'أوراق العميل مجمّعة'); } } catch (e) { /* الجمع اختياري */ }
     return { ok: true, id };
   }
 

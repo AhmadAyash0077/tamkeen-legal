@@ -12,6 +12,35 @@
     attest_doc: ['ورقة تصديق', '#5fe3c0', 'contracts'],
   };
   const WH_KINDS = ['wholesale', 'bond_update', 'attest_doc'];
+  // يجمع الأوراق (PDF وصور) في ملف PDF واحد بنفس الترتيب
+  const MERGED_CAT = 'أوراق العميل مجمّعة';
+  window.__whMergePdf = async function (files, title) {
+    const ok = files.filter(f => /pdf$/i.test(f.type || '') || /\.pdf$/i.test(f.name) || /^image\//.test(f.type || ''));
+    if (ok.length < 2 || typeof libLoad !== 'function' || typeof LIB === 'undefined' || !LIB.pdflib) return null;
+    await libLoad(LIB.pdflib);
+    const { PDFDocument } = window.PDFLib; const out = await PDFDocument.create();
+    const toJpeg = async f => { const bmp = await createImageBitmap(f); const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0); const b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.88)); return new Uint8Array(await b.arrayBuffer()); };
+    let pages = 0;
+    for (const f of ok) {
+      try {
+        const buf = new Uint8Array(await f.arrayBuffer());
+        if (/pdf$/i.test(f.type || '') || /\.pdf$/i.test(f.name)) {
+          const src = await PDFDocument.load(buf, { ignoreEncryption: true });
+          const cp = await out.copyPages(src, src.getPageIndices()); cp.forEach(pg => out.addPage(pg)); pages += cp.length;
+        } else {
+          const img = /png$/i.test(f.type) ? await out.embedPng(buf) : /jpe?g$/i.test(f.type) ? await out.embedJpg(buf) : await out.embedJpg(await toJpeg(f));
+          const W = 595, H = 842, m = 28, k = Math.min((W - 2 * m) / img.width, (H - 2 * m) / img.height, 1.5);
+          const w = img.width * k, hh = img.height * k; const pg = out.addPage([W, H]); pg.drawImage(img, { x: (W - w) / 2, y: (H - hh) / 2, width: w, height: hh }); pages++;
+        }
+      } catch (e) { /* ورقة ما انقرأت تبقى منفصلة فقط */ }
+    }
+    if (!pages) return null;
+    const bytes = await out.save();
+    const name = ('أوراق العميل كاملة' + (title ? ' — ' + String(title).replace(/[\\/:*?"<>|]/g, ' ').slice(0, 60) : '') + '.pdf');
+    return new File([bytes], name, { type: 'application/pdf' });
+  };
+  window.__whMergedCat = MERGED_CAT;
+
   // تصنيف أوراق تحديث السند حسب اسم الخانة في صفحة الرابط
   const DOC_CATS = [['السند الجديد', null], ['السجل التجاري', 'السجل التجاري'], ['هوية المسؤول', 'الهوية الوطنية للشخص المسؤول'], ['رخصة بلدي', 'رخصة النشاط التجاري (بلدي)'],
     ['شهادة الضريبة', 'شهادة ضريبة القيمة المضافة'], ['العنوان الوطني', 'إثبات العنوان الوطني'], ['صورة المحل', 'صورة المحل'], ['عقد التأسيس', 'عقد التأسيس'], ['هوية الكفيل الضامن', 'هوية الكفيل الضامن']];
@@ -30,6 +59,7 @@
     for (const f of files) { const c = typeof category === 'function' ? category(f.name) : category; if (!groups.has(c)) groups.set(c, []); groups.get(c).push(f); }
     for (const [c, fl] of groups) await uploadFiles(fl, ['contracts:' + cid], (t, k) => { msg.textContent = t; if (k === 'bad') bad = true; }, c);
     if (bad) return false;
+    if (typeof category === 'function') { try { const m = await window.__whMergePdf(files, r.party); if (m) await uploadFiles([m], ['contracts:' + cid], t => { msg.textContent = t; }, MERGED_CAT); } catch (e) { /* الجمع اختياري */ } }
     if (after) { const ok = await after(cid); if (!ok) { msg.textContent = 'انرفعت الأوراق لكن تعذر تحديث الملف'; return false; } }
     await window.__inboxLink(r.id, 'contracts/' + cid);
     return cid;
@@ -49,6 +79,8 @@
     try {
       await window.__CLOUD.inboxSet(id, 'converted', ref);
       const u = getUnlinked(); delete u[id]; setUnlinked(u);
+      const row = cache.find(x => x.id === id); if (row) row.converted_to = ref;
+      try { const q = typeof rec === 'function' ? rec('requests', id) : null; if (q && q.whInbox && /^contracts\//.test(ref)) { await writeDoc('requests', id, { whInbox: { ...q.whInbox, linked: ref } }, null, { force: true }); try { audit('ربط طلب قسم الجملة بملف العميل', 'requests', id, ref); } catch (x) {} } } catch (x) { /* الربط في الطلب اختياري */ }
       return true;
     } catch (e) {
       const u = getUnlinked(); u[id] = ref; setUnlinked(u);
@@ -59,6 +91,34 @@
   // إلغاء نية التحويل عند مغادرة صفحة الإنشاء
   window.addEventListener('hashchange', () => { if (!/^#new-/.test(location.hash)) S.inboxPending = null; });
 
+  // كل طلب جديد من رابط الجملة ينضاف في «الطلبات القانونية» بأوراقه (يتكرر بأمان: رقم الطلب نفس رقم المهمة)
+  const REQ_KIND = { wholesale: 'فتح حساب جملة', bond_update: 'تحديث سند', attest_doc: 'تصديق غرفة' };
+  let syncing = false;
+  async function syncToRequests() {
+    const c = cloud();
+    if (syncing || !c || !S.me.isOwner || S.readOnly || typeof writeDoc !== 'function' || typeof uploadFiles !== 'function' || typeof rec !== 'function') return;
+    syncing = true; let n = 0;
+    try {
+      for (const r of cache.filter(x => x.source === 'link' && x.status === 'new' && !x.converted_to && WH_KINDS.includes(x.kind) && /^[\w-]+$/.test(x.id))) {
+        const id = r.id;
+        if (!rec('requests', id)) {
+          const lines = [r.summary, ...metaLines(r), r.ref_no ? (r.kind === 'bond_update' ? 'كود العميل: ' : r.kind === 'attest_doc' ? 'رقم الملف: ' : 'السجل التجاري: ') + r.ref_no : '', 'المرسل: ' + (r.sender || '')].filter(Boolean);
+          const res = await writeDoc('requests', id, { title: r.subject, dept: 'قسم الجملة', requester: String(r.sender || '').split(' — ')[0], kind: REQ_KIND[r.kind], priority: 'عادية', status: 'مقدم',
+            details: lines.join('\n'), whInbox: { id: r.id, kind: r.kind, meta: r.meta || {}, party: r.party || '', ref: r.ref_no || '' } }, null, { create: true });
+          if (!res || !res.ok) continue;
+          try { const fs = filesCache[r.id] || (filesCache[r.id] = await c.inboxFiles(r.id) || []); const files = toFiles(fs); if (files.length) await uploadFiles(files, ['requests:' + id], () => {}, 'أوراق من قسم الجملة'); } catch (e) { /* الأوراق تبقى في المهمة */ }
+          try { audit('طلب وارد من رابط قسم الجملة', 'requests', id, r.subject); } catch (e) {}
+          n++;
+        }
+        await c.inboxSet(r.id, 'converted', 'requests/' + id); r.status = 'converted'; r.converted_to = 'requests/' + id;
+      }
+    } catch (e) { /* يعيد المحاولة في التحديث الجاي */ } finally { syncing = false; }
+    if (n) { try { toast(n === 1 ? 'وصل طلب جديد من قسم الجملة في «الطلبات القانونية»' : n + ' طلبات جديدة من قسم الجملة في «الطلبات القانونية»'); } catch (e) {} }
+  }
+  window.__whSync = syncToRequests;
+  window.__whRow = id => cache.find(x => x.id === id) || null;
+  window.__whActs = (r, msg, after) => whActs(r, msg, after);
+
   function setBadge(rows) {
     window.__inboxNew = rows.filter(r => r.status === 'new').length;
     try { if (typeof renderNav === 'function') renderNav(); } catch (e) {}
@@ -67,6 +127,7 @@
     const c = cloud();
     if (!c || !S.me.isOwner) return [];
     cache = await c.inboxList();
+    await syncToRequests();
     setBadge(cache);
     if (redrawOpen) { try { redrawOpen(); } catch (e) {} }
     try { contractsBanner(); } catch (e) {}
@@ -94,17 +155,12 @@
     return null;
   }
 
-  function card(r, redraw) {
-    const k = KIND[r.kind] || KIND.hr;
-    const msg = h('span', { class: 'small', role: 'status' });
-    const act = [];
-    const unl = r.status === 'new' ? getUnlinked()[r.id] : null;
-    const pre = r.status === 'new' && !unl ? convertPrefill(r) : null;
-    if (unl) {
-      act.push(h('button', { class: 'btn primary sm', onclick: async ev => { ev.target.disabled = true; const ok = await window.__inboxLink(r.id, unl); if (ok) { await load(); redraw(); } else { msg.textContent = 'تعذر الربط، أعد المحاولة'; ev.target.disabled = false; } } }, '🔗 أعد ربط السجل'));
-    }
-    if (r.kind === 'wholesale' && r.status === 'new' && !unl) {
-      act.push(h('button', { class: 'btn primary sm', onclick: async ev => {
+  // أزرار طلبات قسم الجملة: تستخدمها بطاقة «مهامي» وصفحة الطلب في «الطلبات القانونية»
+  function whActs(r, msg, after) {
+    const out = [];
+    const canAct = r.status !== 'done' && !String(r.converted_to || '').startsWith('contracts/');
+    if (r.kind === 'wholesale' && canAct) {
+      out.push(h('button', { class: 'btn primary sm', onclick: async ev => {
         if (!window.WholesaleReception) { msg.textContent = 'استقبال طلب الجملة غير متاح'; return; }
         ev.target.disabled = true; msg.textContent = 'جارٍ تجهيز الأوراق…';
         try {
@@ -116,15 +172,15 @@
         } catch (e) { msg.textContent = 'تعذر تحميل الأوراق، أعد المحاولة'; ev.target.disabled = false; }
       } }, '📦 افتح ملف جملة'));
     }
-    if (r.kind === 'bond_update' && r.status === 'new' && !unl) {
-      act.push(h('button', { class: 'btn primary sm', onclick: async ev => {
+    if (r.kind === 'bond_update' && canAct) {
+      out.push(h('button', { class: 'btn primary sm', onclick: async ev => {
         ev.target.disabled = true; msg.textContent = 'جارٍ رفع الأوراق للملف…';
         try { const cid = await attachToContract(r, bondCat, null, msg); if (cid) { toast('انحفظت الأوراق في الملف. أضف السند من «تحديث سند فقط»'); location.hash = '#contracts-' + cid; } else ev.target.disabled = false; }
         catch (e) { msg.textContent = 'تعذر الرفع، أعد المحاولة'; ev.target.disabled = false; }
       } }, '📎 أضف الأوراق للملف وافتحه'));
     }
-    if (r.kind === 'attest_doc' && r.status === 'new' && !unl) {
-      act.push(h('button', { class: 'btn primary sm', onclick: async ev => {
+    if (r.kind === 'attest_doc' && canAct) {
+      out.push(h('button', { class: 'btn primary sm', onclick: async ev => {
         ev.target.disabled = true; msg.textContent = 'جارٍ رفع ورقة التصديق…';
         try {
           const cid = await attachToContract(r, 'تصديق الغرفة', async id => {
@@ -133,13 +189,26 @@
             const w = await writeDoc('contracts', id, { stages: st }, f.rev, { force: true });
             if (w && w.ok) { try { audit('تأكيد مرحلة: تصديق الغرفة التجارية (من رابط الجملة)', 'contracts', id, st.chamberAt); } catch (x) {} return true; } return false;
           }, msg);
-          if (cid) { toast('انحفظت ورقة التصديق في الملف وانقفلت خطوة التصديق'); await load(); redraw(); } else ev.target.disabled = false;
+          if (cid) { toast('انحفظت ورقة التصديق في الملف وانقفلت خطوة التصديق'); await after(); } else ev.target.disabled = false;
         } catch (e) { msg.textContent = 'تعذر الرفع، أعد المحاولة'; ev.target.disabled = false; }
       } }, '🏛️ أضف للملف واقفل التصديق'));
     }
     if ((r.kind === 'bond_update' || r.kind === 'attest_doc') && r.status === 'new' && (r.meta || {}).contract_id && /^[\w-]+$/.test(r.meta.contract_id)) {
-      act.push(h('a', { class: 'btn sm', href: '#contracts-' + r.meta.contract_id }, 'فتح الملف'));
+      out.push(h('a', { class: 'btn sm', href: '#contracts-' + r.meta.contract_id }, 'فتح الملف'));
     }
+    return out;
+  }
+
+  function card(r, redraw) {
+    const k = KIND[r.kind] || KIND.hr;
+    const msg = h('span', { class: 'small', role: 'status' });
+    const act = [];
+    const unl = r.status === 'new' ? getUnlinked()[r.id] : null;
+    const pre = r.status === 'new' && !unl ? convertPrefill(r) : null;
+    if (unl) {
+      act.push(h('button', { class: 'btn primary sm', onclick: async ev => { ev.target.disabled = true; const ok = await window.__inboxLink(r.id, unl); if (ok) { await load(); redraw(); } else { msg.textContent = 'تعذر الربط، أعد المحاولة'; ev.target.disabled = false; } } }, '🔗 أعد ربط السجل'));
+    }
+    if (!unl) act.push(...whActs(r, msg, async () => { await load(); redraw(); }));
     if (pre) {
       act.push(h('button', { class: 'btn primary sm', onclick: () => { S.prefill = pre; location.hash = 'new-' + pre.mod; } },
         r.kind === 'execution' ? '⚖️ حوّل لطلب تنفيذ' : '🔍 حوّل لمنظومة التحقيقات'));
@@ -213,15 +282,66 @@
     return box;
   }
 
+  // إشعار الجوال لطلبات قسم الجملة
+  const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4); const r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, ch => ch.charCodeAt(0)); };
+  const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  async function pushReg() { return navigator.serviceWorker.register('sw.js', { scope: './' }); }
+  function pushPanel() {
+    const c = cloud();
+    const box = h('div', { class: 'panel', style: 'border-inline-start:4px solid #0a84ff' });
+    if (!c || !c.pushSave || !S.me.isOwner) return h('div');
+    const msg = h('span', { class: 'small', role: 'status' });
+    const ok = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    async function paint() {
+      let sub = null;
+      if (ok) { try { const r = await navigator.serviceWorker.getRegistration('./'); sub = r ? await r.pushManager.getSubscription() : null; } catch (e) {} }
+      const head = h('b', null, '🔔 إشعار الجوال لطلبات قسم الجملة');
+      let body, btns = [];
+      if (!ok && isIOS() && !standalone()) {
+        body = h('div', { class: 'small muted' }, 'في الآيفون: افتح البرنامج من Safari، اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»، وافتحه من الأيقونة وارجع هنا.');
+      } else if (!ok) {
+        body = h('div', { class: 'small muted' }, 'هذا المتصفح ما يدعم الإشعارات. جرّب Safari في الآيفون أو Chrome.');
+      } else if (Notification.permission === 'denied') {
+        body = h('div', { class: 'small muted' }, 'الإشعارات مقفلة لهذا البرنامج. افتح إعدادات الجوال ← الإشعارات ← القانونية، وفعّلها.');
+      } else if (sub) {
+        body = h('div', { class: 'small' }, '✅ مفعّل على هذا الجهاز. أي طلب جديد من الرابط يوصلك فورًا.');
+        btns = [
+          h('button', { class: 'btn sm', onclick: async ev => { ev.target.disabled = true; try { await c.pushTest(); msg.textContent = 'أرسلت إشعار تجربة، يوصلك خلال ثواني'; } catch (e) { msg.textContent = 'تعذر إرسال التجربة'; } ev.target.disabled = false; } }, 'جرّب إشعار'),
+          h('button', { class: 'btn sm ghost', onclick: async ev => { ev.target.disabled = true; try { await c.pushDelete(sub.endpoint); await sub.unsubscribe(); } catch (e) {} paint(); } }, 'إيقاف')
+        ];
+      } else {
+        body = h('div', { class: 'small muted' }, 'فعّلها مرة وحدة على جوالك، وكل طلب يرسله قسم الجملة يوصلك إشعار.');
+        btns = [h('button', { class: 'btn sm primary', onclick: async ev => {
+          ev.target.disabled = true; msg.textContent = '';
+          try {
+            const perm = await Notification.requestPermission();
+            if (perm !== 'granted') { msg.textContent = 'ما تم السماح بالإشعارات'; ev.target.disabled = false; return; }
+            const key = await c.pushKey(); if (!key) throw new Error('nokey');
+            const reg = await pushReg(); await navigator.serviceWorker.ready;
+            const s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(key) });
+            await c.pushSave(s.toJSON(), (navigator.userAgent || '').slice(0, 200));
+            try { audit('تفعيل إشعار الجوال لطلبات قسم الجملة', 'inbox', 'push', ''); } catch (e) {}
+            msg.textContent = 'تم التفعيل ✓'; paint();
+          } catch (e) { msg.textContent = 'تعذر التفعيل، جرّب مرة ثانية'; ev.target.disabled = false; }
+        } }, 'فعّل الإشعار')];
+      }
+      box.replaceChildren(h('div', { class: 'row', style: 'justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center' }, head, h('div', { class: 'row', style: 'gap:6px' }, ...btns)), body, msg);
+    }
+    paint();
+    return box;
+  }
+  window.__pushPanel = pushPanel;
+
   // شريط في صفحة العقود إذا فيه طلبات جملة جديدة
   function contractsBanner() {
     if (!/^#contracts(~\w+)?$/.test(location.hash) || !S.me.isOwner) return;
-    const n = cache.filter(r => WH_KINDS.includes(r.kind) && r.status === 'new').length;
+    const n = (typeof recs === 'function' ? recs('requests') : []).filter(q => q.whInbox && !q.whInbox.linked && !['مغلق', 'مرفوض', 'ملغى'].includes(q.status)).length;
     const v = document.getElementById('view'); if (!v) return;
     const old = v.querySelector('.wh-inbound'); if (old) old.remove();
     if (!n) return;
     const head = v.querySelector('.page-head');
-    const b = h('a', { class: 'panel wh-inbound', href: '#inbox~wholesale', style: 'display:flex;gap:10px;align-items:center;border-inline-start:4px solid #30d158;text-decoration:none;color:inherit;margin:8px 0' },
+    const b = h('a', { class: 'panel wh-inbound', href: '#requests', style: 'display:flex;gap:10px;align-items:center;border-inline-start:4px solid #30d158;text-decoration:none;color:inherit;margin:8px 0' },
       h('b', null, '📥 طلبات واردة من قسم الجملة: ' + n), h('span', { class: 'small muted' }, 'طلبات جديدة وتحديث سندات وأوراق تصديق ←'));
     if (head && head.parentNode) head.after(b); else v.prepend(b);
   }
@@ -253,7 +373,7 @@
       key: 'inbox',
       el: h('div', { style: 'display:flex;flex-direction:column;gap:14px' },
         pageHead('مهامي', 'طلبات تصلك بالبريد من سمارت اتش ار ومن الإدارة، وطلبات قسم الجملة من رابطهم. تتحدث تلقائيًا ولا يراها غيرك.'),
-        linkPanel(), bar, info, list),
+        linkPanel(), pushPanel(), bar, info, list),
     };
   };
 
