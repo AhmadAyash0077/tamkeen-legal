@@ -18,6 +18,7 @@ fetch('../index.html').then(r=>r.text()).then(async src=>{
   try{await document.fonts.ready}catch(e){}uxFitCells(host);
   const over=[];const only=+q.get('p')||0;let pi=0;for(const pg of host.querySelectorAll('.a4')){pi++;if(only&&pi!==only)continue;pg.style.boxShadow='none';for(const f of pg.querySelectorAll('.flow'))if(f.scrollHeight>f.clientHeight+1)over.push(f.scrollHeight-f.clientHeight);
     const c=await html2canvas(pg,{scale:+q.get('sc')||1.5,backgroundColor:'#ffffff',useCORS:true});const im=new Image();im.src=c.toDataURL('image/png');document.getElementById('out').append(im)}
+  if(q.get('tile'))document.getElementById('row').firstElementChild.remove();
   document.title+=' — جاهز'+(over.length?' — يفيض '+over.join(','):' — بدون فيضان');
 });
 </script></body></html>
