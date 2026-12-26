@@ -178,12 +178,13 @@ html{overflow-x:hidden}
     <form id="fBond" novalidate data-kind="bond" hidden>
       <div class="card">
         <div class="head"><span class="num">1</span><h2>تحديث سند</h2></div>
+        <div class="seg" id="entityB"><button type="button" data-v="مؤسسة" class="on">مؤسسة</button><button type="button" data-v="شركة">شركة</button></div>
         <div class="f"><input type="text" id="code" class="ltr" maxlength="40" autocapitalize="characters" placeholder=" "><label for="code">كود العميل <span class="req">*</span></label></div>
         <div data-amount></div>
         <div class="f"><textarea id="noteBond" maxlength="4000" placeholder=" "></textarea><label for="noteBond">ملاحظات (اختياري)</label></div>
       </div>
       <div class="card">
-        <div class="head"><span class="num">2</span><h2>الأوراق</h2><small data-cnt></small></div>
+        <div class="head"><span class="num">2</span><h2>السند وأوراق العميل</h2><small data-cnt></small></div>
         <div data-docs></div>
       </div>
       <div class="card" data-sendbox></div>
@@ -288,7 +289,7 @@ html{overflow-x:hidden}
     const box = el('div'); const grid = el('div', 'docs'); const ul = el('ul', 'files'); const meter = el('div', 'meter'); const mi = el('i'); meter.append(mi);
     const tot = el('div', 'tot'); const t1 = el('span', '', 'PDF أو صور، والصور تتصغّر تلقائيًا'); const t2 = el('span', '', '0 / 15 MB'); tot.append(t1, t2);
     box.append(grid, ul, meter, tot); host.replaceWith(box);
-    let files = []; const tiles = {};
+    let files = [], warned = ''; const tiles = {};
     const required = () => DOCS.filter(d => !d.extra && !d.hidden);
     DOCS.forEach(d => {
       const t = el('label', 'doc' + (d.wide ? ' wide' : ''));
@@ -331,7 +332,14 @@ html{overflow-x:hidden}
     return {
       get files() { return files.filter(x => !x.doc.hidden).map(x => x.file); },
       refresh() { files = files.filter(x => !x.doc.hidden); rename(); paint(); },
-      reset() { files = []; paint(); }, el: grid
+      missingOk(say) {
+        const miss = required().filter(d => !files.some(x => x.doc.k === d.k)).map(d => d.t);
+        if (!miss.length) { warned = ''; return true; }
+        const key = miss.join('،');
+        if (warned === key) return true;
+        warned = key; say('ناقص: ' + miss.join('، ') + '. اضغط إرسال مرة ثانية إذا تبي ترسل بدونها.', true); return false;
+      },
+      reset() { files = []; warned = ''; paint(); }, el: grid
     };
   }
 
@@ -392,6 +400,7 @@ html{overflow-x:hidden}
     if (trade.length < 2) { uNew.say('اكتب اسم المنشأة.', true); $('trade').focus(); return; }
     if (cr && !/^[0-9]{10}$/.test(cr)) { uNew.say('رقم السجل لازم يكون 10 أرقام.', true); $('cr').focus(); return; }
     if (!aNew.check(uNew.say)) return;
+    if (!dNew.missingOk(uNew.say)) return;
     const data = await submit({ kind: 'new', trade_name: trade, cr_no: cr, entity, amount: String(aNew.amount), guarantor: aNew.guarantor, message: $('noteNew').value.trim() }, dNew.files, uNew);
     if (data) done(data, 'وصل طلب الجملة', () => { fNew.reset(); aNew.reset(); dNew.reset(); uNew.say(''); uNew.bar(null); uNew.btn.disabled = false; });
   });
@@ -399,15 +408,22 @@ html{overflow-x:hidden}
   // ===== تحديث سند =====
   const fBond = $('fBond'), uBond = sendBox(fBond.querySelector('[data-sendbox]'), 'إرسال تحديث السند');
   const aBond = amountBox(fBond.querySelector('[data-amount]'));
-  const BOND_DOCS = [{ k: 'bond', t: 'السند الجديد', ic: '✍️', wide: true }, { k: 'other', t: 'أوراق ثانية', ic: '📎', wide: true, extra: true }];
+  const BOND_DOCS = [{ k: 'bond', t: 'السند الجديد', ic: '✍️', wide: true }, ...NEW_DOCS.filter(d => d.k !== 'other' && d.k !== 'aoa').map(d => ({ ...d })),
+    { k: 'aoa', t: 'عقد التأسيس', ic: '📑', wide: true, hidden: true }, { k: 'other', t: 'أوراق ثانية', ic: '📎', wide: true, extra: true }];
   const dBond = docsBox(fBond.querySelector('[data-docs]'), fBond.querySelector('[data-cnt]'), BOND_DOCS, uBond.say);
+  let entityB = 'مؤسسة';
+  $('entityB').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    entityB = b.dataset.v; $('entityB').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    BOND_DOCS.find(d => d.k === 'aoa').hidden = entityB !== 'شركة'; dBond.refresh();
+  }));
   fBond.addEventListener('submit', async e => {
     e.preventDefault(); uBond.say('');
     if (!needMe(uBond.say)) return;
     const code = $('code').value.trim();
     if (!code) { uBond.say('اكتب كود العميل.', true); $('code').focus(); return; }
     if (!aBond.check(uBond.say)) return;
-    const data = await submit({ kind: 'bond', customer_code: code, amount: String(aBond.amount), guarantor: aBond.guarantor, message: $('noteBond').value.trim() }, dBond.files, uBond);
+    if (!dBond.missingOk(uBond.say)) return;
+    const data = await submit({ kind: 'bond', entity: entityB, customer_code: code, amount: String(aBond.amount), guarantor: aBond.guarantor, message: $('noteBond').value.trim() }, dBond.files, uBond);
     if (data) done(data, 'وصل تحديث السند', () => { fBond.reset(); aBond.reset(); dBond.reset(); uBond.say(''); uBond.bar(null); uBond.btn.disabled = false; });
   });
 
