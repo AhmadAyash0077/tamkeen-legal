@@ -197,6 +197,7 @@ function loginVerificationInput(value,email,authOrigin){
 <title>المساعد القانوني — تمكين الدولية</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@500;600;700&family=El+Messiri:wght@500;600;700&family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;700&family=Noto+Sans+Arabic:wght@400;700&family=Fraunces:opsz,wght@9..144,400;9..144,500&display=swap">
 <style>
 /* Layout: right-hand rail (RTL) with record ledger in the main column; on phones the rail becomes a drawer. */
@@ -432,7 +433,7 @@ h1.ph,h2.ph{display:flex;align-items:center;gap:10px}
 .doc-ov-bar b{font-family:var(--f-display);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .doc-ov-body{flex:1;overflow:auto;padding:16px 8px calc(16px + env(safe-area-inset-bottom,0px))}
 .doc-host{width:794px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
-.a4{--calibri:Calibri,Carlito,"Noto Sans Arabic","Segoe UI",Arial,sans-serif;--sakkal:var(--calibri);position:relative;width:794px;height:1123px;flex:none;background:#fff center/100% 100% no-repeat;color:#000;box-shadow:0 6px 24px rgb(0 0 0 / .45);font-family:var(--sakkal);direction:rtl;overflow:hidden}
+.a4{--calibri:Calibri,Carlito,Arial,"Noto Sans Arabic","Segoe UI",sans-serif;--sakkal:var(--calibri);position:relative;width:794px;height:1123px;flex:none;background:#fff center/100% 100% no-repeat;color:#000;box-shadow:0 6px 24px rgb(0 0 0 / .45);font-family:var(--sakkal);direction:rtl;overflow:hidden}
 .a4 .abs{position:absolute}
 .a4 table{border-collapse:collapse;table-layout:fixed;direction:rtl}
 .a4 td{color:#000;background:transparent;cursor:default;vertical-align:top;padding:0 7px;overflow-wrap:anywhere}
@@ -455,6 +456,74 @@ h1.ph,h2.ph{display:flex;align-items:center;gap:10px}
 .a4 .cham td{vertical-align:middle}
 .a4 .cham tr:not(:last-child) td{border-bottom:1px solid #000}
 .a4 .cham .chl{border-left:1px solid #000;font:700 18.7px/1.2 var(--sakkal);text-align:center}
+.a4 .flow{display:flex;flex-direction:column;gap:9px;height:100%}
+.a4 .toprow{display:flex;justify-content:space-between;align-items:flex-end}
+.a4 .sec{display:flex;align-items:center;gap:9px;margin-top:2px;padding-bottom:4px;border-bottom:2px solid #17365D;color:#17365D;font:700 19px/1.3 var(--sakkal)}
+.a4 .sec b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#17365D;color:#fff;font:700 15px/1 var(--sakkal)}
+.a4 .flow .par{font:400 15.5px/1.7 var(--calibri)}
+.a4 .cls{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px;font:400 14.6px/1.65 var(--calibri);text-align:justify}
+.a4 .cls li{display:flex;gap:7px}
+.a4 .cls .cn{flex:none;min-width:20px;color:#17365D;font-weight:700}
+.a4 .cls u{text-decoration:none;font-weight:700;color:#17365D}
+.a4 .grid.sig tr.tall td{height:58px}
+.a4 .grid.info .lab{font-size:14.5px;white-space:nowrap}
+.a4 .grid.info td{height:27px}
+.a4 .xflow{display:flex;flex-direction:column;gap:8px;height:100%}
+.a4 .xflow>*{flex:none}
+.a4 .xflow>.cham2{flex:1 1 auto}
+.a4 .xsec{display:flex;align-items:center;gap:10px;margin-top:4px;padding:7px 14px;border-radius:12px;background:linear-gradient(270deg,#17365D,#2C5A92);color:#fff;font:700 18px/1.3 var(--calibri);box-shadow:0 3px 0 #C9A34E}
+.a4 .xsec b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#fff;color:#17365D;font:700 15px/1 var(--calibri)}
+.a4 .xsec small{margin-inline-start:auto;font:400 12.5px/1.3 var(--calibri);color:#DCE6F5}
+.a4 .xt{border:1.5px solid #9FB1CC;border-radius:12px;overflow:hidden;background:#fff}
+.a4 .xt table{width:100%;border-style:hidden}
+.a4 .xt .grid td{border:1px solid #C9D3E3;height:29px}
+.a4 .xt .grid .lab{background:#EEF3FA;color:#17365D;font:700 14px/1.4 var(--calibri);white-space:nowrap}
+.a4 .xt .grid .val{font:700 14.5px/1.4 var(--calibri);color:#111}
+.a4 .xt tr.tall td{height:84px}
+.a4 .xpar{margin:0;font:400 15px/1.7 var(--calibri);text-align:justify;color:#111}
+.a4 .xpar b{color:#17365D}
+.a4 .xcls{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.a4 .xcls li{position:relative;display:flex;gap:11px;align-items:flex-start;padding:7px 15px 7px 12px;background:#F4F7FC;border-radius:11px;border:1px solid #DCE4F0}
+.a4 .xcls .xbar{position:absolute;right:-1px;top:10px;bottom:10px;width:4px;border-radius:4px 0 0 4px;background:#17365D}
+.a4 .xcls .xn{flex:none;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#17365D;color:#fff;font:700 13.5px/1 var(--calibri);margin-top:1px}
+.a4 .xcls .xh{font:700 15.5px/1.4 var(--calibri);color:#17365D;margin-bottom:2px}
+.a4 .xcls .xb{font:400 14.7px/1.65 var(--calibri);color:#1a1a1a;text-align:justify}
+.a4 .xnote{padding:10px 14px;border-radius:11px;background:#FBF6EA;border:1px solid #E5CF98;font:700 15px/1.6 var(--calibri);color:#5a4413}
+.a4 .xcov{height:100%;border-radius:22px;background:linear-gradient(270deg,#17365D,#2C5A92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-shadow:0 5px 0 #C9A34E;text-align:center}
+.a4 .xcov .xk{font:700 13px/1 var(--calibri);color:#17365D;background:#E9D39B;border-radius:999px;padding:5px 14px}
+.a4 .xcov .xtt{font:700 31px/1.3 var(--calibri)}
+.a4 .xcov .xst{font:400 15px/1.4 var(--calibri);color:#DCE6F5}
+.a4 .xcov .xst b{color:#fff}
+.a4 .xcl2 .grid td{height:42px}
+.a4 .xcl2 .grid .lab{font-size:17px}
+.a4 .xcl2 .grid .val{font-size:18px;color:#17365D}
+.a4 .xtoc{border:1.5px solid #9FB1CC;border-radius:14px;padding:12px 18px;background:#fff;display:flex;flex-direction:column;gap:8px}
+.a4 .xtoch{font:700 16px/1.3 var(--calibri);color:#17365D;border-bottom:2px solid #C9A34E;padding-bottom:6px;margin-bottom:2px}
+.a4 .xtocr{display:flex;align-items:center;gap:10px;font:400 15px/1.4 var(--calibri);color:#1a1a1a}
+.a4 .xtocr b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#EEF3FA;color:#17365D;font:700 12.5px/1 var(--calibri)}
+.a4 .xtocr i{flex:1;border-bottom:1.5px dotted #9FB1CC;transform:translateY(4px)}
+.a4 .xsig2{display:flex;flex-direction:column;gap:14px}
+.a4.xc .xflow{gap:6px}
+.a4.xc .xsec{padding:6px 14px;font-size:17px}
+.a4.xc .xcls{gap:5px}
+.a4.xc .xcls li{padding:5px 14px 5px 11px;align-items:flex-start}
+.a4.xc .xcls .xn{width:24px;height:24px;font-size:12.5px;margin-top:2px}
+.a4.xc .xcls .xh{display:inline;font:700 15px/1.6 var(--calibri);color:#17365D;margin:0}
+.a4.xc .xcls .xb{font:400 14.5px/1.6 var(--calibri)}
+.a4.xc .xt .grid td{height:24px}
+.a4.xc .xt tr.tall td{height:58px}
+.a4.xc .xgrp{display:flex;flex-direction:column;gap:7px}
+.a4.xc .xsig2{flex-direction:row;gap:12px}.a4.xc .xsig2>.xt{flex:1 1 0;min-width:0}
+.a4 .xcov-s{border-radius:18px;gap:4px}.a4 .xcov-s .xtt{font-size:27px;line-height:1.2}.a4 .xcov-s .xst{font-size:14px}
+.a4 .xsig2 .grid .lab[colspan]{background:linear-gradient(270deg,#17365D,#2C5A92);color:#fff;text-align:right;padding-inline:14px}
+.a4 .xsig2 tr.tall td{height:70px}
+.a4 .xtocr em{font-style:normal;font-weight:700;color:#17365D}
+.a4 .xref{display:flex;align-items:stretch;border:1.5px solid #9FB1CC;border-radius:10px;overflow:hidden;background:#fff;font:700 14px/1 var(--calibri)}
+.a4 .xref span{background:#EEF3FA;color:#17365D;padding:9px 10px}
+.a4 .xref b{min-width:78px;padding:9px 10px;text-align:center;color:#111;border-inline-start:1px solid #C9D3E3}
+.a4 .cham2{flex:1;min-height:96px;max-height:230px;border:1.5px dashed #17365D;border-radius:14px;display:flex;align-items:flex-end;justify-content:center;padding:8px;color:#8a8f99;font:400 13px/1.4 var(--sakkal)}
+.a4 .ft{display:flex;justify-content:center;align-items:center;border-top:1px solid #9aa3b2;padding-top:4px;font:700 11.5px/1.4 var(--sakkal);color:#3a4250}
+.a4 .ft .ini i{display:inline-block;width:110px;border-bottom:1px solid #3a4250;margin-inline-start:4px;vertical-align:-2px}
 .wf-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .wf-step{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink-2);cursor:pointer;font:inherit;font-size:.8rem;text-align:center}
 .wf-step .wf-n{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--surface);border:1.5px solid var(--line);font-weight:700;font-variant-numeric:tabular-nums}
@@ -2671,7 +2740,7 @@ async function buildTafweed(r){await libLoad(LIB.jszip);const zip=await window.J
   if(/\{\{\w+\}\}/.test(out))throw new Error('بقيت خانة غير معبأة في القالب');zip.file('word/document.xml',out);
   return zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})}
 
-function uxFitCells(root){for(const td of root.querySelectorAll('.a4 td')){if(!td.textContent.trim())continue;td.style.whiteSpace='nowrap';td.style.overflowWrap='normal';let fs=parseFloat(getComputedStyle(td).fontSize)||14;let n=0;while(td.scrollWidth>td.clientWidth+1&&fs>6&&n++<60){fs-=.5;td.style.setProperty('font-size',fs+'px','important');for(const c of td.querySelectorAll('[style*=font]'))c.style.setProperty('font-size',fs+'px','important')}}}
+function uxFitCells(root){for(const td of root.querySelectorAll('.a4 td')){if(!td.textContent.trim())continue;td.style.whiteSpace='nowrap';td.style.overflowWrap='normal';let fs=parseFloat(getComputedStyle(td).fontSize)||14;let n=0;while(td.scrollWidth>td.clientWidth+1&&fs>6&&n++<60){fs-=.5;td.style.setProperty('font-size',fs+'px','important');for(const c of td.querySelectorAll('[style*=font]'))c.style.setProperty('font-size',fs+'px','important')}}for(const f of root.querySelectorAll('.a4 .xflow')){const ts=[...f.querySelectorAll('.xpar'),...f.querySelectorAll('.xcls .xb')];if(!ts.length)continue;let fs=15,n=0;while(f.scrollHeight>f.clientHeight+1&&fs>10.5&&n++<40){fs-=.5;for(const t of ts)t.style.setProperty('font-size',Math.min(fs,parseFloat(getComputedStyle(t).fontSize))+'px','important')}}}
 function contractPages(v){
   const B=t=>t?h('bdi',null,t):'';
   const D=t=>{if(!t)return'';const m=/^‪([^‬]*)‬(.*)$/.exec(t);return m?[h('bdi',{dir:'ltr'},m[1]),m[2]]:h('bdi',{dir:'ltr'},t.replace(/[‪‬‏]/g,''))};
@@ -2679,35 +2748,76 @@ function contractPages(v){
   const L=(t,a)=>h('td',{class:'lab',...(a||{})},t);const V=(t,a)=>h('td',{class:'val',...(a||{})},B(t));
   const grid=ws=>h('colgroup',null,ws.map(w=>h('col',{style:`width:${(w/15).toFixed(2)}px`})));
   const page=(...k)=>h('div',{class:'a4',style:`background-image:url("${LETTERHEAD}")`},k);
+  const TM='شركة تمكين الدولية للأجهزة المنزلية';
+  const TOT=4,foot=n=>A('left:56px;right:56px;top:972px;height:24px',h('div',{class:'ft'},h('span',null,`صفحة ${n} من ${TOT}`)));
+  const sec=(n,t,s)=>h('div',{class:'xsec'},h('b',null,n),h('span',null,t),s?h('small',null,s):null);
+  const cl=(n,t,...k)=>h('li',null,h('i',{class:'xbar'}),h('b',{class:'xn'},n),h('div',null,h('div',{class:'xh'},t),h('div',{class:'xb'},...k)));
+  const tbl=(ws,...rows)=>h('div',{class:'xt'},h('table',{class:'grid'},grid(ws),h('tbody',null,...rows)));
+  const body=(...k)=>A('left:49px;width:696px;top:140px;height:822px',h('div',{class:'xflow'},...k));
+  const toc=[['1','بيانات العميل',2],['2','المفوضون بتمثيل المنشأة',2],['3','التفويض',2],['4','السداد والضمان',3],['5','الإقرارات',3],['6','أحكام ختامية',4],['7','توقيع المنشأة',4],['8','تصديق الغرفة التجارية',4]];
   const p1=page(
-    A('left:113px;top:245px;width:602px;height:151px;border:1px solid #000;border-radius:25px;display:flex;align-items:center;justify-content:center;text-align:center;font:700 28px/1.4 var(--sakkal);padding:0 10px;white-space:nowrap',h('span',null,'" ',h('span',{style:'font-size:33px'},'ملف فتح حساب توريد بضاعة -آجل'),' "')),
-    A('left:113px;top:522px;width:608px;height:176px;border:1px solid #000;border-radius:29px;display:flex;align-items:center;justify-content:center',
-      h('table',{class:'cov',style:'width:545px'},grid([1969,6217]),h('tbody',null,
-        h('tr',null,h('td',{class:'cl'},'اسم العميل'),h('td',{class:'cv',style:'color:#17365D;font:700 21.3px/1.4 var(--calibri)'},B(v.trade_name))),
-        h('tr',null,h('td',{class:'cl'},'كود العميل'),h('td',{class:'cv',style:'color:#0F243E;font:400 27px/1.4 var(--sakkal)'},B(v.customer_code)))))));
-  const p2=page(
-    A('left:85px;top:140px',h('table',{class:'numt',style:'width:167px'},grid([795,1707]),h('tbody',null,
-      h('tr',null,h('td',{class:'nl'},'الرقم'),h('td',{class:'nv'},B(v.ref_no))),
-      h('tr',null,h('td',{class:'nl'},'التاريخ'),h('td',{class:'nv'},D(v.date_g))),
-      h('tr',null,h('td',{class:'nl',style:'font-size:13.3px'},'الموافق'),h('td',{class:'nv'},D(v.date_h)))))),
-    A('right:79px;top:196px',h('div',{class:'hd'},'بيانات العميل')),
-    A('left:49px;top:236px',h('table',{class:'grid',style:'width:713px'},grid([1479,2109,270,872,526,534,498,389,919,311,115,1414,1260]),h('tbody',null,
-      h('tr',null,L('الاسم التجاري'),V(v.trade_name,{colspan:3}),L('رقم السجل التجاري',{colspan:4}),V(v.cr_no,{colspan:2,style:'padding:0 1px;white-space:nowrap;overflow-wrap:normal'}),L('مدينة الإصدار',{colspan:2}),V(v.cr_city)),
-      h('tr',null,L('تاريخ التأكيد السنوي للسجل التجاري',{colspan:2}),h('td',{class:'val',colspan:4},D(v.cr_confirm)),L('نشاط المنشاة',{colspan:3}),V(v.activity,{colspan:4})),
-      h('tr',null,L('العنوان الوطني'),V(v.national_address,{colspan:4}),L('اسم الشخص المسؤول',{colspan:6}),V(v.manager_name,{colspan:2})))),
-      h('table',{class:'grid',style:'width:713px;margin-top:-1px'},grid([1479,3531,1695,3990]),h('tbody',null,h('tr',null,L('الوظيفة'),V(v.manager_title),L('رقم الجوال'),V(v.manager_mobile))))),
-    A('left:85px;width:630px;top:445px;text-align:center',h('div',{class:'hd'},'تفويض تمثيل المنشأة - طلب شراء و استلام البضاعة')),
-    A('left:51px;top:548px',h('table',{class:'grid auth',style:'width:690px'},grid([2790,1800,2070,1890,1806]),h('tbody',null,
-      h('tr',null,['اسم الموظف المفوض','الجنسية','رقم الهوية','الوظيفة','رقم الجوال'].map((t,i)=>L(t,i?null:{style:'text-align:right'}))),
-      h('tr',null,V(v.e1_name),V(v.e1_nat),V(v.e1_id),V(v.e1_title),V(v.e1_mobile)),
-      h('tr',null,...['e2_name','e2_nat','e2_id','e2_title','e2_mobile'].map(k=>V(hasE2(v)?v[k]:'**')))))),
-    A('left:85px;width:630px;top:650px',h('p',{class:'par'},'نحن ',h('span',{class:'u un'},B(v.trade_name)),' نفوض الأشخاص المذكورين أعلاه في الجدول في تمثيل المنشأة في طلب واستلام توريد مشتريات أجهزة منزلية مع تحملنا كافة المسؤولية تجاه التفويض وفي حال إلغاء التفويض سوف يتم تزويد شركة تمكين الدولية بخطاب رسمي من قبلنا مصدق من الغرفة التجارية كما نلتزم بتسديد كافة المديونية المستحقة بموعدها وأنه في حال تأخير السداد لأي سبب ستكون كافة الفواتير وسند الضمان مستحقة فورا وبدون الحاجة الى الاعتراض .')),
-    A('left:85px;top:858px',h('div',{class:'hd hd2'},'تصديق الغرفة التجارية')),
-    A('left:425px;top:912px',h('table',{class:'cham',style:'width:278px'},grid([1055,3113]),h('tbody',null,
-      h('tr',{style:'height:30px'},h('td',{class:'chl'},'الاسم'),h('td',{class:'chv',style:'font:700 21.3px/1.2 var(--sakkal);text-align:center'},B(v.manager_name))),
-      h('tr',{style:'height:39px'},h('td',{class:'chl'},'التوقيع'),h('td',{class:'chv'})),
-      h('tr',{style:'height:30px'},h('td',{class:'chl'},'الختم'),h('td',{class:'chv'}))))));
-  return[p1,p2];
+    A('left:34px;top:46px',h('div',{class:'xref'},h('span',null,'رقم الملف'),h('b',null,B(v.ref_no)))),
+    A('left:80px;right:80px;top:200px;height:150px',h('div',{class:'xcov'},
+      h('div',{class:'xk'},'نموذج حساب آجل'),
+      h('div',{class:'xtt'},'ملف فتح حساب توريد بضاعة – آجل'),
+      h('div',{class:'xst'},'بين ',h('b',null,TM),' والعميل الموضح أدناه'))),
+    A('left:80px;right:80px;top:378px',h('div',{class:'xt xcl2'},h('table',{class:'grid'},grid([2790,6690]),h('tbody',null,
+      h('tr',null,L('اسم العميل'),V(v.trade_name)),
+      h('tr',null,L('كود العميل'),V(v.customer_code)),
+      h('tr',null,L('التاريخ'),h('td',{class:'val'},D(v.date_g))),
+      h('tr',null,L('الموافق'),h('td',{class:'val'},D(v.date_h))))))),
+    A('left:80px;right:80px;top:600px',h('div',{class:'xtoc'},
+      h('div',{class:'xtoch'},'محتويات الملف'),
+      ...toc.map(([n,t,p])=>h('div',{class:'xtocr'},h('b',null,n),h('span',null,t),h('i'),h('em',null,'صفحة '+p))))));
+  const p2=page(body(
+      sec('1','بيانات العميل','كما في السجل التجاري'),
+      tbl([2297,2923,2297,2923],
+        h('tr',null,L('الاسم التجاري'),V(v.trade_name,{colspan:3})),
+        h('tr',null,L('رقم السجل التجاري'),V(v.cr_no),L('مدينة الإصدار'),V(v.cr_city)),
+        h('tr',null,L('التأكيد السنوي للسجل'),h('td',{class:'val'},D(v.cr_confirm)),L('نشاط المنشأة'),V(v.activity)),
+        h('tr',null,L('العنوان الوطني'),V(v.national_address,{colspan:3})),
+        h('tr',null,L('الشخص المسؤول'),V(v.manager_name),L('الصفة'),V(v.manager_title)),
+        h('tr',null,L('رقم الجوال'),V(v.manager_mobile,{colspan:3}))),
+      sec('2','المفوضون بتمثيل المنشأة','من يحق له الطلب والاستلام'),
+      tbl([2790,1800,2070,1890,1806],
+        h('tr',null,['اسم الموظف المفوض','الجنسية','رقم الهوية','الوظيفة','رقم الجوال'].map(t=>L(t))),
+        h('tr',null,V(v.e1_name),V(v.e1_nat),V(v.e1_id),V(v.e1_title),V(v.e1_mobile)),
+        hasE2(v)?h('tr',null,...['e2_name','e2_nat','e2_id','e2_title','e2_mobile'].map(k=>V(v[k]))):null),
+      sec('3','التفويض'),
+      h('p',{class:'xpar'},'نحن ',h('b',null,B(v.trade_name)||'……………'),' سجل تجاري رقم ',h('b',null,B(v.cr_no)||'……………'),' (ويشار إليها فيما بعد بـ«المنشأة») نفوض الأشخاص المذكورين في الجدول أعلاه، مجتمعين أو منفردين، بتمثيل المنشأة لدى ',h('b',null,TM),' (ويشار إليها فيما بعد بـ«الشركة») في طلب شراء الأجهزة المنزلية واستلامها، والتوقيع على أوامر الشراء وسندات الاستلام والفواتير نيابة عن المنشأة، وفق ما يلي:'),
+      h('ol',{class:'xcls'},
+        cl(1,'أثر التفويض','يُعد كل طلب أو استلام أو توقيع يصدر من أي من المفوضين صادرًا من المنشأة وملزمًا لها، وتتحمل المنشأة كامل المسؤولية عنه، ولا يحق لها الاحتجاج بعدم علمها به أو بتجاوز المفوض حدود تفويضه.'),
+        cl(2,'إلغاء التفويض أو تعديله','يبقى هذا التفويض ساريًا ولا يُلغى أو يُعدّل إلا بخطاب رسمي من المنشأة مصدق من الغرفة التجارية تتسلمه الشركة، ولا يسري الإلغاء أو التعديل إلا من تاريخ استلامها له، وتبقى المنشأة مسؤولة عن كل ما تم قبل ذلك.'),
+        cl(3,'جدول المفوضين','لا يُعتد بأي اسم أو بيانات تُضاف إلى جدول المفوضين بعد التوقيع والتصديق.'))),
+    foot(2));
+  const p3=page(body(
+      sec('4','السداد والضمان'),
+      h('ol',{class:'xcls'},
+        cl(4,'السداد','تلتزم المنشأة بسداد قيمة جميع الفواتير في مواعيد استحقاقها وفق الحد الائتماني ومدة السداد التي تعتمدها الشركة، ويحق للشركة تعديلهما أو إيقاف التوريد أو إغلاق الحساب في أي وقت دون أن يترتب عليها أي التزام.'),
+        cl(5,'حلول جميع المبالغ','إذا تأخرت المنشأة عن سداد أي مبلغ في موعده لأي سبب، تصبح جميع الفواتير والمبالغ المترتبة عليها حالّة وواجبة السداد فورًا، دون حاجة إلى إنذار أو إشعار أو حكم قضائي.'),
+        cl(6,'سند الضمان','تقر المنشأة بأن سند الأمر المحرر منها ضمانًا لهذا الحساب صحيح وملزم لها، ويحق للشركة تقديمه للتنفيذ لدى الجهات المختصة بالقدر المستحق لها عند التأخر في السداد دون حاجة إلى إنذار، ولا يمنع ذلك الشركة من المطالبة بأي مبلغ يزيد على قيمة السند بكافة الطرق النظامية.'),
+        cl(7,'كشف الحساب','تُعد الفواتير وكشوف الحساب الصادرة من الشركة حجة على المنشأة ما لم تعترض عليها كتابيًا خلال (15) يومًا من استلامها.')),
+      sec('5','الإقرارات'),
+      h('ol',{class:'xcls'},
+        cl(8,'صحة البيانات','تقر المنشأة بصحة جميع البيانات والمستندات المقدمة منها، وتلتزم بإشعار الشركة كتابيًا بأي تغيير عليها، مثل السجل التجاري أو العنوان أو الشخص المسؤول أو الملاك، ويبقى ما ورد في هذا الملف ساريًا في حقها إلى أن تتسلم الشركة الإشعار.'),
+        cl(9,'التبليغ','يُعد العنوان الوطني ورقم الجوال المذكوران في هذا الملف عنوانًا معتمدًا للتبليغ، ويُعد أي تبليغ يُرسل إليهما، بما في ذلك الرسائل النصية، صحيحًا ومنتجًا لآثاره النظامية.'),
+        cl(10,'استمرار الالتزام','لا تتأثر التزامات المنشأة بتغير ملاكها أو مديريها أو شكلها النظامي، وتبقى مسؤولة عن جميع المبالغ المترتبة عليها حتى سدادها كاملة.'))),
+    foot(3));
+  const p4=page(body(
+      sec('6','أحكام ختامية'),
+      h('ol',{class:'xcls'},
+        cl(11,'النظام والاختصاص','يخضع هذا الملف لأنظمة المملكة العربية السعودية، وينعقد الاختصاص بالنظر في أي نزاع ينشأ عنه للمحاكم المختصة في محافظة جدة.'),
+        cl(12,'صفة الموقّع','يقر الموقّع أدناه بأنه مخوّل نظامًا بالتوقيع عن المنشأة وفق سجلها التجاري أو عقد تأسيسها، وتلتزم المنشأة بكل ما ورد في هذا الملف.'),
+        cl(13,'وحدة الملف','يُعد هذا الملف بجميع صفحاته ومرفقاته وحدة واحدة لا تتجزأ، ولا يُعتد بأي كشط أو شطب أو إضافة عليه.')),
+      sec('7','توقيع المنشأة','بعد قراءة جميع البنود'),
+      h('div',{class:'xnote'},'بتوقيعنا أدناه نقر بأننا قرأنا جميع بنود هذا الملف وفهمناها ونلتزم بها.'),
+      tbl([1500,3700,1500,3700],
+        h('tr',null,L('الاسم'),V(v.manager_name),L('الصفة'),V(v.manager_title)),
+        h('tr',{class:'tall'},L('التوقيع'),h('td',{class:'val'}),L('الختم'),h('td',{class:'val'}))),
+      sec('8','تصديق الغرفة التجارية'),
+      h('div',{class:'cham2'},h('span',null,'مكان ختم وتصديق الغرفة التجارية على توقيع المنشأة'))),
+    foot(4));
+  p1.append(foot(1));return[p1,p2,p3,p4];
 }
 async function openContractView(r){
   const body=h('div',{class:'doc-ov-body'});
@@ -5099,7 +5209,7 @@ async function uxReportPdf(R){await libLoad(LIB.h2c);await libLoad(LIB.jspdf);co
   pdf.setProperties({title:R.title,author:S.me.name||'',creator:'المساعد القانوني — تمكين'});return pdf.output('blob')}
 /* ملف العقد PDF بدل Word */
 async function uxContractPdfBlob(r){await libLoad(LIB.h2c);await libLoad(LIB.jspdf);const host=h('div',{class:'doc-host',style:'position:fixed;left:-30000px;top:0;zoom:1'},contractPages(formValues(r)));document.body.append(host);
-  try{await Promise.all([...host.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));try{await Promise.all(['400 16px "Noto Naskh Arabic"','700 16px "Noto Naskh Arabic"','400 16px "Noto Sans Arabic"','700 16px "Noto Sans Arabic"'].map(f=>document.fonts.load(f,'عربي')));await document.fonts.ready}catch(e){}uxFitCells(host);const pages=[...host.querySelectorAll('.a4')];const{jsPDF}=window.jspdf;const pdf=new jsPDF({orientation:'p',unit:'pt',format:'a4',compress:true});const pw=pdf.internal.pageSize.getWidth(),ph2=pdf.internal.pageSize.getHeight();
+  try{await Promise.all([...host.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));try{await Promise.all(['400 16px "Noto Naskh Arabic"','700 16px "Noto Naskh Arabic"','400 16px "Noto Sans Arabic"','700 16px "Noto Sans Arabic"','400 16px Carlito','700 16px Carlito'].map(f=>document.fonts.load(f,'عربي 123')));await document.fonts.ready}catch(e){}uxFitCells(host);const pages=[...host.querySelectorAll('.a4')];const{jsPDF}=window.jspdf;const pdf=new jsPDF({orientation:'p',unit:'pt',format:'a4',compress:true});const pw=pdf.internal.pageSize.getWidth(),ph2=pdf.internal.pageSize.getHeight();
     for(let i=0;i<pages.length;i++){const sh=pages[i].style.boxShadow;pages[i].style.boxShadow='none';const c=await window.html2canvas(pages[i],{scale:2,backgroundColor:'#ffffff',useCORS:true});pages[i].style.boxShadow=sh;if(i)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',0,0,pw,ph2)}
     pdf.setProperties({title:'عقد — '+(r.trade_name||''),creator:'المساعد القانوني — تمكين'});return pdf.output('blob')}finally{host.remove()}}
 const uxContractName=r=>`عقد - ${(r.trade_name||'بدون اسم').replace(/[\\/:*?"<>|]/g,' ')}.pdf`;
@@ -5273,7 +5383,117 @@ function uxH2cColorFix(doc){const w=doc.defaultView;const cv=v=>v.replace(/color
   for(const el of doc.querySelectorAll('*')){const cs=w.getComputedStyle(el);for(let i=0;i<cs.length;i++){const k=cs[i];const v=cs.getPropertyValue(k);if(v.includes('color('))el.style.setProperty(k,k==='scrollbar-color'?'auto':cv(v),'important')}}}
 /* PDF عقد التركيبات: docx-preview يعرض العقد صفحة طويلة وورقة تمكين مرة واحدة، فيُبنى الـPDF صفحات A4 حقيقية:
    نص العقد يُصوَّر مرة واحدة ويُقطَّع عند أنظف فراغ بين الأسطر، وتُرسم ورقة تمكين (الشعار والتذييل) خلف كل صفحة. */
-async function uxInstPages(r){await libLoad(LIB.h2c);let host,tmp=null;
+/* عقد التركيبات بالتصميم الجديد (نفس شكل ورقة فتح الحساب): صفحات A4 تُبنى في البرنامج ثم تُصوَّر للعرض والـPDF.
+   ملف Word يبقى من القالب كما هو. */
+function uxInstItems(r){
+  const{d,s,e}=uxInstDates(r);const fin=dateG(r.inst_final)||e;
+  const B=t=>t?h('bdi',null,String(t)):'';const N=t=>t?h('bdi',{dir:'ltr'},String(t)):'';const X='……………';
+  const L=(t,a)=>h('td',{class:'lab',...(a||{})},t);const V=(t,a)=>h('td',{class:'val',...(a||{})},t==null||t===''?'':typeof t==='string'?B(t):t);
+  const grid=ws=>h('colgroup',null,ws.map(w=>h('col',{style:`width:${(w/15).toFixed(2)}px`})));
+  const TM='شركة تمكين الدولية للأجهزة المنزلية';const P2=r.trade_name||'الطرف الثاني';const REG=r.inst_region||X;
+  const tbl=(ws,...rows)=>h('div',{class:'xt'},h('table',{class:'grid'},grid(ws),h('tbody',null,...rows)));
+  const cl=(n,t,...k)=>h('li',null,h('i',{class:'xbar'}),h('b',{class:'xn'},n),h('div',{class:'xb'},h('b',{class:'xh'},t+': '),...k));
+  const items=[];
+  // قسم: أول عنصر يبدأ بالعنوان، والباقي إذا انتقل لصفحة جديدة يتكرر عنوانه مع «تابع»
+  const S=(n,t,sm,...els)=>{const sec={n,t,sm};els.forEach((el,i)=>items.push({sec,el,li:el.tagName==='LI',head:i===0}))};
+  S('1','أطراف العقد',h('span',null,'حُرّر بتاريخ ',N(uxDMY(d))),
+    tbl([2600,2800,2200,2700],
+      h('tr',null,L('الطرف الأول',{rowspan:2}),V(TM,{colspan:3})),
+      h('tr',null,V(h('span',null,'سجل تجاري ',N('7011006009'),' — جدة، حي الفيحاء — هاتف ',N('0126294444')),{colspan:3})),
+      h('tr',null,L('يمثلها'),V('زاهر عبده احمد زاهر'),L('الصفة'),V('الرئيس التنفيذي')),
+      h('tr',null,L('الطرف الثاني'),V(r.trade_name,{colspan:3})),
+      h('tr',null,L('رقم السجل التجاري'),V(N(r.cr_no)),L('الهاتف'),V(N(r.manager_mobile))),
+      h('tr',null,L('العنوان الوطني'),V(r.national_address,{colspan:3})),
+      h('tr',null,L('يمثلها'),V(r.manager_name),L('الجنسية'),V(r.manager_nat)),
+      h('tr',null,L('رقم الهوية'),V(N(r.manager_id),{colspan:3}))));
+  S('','التمهيد','',
+    h('p',{class:'xpar'},'حيث إن ',h('b',null,'الطرف الأول'),' هو الوكيل المعتمد لمكيفات (جنرال سوبريم) والموزع المعتمد لباقي الماركات في المملكة العربية السعودية، ولرغبة ',h('b',null,'الطرف الثاني'),' في العمل مع الطرف الأول كأحد مراكز التركيب المعتمدة لديه في منطقة (',h('b',null,B(REG)),')، بما له من خبرة وترخيص تجاري لممارسة هذا النشاط، فقد اتفق الطرفان وهما بكامل الأهلية المعتبرة شرعًا ونظامًا على ما يلي:'));
+  S('2','موضوع العقد ومدته','',
+    cl(1,'التمهيد','يُعد التمهيد أعلاه جزءًا لا يتجزأ من هذا العقد.'),
+    cl(2,'الأعمال المنفذة',h('span',null,'يقدم الطرف الثاني خدمة تركيب أجهزة التكييف المباعة من نقاط بيع الطرف الأول لعملائه في منطقة (',h('b',null,B(REG)),') عند طلبه.')),
+    cl(3,'مدة العقد',h('span',null,'مدة هذا العقد سنة واحدة، تبدأ في ',h('b',null,N(uxDMY(s))),' م وتنتهي في ',h('b',null,N(uxDMY(e))),' م.')),
+    cl(4,'التجديد',h('span',null,'لا يُجدد العقد ولا يُمدد إلا باتفاق كتابي منفصل موقع من الطرفين، ولا يُعتد بأي اتفاق شفهي، فإن لم يتفقا كتابيًا ينتهي العقد في ',h('b',null,N(uxDMY(fin))),'.')));
+  S('3','التزامات الطرف الأول','',
+    cl(5,'تجهيز الأجهزة','يجهّز الطرف الأول المكيفات المطلوب تركيبها.'),
+    cl(6,'بيانات العملاء','يزوّد الطرف الأول الطرف الثاني أو من يمثله ببيانات التواصل مع العملاء المطلوب التركيب لهم.'),
+    cl(7,'معايير الجودة','يسلّم الطرف الأول الطرف الثاني معايير جودة الخدمة، ويلتزم الطرف الثاني بالعمل بها.'));
+  S('4','التزامات الطرف الثاني','',
+    cl(8,'مدة التنفيذ',h('span',null,'ينفذ الطرف الثاني طلبات التركيب في منطقة (',h('b',null,B(REG)),') خلال (24) ساعة كحد أقصى من وقت إرسال الطلب، ويكون التركيب من الساعة 9 صباحًا حتى الساعة 10 مساءً.')),
+    cl(9,'تنظيم الفنيين','ينسق الطرف الثاني ساعات عمل فنييه وتوزيع الطلبات بينهم بما يتناسب مع ساعات عمل الطرف الأول.'),
+    cl(10,'ضمان التركيب','يضمن الطرف الثاني أعمال التركيب لمدة سنة من تاريخ إنجاز كل طلب، ويصلح دون أي تكلفة أي عيب ناتج عن التركيب، ويتحمل أي خطأ في التركيب أو تلف في الجهاز أو ملحقاته يتسبب فيه فنيوه.'),
+    cl(11,'الزي الرسمي','يلتزم فنيو الطرف الثاني بارتداء الزي الرسمي المعتمد من الطرف الأول عند زيارة العملاء.'),
+    cl(12,'العمالة النظامية','يكون فنيو الطرف الثاني عمالة نظامية مسجلة على منشأته ومشتركة في التأمينات الاجتماعية، ويلتزم بالأنظمة المعمول بها في المملكة ولا سيما نظام العمل.'),
+    cl(13,'شروط الضمان','يطبق الطرف الثاني شروط الضمان المعمول بها لدى الطرف الأول على مكيفات تمكين والمنتجات الأخرى، ويتحمل ما يترتب له أو عليه من مسؤوليات مالية.'),
+    cl(14,'المستندات النظامية','يقدم الطرف الثاني مستنداته النظامية ويحدّثها: السجل التجاري، واشتراك الغرفة التجارية، ورخصة البلدية، ورقم الحساب البنكي (IBAN) باسم المنشأة.'),
+    cl(15,'سرية بيانات العملاء','يحافظ الطرف الثاني على سرية بيانات عملاء الطرف الأول، ولا يستخدمها إلا لتنفيذ الطلب، ولا يفصح عنها ولا يحتفظ بها بعد انتهائه، وفقًا لنظام حماية البيانات الشخصية.'),
+    cl(16,'التعويض عن الأضرار','يتحمل الطرف الثاني كامل المسؤولية عن أي ضرر يلحق بممتلكات العملاء أو الغير، أو أي إصابة تقع أثناء التركيب أو بسببه، ويعوّض الطرف الأول عن أي مطالبة أو تكلفة تترتب على ذلك.'),
+    cl(17,'عدم التنازل والتعامل المباشر','لا يحق للطرف الثاني التنازل عن العقد أو التعاقد من الباطن، ولا التعامل المباشر مع عملاء الطرف الأول في تركيب أو بيع أو صيانة، ولا تغيير الفنيين المعتمدين، إلا بموافقة كتابية مسبقة من الطرف الأول.'));
+  S('5','التنفيذ والجودة','',
+    cl(18,'التأخير','إذا تأخر الطرف الثاني عن المدة المحددة في البند (8) يُخصم (5%) من قيمة الطلب المتأخر عن كل يوم تأخير، بحد أقصى (50%) من قيمة الطلب.'),
+    cl(19,'استمارة التركيب','لا تُصرف قيمة أي تركيب لم يوقّع العميل على استمارته.'),
+    cl(20,'شكاوى العملاء','يحل الطرف الثاني أي شكوى من عميل تخص التركيب خلال (24) ساعة من وقت الشكوى دون مماطلة، وإلا لا تُصرف قيمة التركيب، وإن كانت صُرفت تُخصم من دفعاته القادمة.'));
+  const pr=[['تركيب الإسبليت مع النقل','100','40 ريال للمتر','70 ريال للمتر'],['تركيب الشباك مع النقل','35','—','—'],['تركيب الدولابي مع النقل','225','40 ريال للمتر','70 ريال للمتر'],['تركيب قاعدة','15','—','—'],['فك مكيف إسبليت','75','—','—'],['فك مكيف شباك','25','—','—'],['فك مكيف دولابي','100','—','—']];
+  S('6','قيمة العقد والسداد','',
+    cl(21,'الأسعار المتفق عليها','تكون أسعار التركيب والفك والتمديد كما في الجدول التالي (بالريال السعودي):'),
+    tbl([700,4100,1500,1850,1850],
+      h('tr',null,L('م',{rowspan:2}),L('نوع العمل',{rowspan:2}),L('السعر',{rowspan:2}),L('تمديد النحاس',{colspan:2})),
+      h('tr',null,L('حتى 5 متر'),L('فوق 5 متر')),
+      ...pr.map((x,i)=>h('tr',null,V(N(String(i+1))),V(x[0]),V(N(x[1])),V(x[2]),V(x[3])))),
+    cl(22,'السداد','تُصرف مستحقات الطرف الثاني خلال (15) يومًا من تاريخ إصدار الطرف الأول كشف الحساب لما أُنجز من طلبات مطابقة لمعايير هذا العقد، بالتحويل البنكي فقط إلى حساب باسم المنشأة، دون أي تعامل نقدي.'),
+    cl(23,'المبالغ المحصّلة','يورّد الطرف الثاني أي مبلغ يحصّله من العملاء إلى حساب الطرف الأول خلال (24) ساعة من استلامه، وأي مبلغ لا يورَّد في موعده يحق للطرف الأول خصمه من مستحقات الطرف الثاني أو مطالبته به.'),
+    cl(24,'مبلغ التأمين','يودع الطرف الثاني قبل بدء العمل مبلغ تأمين قدره (3,000) ريال لضمان حسن الخدمة، ويحق للطرف الأول الخصم منه مقابل أي غرامة أو ضرر، ويُرد الباقي خلال (30) يومًا من انتهاء العقد وتسوية الحساب.'));
+  const fines=[['عدم الالتزام بالزي الرسمي','300'],['عدم الالتزام بمواعيد الصيانة','300'],['عدم تنظيف مكان التركيب','300'],['المماطلة في حل مشكلة عميل','500'],['عدم الاهتمام بالنظافة الشخصية','200'],['الاحتفاظ بمستلزمات تخص العميل (مثل المواسير النحاس)','500'],['التحدث مع العملاء بشكل غير لائق','500'],['عدم الالتزام بالمواعيد مع العملاء','200'],['افتعال مشاكل أو ادعاء معيقات للتركيب بهدف تحصيل مبالغ غير مستحقة','1,000']];
+  S('7','المخالفات والغرامات','بالريال السعودي',
+    h('div',{class:'xgrp'},h('p',{class:'xpar'},'تُفرض على الطرف الثاني عند المخالفة الغرامات التالية:'),
+      tbl([700,7400,2200],
+        h('tr',null,L('#'),L('نوع المخالفة'),L('الغرامة')),
+        ...fines.map((x,i)=>h('tr',null,V(N(String(i+1))),V(x[0]),V(N(x[1])))))),
+    cl(25,'خصم الغرامات','تُخصم الغرامات من مستحقات الطرف الثاني أو من مبلغ التأمين بعد إشعاره كتابيًا، وله الاعتراض كتابيًا خلال (3) أيام عمل من تاريخ الإشعار.'),
+    cl(26,'تكرار المخالفة','لا يمنع فرض الغرامة حق الطرف الأول في فسخ العقد وفق البند (30) إذا تكررت المخالفة أو كانت جسيمة.'));
+  S('8','حدود المسؤولية','',
+    cl(27,'استقلال الطرف الثاني','يعمل الطرف الثاني باسمه ولحسابه الخاص، ويتحمل جميع الالتزامات المترتبة على ممارسة نشاطه، ولا يرتب هذا العقد له أي حق يُلزم الطرف الأول.'),
+    cl(28,'طبيعة العلاقة','الطرف الثاني ليس فرعًا ولا شريكًا ولا ممثلًا للطرف الأول، وإنما يقدم له خدمة التركيب ويتعامل باسمه الخاص.'),
+    cl(29,'العلامات التجارية','لا يحق للطرف الثاني استخدام العلامات التجارية أو الاسم التجاري للطرف الأول، ولا تفويض غيره باستخدامها، إلا بتصريح كتابي مسبق من الطرف الأول.'));
+  S('9','فسخ العقد وإنهاؤه','',
+    cl(30,'الفسخ','يحق للطرف الأول فسخ العقد بإشعار كتابي دون أي تكاليف أو تعويضات في الحالات التالية: (أ) إخلال الطرف الثاني بأي من بنود العقد أو بالأنظمة المعمول بها، (ب) إلغاء أي من تراخيصه النظامية، (ج) سوء تعامل منسوبيه مع عملاء الطرف الأول.'),
+    cl(31,'الإنهاء بإشعار','يحق للطرف الأول إنهاء العقد في أي وقت بإشعار كتابي قبل (30) يومًا دون أي تعويض للطرف الثاني.'),
+    cl(32,'آثار الفسخ','عند الفسخ لأي من أسباب البند (30) يتحمل الطرف الثاني جميع الأضرار الواقعة على الطرف الأول، وتكاليف الزي والدعاية التسويقية المقدمة منه، وتكاليف إصلاح أي خطأ في التركيب أو ما ترتب عليه.'));
+  S('10','أحكام ختامية','',
+    cl(33,'النظام والاختصاص','يخضع هذا العقد لأنظمة المملكة العربية السعودية، وينعقد الاختصاص بالنظر في أي نزاع ينشأ عنه للمحاكم المختصة في محافظة جدة.'),
+    cl(34,'نسخ العقد','حُرّر هذا العقد من نسختين، بيد كل طرف نسخة للعمل بموجبها، بعد الاطلاع عليها وفهم ما فيها فهمًا تامًا نافيًا للجهالة.'));
+  const sg=(t,org,nm)=>tbl([1500,3200],h('tr',null,L(t,{colspan:2})),h('tr',null,L('المنشأة'),V(org)),h('tr',null,L('الاسم'),V(nm)),h('tr',null,L('الصفة'),V('')),h('tr',{class:'tall'},L('التوقيع والختم'),V('')),h('tr',null,L('التاريخ'),V('')));
+  S('','التوقيع','والله خير الشاهدين',
+    h('div',{class:'xgrp'},h('div',{class:'xnote'},'بتوقيعنا أدناه نقر بأننا قرأنا جميع بنود هذا العقد وفهمناها ونلتزم بها.'),
+      h('div',{class:'xsig2'},sg('الطرف الأول',TM,''),sg('الطرف الثاني',r.trade_name||'',r.manager_name||''))));
+  return items}
+// يبني صفحات عقد التركيب داخل host (لازم يكون في الصفحة) ويوزع البنود على الصفحات حسب المساحة
+async function uxInstLayout(r,host){
+  try{await Promise.all(['400 16px Carlito','700 16px Carlito','400 16px "Noto Sans Arabic"','700 16px "Noto Sans Arabic"'].map(f=>document.fonts.load(f,'عربي 123')));await document.fonts.ready}catch(e){}
+  const{d,s,e}=uxInstDates(r);const N=t=>t?h('bdi',{dir:'ltr'},String(t)):'';const B=t=>t?h('bdi',null,String(t)):'';
+  const A=(st,...k)=>h('div',{class:'abs',style:st},k);
+  const secEl=(n,t,sm)=>h('div',{class:'xsec'},n?h('b',null,n):null,h('span',null,t),sm?(typeof sm==='string'?h('small',null,sm):h('small',null,sm)):null);
+  const items=uxInstItems(r);const pages=[];let P;
+  const mk=first=>{const f=h('div',{class:'xflow'});const kids=first?[
+      A('left:34px;top:46px',h('div',{class:'xref'},h('span',null,'رقم العقد'),h('b',null,N(r.ref_no)))),
+      A('left:49px;width:696px;top:144px;height:96px',h('div',{class:'xcov xcov-s'},
+        h('div',{class:'xk'},'مركز تركيب معتمد'),h('div',{class:'xtt'},'عقد اتفاقية تركيبات تكييف'),
+        h('div',{class:'xst'},'منطقة التركيب: ',h('b',null,B(r.inst_region||'……')),'  •  مدة العقد: من ',h('b',null,N(uxDMY(s))),' إلى ',h('b',null,N(uxDMY(e)))))),
+      A('left:49px;width:696px;top:256px;height:706px',f)]:[A('left:49px;width:696px;top:140px;height:822px',f)];
+    const pg=h('div',{class:'a4 xc',style:`background-image:url("${LETTERHEAD}")`},kids);host.append(pg);pages.push(pg);P={pg,f}};
+  mk(true);
+  const over=()=>P.f.scrollHeight>P.f.clientHeight+1;
+  const put=(it,hd,cont)=>{const ns=[];if(hd&&it.sec){const x=secEl(it.sec.n,it.sec.t,cont?'تابع':it.sec.sm);P.f.append(x);ns.push(x)}
+    if(it.li){let ol=P.f.lastElementChild;if(!ol||!ol.classList.contains('xcls')){ol=h('ol',{class:'xcls'});P.f.append(ol);ns.push(ol)}ol.append(it.el);ns.push(it.el)}else{P.f.append(it.el);ns.push(it.el)}return ns};
+  for(const it of items){const ns=put(it,it.head,false);
+    if(over()&&P.f.children.length>ns.filter(n=>n.parentNode===P.f).length){ns.reverse().forEach(n=>n.remove());mk(false);put(it,true,!it.head)}}
+  if(typeof uxFitCells==='function')uxFitCells(host);
+  const T=pages.length;pages.forEach((pg,i)=>pg.append(A('left:56px;right:56px;top:972px;height:24px',h('div',{class:'ft'},h('span',null,`صفحة ${i+1} من ${T}`)))));
+  return pages}
+async function uxInstHtmlCanvases(r){await libLoad(LIB.h2c);const host=h('div',{class:'doc-host',style:'position:fixed;left:-30000px;top:0;zoom:1'});document.body.append(host);
+  try{await uxInstLayout(r,host);await Promise.all([...host.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));
+    const out=[];for(const pg of host.querySelectorAll('.a4')){pg.style.boxShadow='none';out.push(await window.html2canvas(pg,{scale:2,backgroundColor:'#ffffff',useCORS:true}))}return out}finally{host.remove()}}
+async function uxInstPages(r){try{return await uxInstHtmlCanvases(r)}catch(e){console.warn('inst html',e)}return uxInstPagesDocx(r)}
+async function uxInstPagesDocx(r){await libLoad(LIB.h2c);let host,tmp=null;
   {const blob=await uxBuildInst(r);await libLoad(LIB.docxp);tmp=h('div',{class:'ux-inst-host',dir:'rtl',style:'position:fixed;left:-30000px;top:0'});document.body.append(tmp);await window.docx.renderAsync(blob,tmp,null,{inWrapper:true,ignoreLastRenderedPageBreak:false,className:'docx'});host=tmp}
   try{await Promise.all([...host.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));try{await document.fonts.ready}catch(e){}
     const secs=[...host.querySelectorAll('section.docx')];if(!secs.length)throw new Error('لم تظهر صفحات العقد');
@@ -5337,7 +5557,7 @@ function uxInstPanel(r,live){const cur=()=>(live&&live())||rec('contracts',r.id)
     !dateG(v.end)?h('p',{class:'small muted',style:'margin:0'},'مدة العقد سنة من تاريخ البدء تلقائيًا. لتغييرها عدّل «تاريخ البدء» و«تاريخ الانتهاء» من تفاصيل العقد الإضافية.'):null,
     h('div',{class:'row'},h('button',{class:'btn primary',onclick:()=>uxOpenInstView(cur())},ibtn('eye','فتح العقد')),uxInstPdfBtn(cur,null,'btn'),h('button',{class:'btn',onclick:async()=>{try{await saveFile(uxInstName(cur()),await uxBuildInst(cur()));audit('تحميل عقد التركيبات','contracts',r.id,v.trade_name||'')}catch(e){toast('تعذر إنشاء الملف: '+(e.message||e.code))}}},ibtn('download','تحميل Word')),
       !S.readOnly&&assets?h('button',{class:'btn',onclick:async()=>{try{const b=await uxBuildInst(cur());await uploadFiles([new File([b],uxInstName(cur()))],['contracts:'+r.id],(m,cls)=>out.replaceChildren(h('div',{class:'banner '+(cls||'info')},m)),'ملف العقد')}catch(e){toast('تعذر الحفظ: '+(e.message||e.code))}}},ibtn('upload','حفظ نسخة في المستندات')):null),out,
-    h('div',{class:'small muted'},'يتعبأ ملف «عقد إتفاقية تركيبات تكييف» ببيانات الطرف الثاني والمنطقة ومدة العقد، بنفس تنسيق القالب المعتمد، وبقية البنود والأسعار كما هي في القالب.'))}
+    h('div',{class:'small muted'},'يتعبأ «عقد اتفاقية تركيبات تكييف» ببيانات الطرف الثاني والمنطقة ومدة العقد تلقائيًا، وبقية البنود والأسعار ثابتة.'))}
 {const _fdp=formDocPanel;formDocPanel=function(r,live){const c=(live&&live())||rec('contracts',r.id)||r;return uxCtKind(c)==='تركيب'?uxInstPanel(r,live):_fdp(r,live)}}
 {const _ocv=openContractView;openContractView=function(r){return uxCtKind(r)==='تركيب'?uxOpenInstView(r):_ocv(r)}}
 /* نموذج ملفات التركيب: فقط البيانات التي يحتاجها العقد */
