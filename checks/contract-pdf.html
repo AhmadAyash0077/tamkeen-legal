@@ -11,7 +11,7 @@ fetch('../index.html').then(r=>r.text()).then(async src=>{
   doc.querySelectorAll('style').forEach(st=>document.head.appendChild(document.importNode(st,true)));
   const cut=(a,b)=>{const i=src.indexOf(a);return src.slice(i,src.indexOf(b,i))};
   const code=[cut('function h(tag,props,...kids){','\nfunction '),cut('const hasE2=','\nfunction dropRowWith'),cut('function uxFitCells(','async function openContractView(')].join('\n');
-  const fn=new Function('LETTERHEAD',code+';return{contractPages,uxFitCells}');const {contractPages,uxFitCells}=fn(window.LETTERHEAD);
+  const fn=new Function('LETTERHEAD',code+';return{contractPages,uxFitCells}');const {contractPages,uxFitCells}=fn(typeof LETTERHEAD!=='undefined'?LETTERHEAD:'');
   const q=new URLSearchParams(location.search);const full=q.get('full')==='1';
   const v={trade_name:'شركة النموذج التجارية',customer_code:'CW-999999',ref_no:full?'1452':'',date_g:'26-12-2026',date_h:'17-07-1448',cr_no:'7000000000',cr_city:full?'الرياض':'',cr_confirm:'20-05-2027',activity:'البيع بالتجزئة للأجهزة المنزلية',national_address:'ABCD1234',manager_name:full?'محمد عبدالله أحمد':'',manager_title:full?'مدير عام':'',manager_mobile:full?'0500000000':'',e1_name:full?'خالد سعد علي':'',e1_nat:full?'السعودية':'',e1_id:full?'1000000000':'',e1_title:full?'مندوب مشتريات':'',e1_mobile:full?'0550000000':''};
   const pages=contractPages(v);const host=document.getElementById('host');pages.forEach(p=>host.append(p));
