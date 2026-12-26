@@ -466,6 +466,8 @@ h1.ph,h2.ph{display:flex;align-items:center;gap:10px}
 .a4 .cls .cn{flex:none;min-width:20px;color:#17365D;font-weight:700}
 .a4 .cls u{text-decoration:none;font-weight:700;color:#17365D}
 .a4 .grid.sig tr.tall td{height:58px}
+.a4 .grid.info .lab{font-size:14.5px;white-space:nowrap}
+.a4 .grid.info td{height:31px}
 .a4 .cham2{flex:1;min-height:96px;border:1.5px dashed #17365D;border-radius:14px;display:flex;align-items:flex-end;justify-content:center;padding:8px;color:#8a8f99;font:400 13px/1.4 var(--sakkal)}
 .a4 .ft{display:flex;justify-content:center;align-items:center;border-top:1px solid #9aa3b2;padding-top:4px;font:700 11.5px/1.4 var(--sakkal);color:#3a4250}
 .a4 .ft .ini i{display:inline-block;width:110px;border-bottom:1px solid #3a4250;margin-inline-start:4px;vertical-align:-2px}
@@ -2705,15 +2707,16 @@ function contractPages(v){
   const TM='شركة تمكين الدولية للأجهزة المنزلية';
   const p2=page(
     A('left:49px;width:696px;top:136px;height:822px',h('div',{class:'flow'},
-      h('div',{class:'toprow'},sec('1','بيانات العميل'),h('table',{class:'numt',style:'width:210px'},grid([1000,1500]),h('tbody',null,
-        h('tr',null,h('td',{class:'nl'},'رقم الملف'),h('td',{class:'nv'},B(v.ref_no))),
-        h('tr',null,h('td',{class:'nl'},'التاريخ'),h('td',{class:'nv'},D(v.date_g))),
-        h('tr',null,h('td',{class:'nl'},'الموافق'),h('td',{class:'nv'},D(v.date_h)))))),
-      h('table',{class:'grid',style:'width:696px'},grid([1479,2109,270,872,526,534,498,389,919,311,115,1414,1260]),h('tbody',null,
-        h('tr',null,L('الاسم التجاري'),V(v.trade_name,{colspan:3}),L('رقم السجل التجاري',{colspan:4}),V(v.cr_no,{colspan:2,style:'padding:0 1px;white-space:nowrap;overflow-wrap:normal'}),L('مدينة الإصدار',{colspan:2}),V(v.cr_city)),
-        h('tr',null,L('تاريخ التأكيد السنوي للسجل التجاري',{colspan:2}),h('td',{class:'val',colspan:4},D(v.cr_confirm)),L('نشاط المنشأة',{colspan:3}),V(v.activity,{colspan:4})),
-        h('tr',null,L('العنوان الوطني'),V(v.national_address,{colspan:4}),L('اسم الشخص المسؤول',{colspan:6}),V(v.manager_name,{colspan:2})))),
-      h('table',{class:'grid',style:'width:696px;margin-top:-1px'},grid([1479,3531,1695,3990]),h('tbody',null,h('tr',null,L('الصفة'),V(v.manager_title),L('رقم الجوال'),V(v.manager_mobile)))),
+      h('table',{class:'grid info',style:'width:696px'},grid([1540,1940,1540,1940,1540,1940]),h('tbody',null,
+        h('tr',null,L('رقم الملف'),V(v.ref_no),L('التاريخ'),h('td',{class:'val'},D(v.date_g)),L('الموافق'),h('td',{class:'val'},D(v.date_h))))),
+      sec('1','بيانات العميل'),
+      h('table',{class:'grid info',style:'width:696px'},grid([2297,2923,2297,2923]),h('tbody',null,
+        h('tr',null,L('الاسم التجاري'),V(v.trade_name,{colspan:3})),
+        h('tr',null,L('رقم السجل التجاري'),V(v.cr_no),L('مدينة الإصدار'),V(v.cr_city)),
+        h('tr',null,L('التأكيد السنوي للسجل'),h('td',{class:'val'},D(v.cr_confirm)),L('نشاط المنشأة'),V(v.activity)),
+        h('tr',null,L('العنوان الوطني'),V(v.national_address,{colspan:3})),
+        h('tr',null,L('الشخص المسؤول'),V(v.manager_name),L('الصفة'),V(v.manager_title)),
+        h('tr',null,L('رقم الجوال'),V(v.manager_mobile,{colspan:3})))),
       sec('2','المفوضون بتمثيل المنشأة'),
       h('table',{class:'grid auth',style:'width:696px'},grid([2790,1800,2070,1890,1806]),h('tbody',null,
         h('tr',null,['اسم الموظف المفوض','الجنسية','رقم الهوية','الوظيفة','رقم الجوال'].map(t=>L(t))),
