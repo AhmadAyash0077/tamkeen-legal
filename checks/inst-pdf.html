@@ -15,7 +15,7 @@ fetch('../index.html').then(r=>r.text()).then(async src=>{
   try{await document.fonts.ready}catch(e){}
   let over=[];{const hs=document.createElement('div');hs.style.cssText='position:fixed;left:-30000px;top:0';uxInstHtmlPages(r).forEach(p=>hs.append(p));document.body.append(hs);try{await document.fonts.load('700 16px Carlito','123')}catch(e){}uxFitCells(hs);let i=0;for(const pg of hs.querySelectorAll('.a4')){i++;for(const f of pg.querySelectorAll('.xflow'))if(f.scrollHeight>f.clientHeight+1)over.push(i+':'+(f.scrollHeight-f.clientHeight))}hs.remove()}
   const pages=await uxInstPages(r);const p=(+q.get('p')||1)-1,off=+q.get('off')||0;
-  const im=new Image();im.src=pages[p].toDataURL('image/png');im.style.width='1588px';im.style.top=(-off)+'px';document.getElementById('out').append(im);
+  if(q.get('grid')){const o=document.getElementById('out');o.style.cssText='display:flex;flex-wrap:wrap;gap:6px;padding:4px';pages.forEach(c=>{const im=new Image();im.src=c.toDataURL('image/jpeg',0.8);im.style.cssText='position:static;width:'+(q.get('gw')||340)+'px';o.append(im)})}else{const im=new Image();im.src=pages[p].toDataURL('image/png');im.style.width=(q.get('w')||1588)+'px';im.style.top=(-off)+'px';document.getElementById('out').append(im)}
   document.title+=' — جاهز — صفحات: '+pages.length+(over.length?' — يفيض '+over.join(','):' — بدون فيضان');
 }).catch(e=>{document.title='خطأ: '+e.message;document.body.append(e.stack||e.message)});
 </script></body></html>
