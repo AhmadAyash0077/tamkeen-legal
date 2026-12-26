@@ -503,15 +503,15 @@ h1.ph,h2.ph{display:flex;align-items:center;gap:10px}
 .a4 .xtocr b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#EEF3FA;color:#17365D;font:700 12.5px/1 var(--calibri)}
 .a4 .xtocr i{flex:1;border-bottom:1.5px dotted #9FB1CC;transform:translateY(4px)}
 .a4 .xsig2{display:flex;flex-direction:column;gap:14px}
-.a4.xc .xflow{gap:7px}
+.a4.xc .xflow{gap:6px}
 .a4.xc .xsec{padding:6px 14px;font-size:17px}
-.a4.xc .xcls{gap:6px}
-.a4.xc .xcls li{padding:6px 14px 6px 11px;align-items:flex-start}
+.a4.xc .xcls{gap:5px}
+.a4.xc .xcls li{padding:5px 14px 5px 11px;align-items:flex-start}
 .a4.xc .xcls .xn{width:24px;height:24px;font-size:12.5px;margin-top:2px}
 .a4.xc .xcls .xh{display:inline;font:700 15px/1.6 var(--calibri);color:#17365D;margin:0}
 .a4.xc .xcls .xb{font:400 14.5px/1.6 var(--calibri)}
-.a4.xc .xt .grid td{height:26px}
-.a4.xc .xt tr.tall td{height:64px}
+.a4.xc .xt .grid td{height:24px}
+.a4.xc .xt tr.tall td{height:58px}
 .a4.xc .xgrp{display:flex;flex-direction:column;gap:7px}
 .a4.xc .xsig2{flex-direction:row;gap:12px}.a4.xc .xsig2>.xt{flex:1 1 0;min-width:0}
 .a4 .xcov-s{border-radius:18px;gap:4px}.a4 .xcov-s .xtt{font-size:27px;line-height:1.2}.a4 .xcov-s .xst{font-size:14px}
@@ -5475,10 +5475,10 @@ async function uxInstLayout(r,host){
   const items=uxInstItems(r);const pages=[];let P;
   const mk=first=>{const f=h('div',{class:'xflow'});const kids=first?[
       A('left:34px;top:46px',h('div',{class:'xref'},h('span',null,'رقم العقد'),h('b',null,N(r.ref_no)))),
-      A('left:49px;width:696px;top:146px;height:104px',h('div',{class:'xcov xcov-s'},
+      A('left:49px;width:696px;top:144px;height:96px',h('div',{class:'xcov xcov-s'},
         h('div',{class:'xk'},'مركز تركيب معتمد'),h('div',{class:'xtt'},'عقد اتفاقية تركيبات تكييف'),
         h('div',{class:'xst'},'منطقة التركيب: ',h('b',null,B(r.inst_region||'……')),'  •  مدة العقد: من ',h('b',null,N(uxDMY(s))),' إلى ',h('b',null,N(uxDMY(e)))))),
-      A('left:49px;width:696px;top:270px;height:692px',f)]:[A('left:49px;width:696px;top:140px;height:822px',f)];
+      A('left:49px;width:696px;top:256px;height:706px',f)]:[A('left:49px;width:696px;top:140px;height:822px',f)];
     const pg=h('div',{class:'a4 xc',style:`background-image:url("${LETTERHEAD}")`},kids);host.append(pg);pages.push(pg);P={pg,f}};
   mk(true);
   const over=()=>P.f.scrollHeight>P.f.clientHeight+1;
