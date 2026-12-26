@@ -294,8 +294,9 @@
     const msg = h('span', { class: 'small', role: 'status' });
     const ok = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
     async function paint() {
-      let sub = null;
+      let sub = null, saved = false;
       if (ok) { try { const r = await navigator.serviceWorker.getRegistration('./'); sub = r ? await r.pushManager.getSubscription() : null; } catch (e) {} }
+      if (sub) { try { await c.pushSave(sub.toJSON(), (navigator.userAgent || '').slice(0, 200)); saved = true; } catch (e) { saved = false; } }
       const head = h('b', null, '🔔 إشعار الجوال لطلبات قسم الجملة');
       let body, btns = [];
       if (!ok && isIOS() && !standalone()) {
@@ -304,14 +305,14 @@
         body = h('div', { class: 'small muted' }, 'هذا المتصفح ما يدعم الإشعارات. جرّب Safari في الآيفون أو Chrome.');
       } else if (Notification.permission === 'denied') {
         body = h('div', { class: 'small muted' }, 'الإشعارات مقفلة لهذا البرنامج. افتح إعدادات الجوال ← الإشعارات ← القانونية، وفعّلها.');
-      } else if (sub) {
+      } else if (sub && saved) {
         body = h('div', { class: 'small' }, '✅ مفعّل على هذا الجهاز. أي طلب جديد من الرابط يوصلك فورًا.');
         btns = [
           h('button', { class: 'btn sm', onclick: async ev => { ev.target.disabled = true; try { await c.pushTest(); msg.textContent = 'أرسلت إشعار تجربة، يوصلك خلال ثواني'; } catch (e) { msg.textContent = 'تعذر إرسال التجربة'; } ev.target.disabled = false; } }, 'جرّب إشعار'),
           h('button', { class: 'btn sm ghost', onclick: async ev => { ev.target.disabled = true; try { await c.pushDelete(sub.endpoint); await sub.unsubscribe(); } catch (e) {} paint(); } }, 'إيقاف')
         ];
       } else {
-        body = h('div', { class: 'small muted' }, 'فعّلها مرة وحدة على جوالك، وكل طلب يرسله قسم الجملة يوصلك إشعار.');
+        body = h('div', { class: 'small muted' }, sub ? 'ما انحفظ التفعيل على هذا الجهاز، اضغط «فعّل الإشعار» مرة ثانية.' : 'فعّلها مرة وحدة على جوالك، وكل طلب يرسله قسم الجملة يوصلك إشعار.');
         btns = [h('button', { class: 'btn sm primary', onclick: async ev => {
           ev.target.disabled = true; msg.textContent = '';
           try {
