@@ -75,9 +75,9 @@ html[data-skin="silver"] .btn:not(.primary){background:rgba(230,235,242,.06)!imp
 html[data-skin="silver"] .btn:hover{filter:brightness(1.12)}
 
 /* الجداول */
-html[data-skin="silver"] table thead th{background:rgba(230,235,242,.05)!important;color:rgba(240,243,248,.7)!important;font-weight:500!important;letter-spacing:.2px}
-html[data-skin="silver"] table tbody tr:hover td{background:rgba(230,235,242,.045)!important}
-html[data-skin="silver"] :is(td,th){border-color:rgba(230,235,242,.07)!important}
+html[data-skin="silver"] table thead th:not(:where(.a4,.doc-host,.print-sheet) *){background:rgba(230,235,242,.05)!important;color:rgba(240,243,248,.7)!important;font-weight:500!important;letter-spacing:.2px}
+html[data-skin="silver"] table tbody tr:hover td:not(:where(.a4,.doc-host,.print-sheet) *){background:rgba(230,235,242,.045)!important}
+html[data-skin="silver"] :is(td,th):not(:where(.a4,.doc-host,.print-sheet) *){border-color:rgba(230,235,242,.07)!important}
 
 /* الحقول */
 html[data-skin="silver"] :is(input,select,textarea){background:rgba(6,8,11,.7)!important;border:1px solid rgba(230,235,242,.14)!important;color:#f0f3f8!important}
