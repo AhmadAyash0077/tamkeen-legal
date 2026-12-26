@@ -5382,7 +5382,7 @@ function uxInstHtmlPages(r){
   const page=(...k)=>h('div',{class:'a4',style:`background-image:url("${LETTERHEAD}")`},k);
   const TM='شركة تمكين الدولية للأجهزة المنزلية';const P2=r.trade_name||'الطرف الثاني';const REG=r.inst_region||X;
   const TOT=8,foot=n=>A('left:56px;right:56px;top:972px;height:24px',h('div',{class:'ft'},h('span',null,`صفحة ${n} من ${TOT}`)));
-  const sec=(n,t,sm)=>h('div',{class:'xsec'},h('b',null,n),h('span',null,t),sm?h('small',null,sm):null);
+  const sec=(n,t,sm)=>h('div',{class:'xsec'},n?h('b',null,n):null,h('span',null,t),sm?h('small',null,sm):null);
   const cl=(n,t,...k)=>h('li',null,h('i',{class:'xbar'}),h('b',{class:'xn'},n),h('div',null,h('div',{class:'xh'},t),h('div',{class:'xb'},...k)));
   const tbl=(ws,...rows)=>h('div',{class:'xt'},h('table',{class:'grid'},grid(ws),h('tbody',null,...rows)));
   const body=(...k)=>A('left:49px;width:696px;top:140px;height:822px',h('div',{class:'xflow'},...k));
@@ -5483,7 +5483,7 @@ function uxInstHtmlPages(r){
       sec('10','أحكام ختامية'),
       ol(cl(33,'النظام والاختصاص','يخضع هذا العقد لأنظمة المملكة العربية السعودية، وينعقد الاختصاص بالنظر في أي نزاع ينشأ عنه للمحاكم المختصة في محافظة جدة.'),
         cl(34,'نسخ العقد','حُرّر هذا العقد من نسختين، بيد كل طرف نسخة للعمل بموجبها، بعد الاطلاع عليها وفهم ما فيها فهمًا تامًا نافيًا للجهالة.')),
-      sec('11','التوقيع','والله خير الشاهدين'),
+      sec('','التوقيع','والله خير الشاهدين'),
       h('div',{class:'xnote'},'بتوقيعنا أدناه نقر بأننا قرأنا جميع بنود هذا العقد وفهمناها ونلتزم بها.'),
       h('div',{class:'xsig2'},sg('الطرف الأول: '+TM,'',''),sg('الطرف الثاني: '+P2,r.manager_name||'',''))),
     foot(8));
