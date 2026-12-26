@@ -197,6 +197,7 @@ function loginVerificationInput(value,email,authOrigin){
 <title>المساعد القانوني — تمكين الدولية</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@500;600;700&family=El+Messiri:wght@500;600;700&family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;700&family=Noto+Sans+Arabic:wght@400;700&family=Fraunces:opsz,wght@9..144,400;9..144,500&display=swap">
 <style>
 /* Layout: right-hand rail (RTL) with record ledger in the main column; on phones the rail becomes a drawer. */
@@ -2732,13 +2733,14 @@ function contractPages(v){
     A('left:49px;width:696px;top:136px;height:822px',h('div',{class:'flow'},
       sec('4','التعهدات والإقرارات'),
       h('ol',{class:'cls',start:6},
-        cl(6,'سند الضمان','تقر المنشأة بأن سند الأمر المحرر منها ضمانًا لهذا الحساب صحيح وملزم لها، ويحق للشركة تقديمه للتنفيذ لدى الجهات المختصة بالقدر المستحق لها عند التأخر في السداد، ولا يمنع ذلك الشركة من المطالبة بأي مبلغ يزيد على قيمة السند.'),
+        cl(6,'سند الضمان','تقر المنشأة بأن سند الأمر المحرر منها ضمانًا لهذا الحساب صحيح وملزم لها، ويحق للشركة تقديمه للتنفيذ لدى الجهات المختصة بالقدر المستحق لها عند التأخر في السداد دون حاجة إلى إنذار، ولا يمنع ذلك الشركة من المطالبة بأي مبلغ يزيد على قيمة السند بكافة الطرق النظامية.'),
         cl(7,'كشف الحساب','تُعد الفواتير وكشوف الحساب الصادرة من الشركة حجة على المنشأة ما لم تعترض عليها كتابيًا خلال (15) يومًا من استلامها.'),
         cl(8,'صحة البيانات','تقر المنشأة بصحة جميع البيانات والمستندات المقدمة منها، وتلتزم بإشعار الشركة كتابيًا بأي تغيير عليها، مثل السجل التجاري أو العنوان أو الشخص المسؤول أو الملاك، ويبقى ما ورد في هذا الملف ساريًا في حقها إلى أن تتسلم الشركة الإشعار.'),
         cl(9,'التبليغ','يُعد العنوان الوطني ورقم الجوال المذكوران في هذا الملف عنوانًا معتمدًا للتبليغ، ويُعد أي تبليغ يُرسل إليهما، بما في ذلك الرسائل النصية، صحيحًا ومنتجًا لآثاره النظامية.'),
         cl(10,'استمرار الالتزام','لا تتأثر التزامات المنشأة بتغير ملاكها أو مديريها أو شكلها النظامي، وتبقى مسؤولة عن جميع المبالغ المترتبة عليها حتى سدادها كاملة.'),
-        cl(11,'النظام والاختصاص','يخضع هذا الملف لأنظمة المملكة العربية السعودية، وتختص محاكم محافظة جدة بالنظر في أي نزاع ينشأ عنه.'),
-        cl(12,'وحدة الملف','يُعد هذا الملف بجميع صفحاته ومرفقاته وحدة واحدة لا تتجزأ، ولا يُعتد بأي كشط أو شطب أو إضافة عليه.')),
+        cl(11,'النظام والاختصاص','يخضع هذا الملف لأنظمة المملكة العربية السعودية، وينعقد الاختصاص بالنظر في أي نزاع ينشأ عنه للمحاكم المختصة في محافظة جدة.'),
+        cl(12,'صفة الموقّع','يقر الموقّع أدناه بأنه مخوّل نظامًا بالتوقيع عن المنشأة وفق سجلها التجاري أو عقد تأسيسها، وتلتزم المنشأة بكل ما ورد في هذا الملف.'),
+        cl(13,'وحدة الملف','يُعد هذا الملف بجميع صفحاته ومرفقاته وحدة واحدة لا تتجزأ، ولا يُعتد بأي كشط أو شطب أو إضافة عليه.')),
       sec('5','توقيع المنشأة'),
       h('table',{class:'grid sig',style:'width:696px'},grid([1500,3700,1500,3700]),h('tbody',null,
         h('tr',null,L('الاسم'),V(v.manager_name),L('الصفة'),V(v.manager_title)),
@@ -5139,7 +5141,7 @@ async function uxReportPdf(R){await libLoad(LIB.h2c);await libLoad(LIB.jspdf);co
   pdf.setProperties({title:R.title,author:S.me.name||'',creator:'المساعد القانوني — تمكين'});return pdf.output('blob')}
 /* ملف العقد PDF بدل Word */
 async function uxContractPdfBlob(r){await libLoad(LIB.h2c);await libLoad(LIB.jspdf);const host=h('div',{class:'doc-host',style:'position:fixed;left:-30000px;top:0;zoom:1'},contractPages(formValues(r)));document.body.append(host);
-  try{await Promise.all([...host.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));try{await Promise.all(['400 16px "Noto Naskh Arabic"','700 16px "Noto Naskh Arabic"','400 16px "Noto Sans Arabic"','700 16px "Noto Sans Arabic"'].map(f=>document.fonts.load(f,'عربي')));await document.fonts.ready}catch(e){}uxFitCells(host);const pages=[...host.querySelectorAll('.a4')];const{jsPDF}=window.jspdf;const pdf=new jsPDF({orientation:'p',unit:'pt',format:'a4',compress:true});const pw=pdf.internal.pageSize.getWidth(),ph2=pdf.internal.pageSize.getHeight();
+  try{await Promise.all([...host.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));try{await Promise.all(['400 16px "Noto Naskh Arabic"','700 16px "Noto Naskh Arabic"','400 16px "Noto Sans Arabic"','700 16px "Noto Sans Arabic"','400 16px Carlito','700 16px Carlito'].map(f=>document.fonts.load(f,'عربي 123')));await document.fonts.ready}catch(e){}uxFitCells(host);const pages=[...host.querySelectorAll('.a4')];const{jsPDF}=window.jspdf;const pdf=new jsPDF({orientation:'p',unit:'pt',format:'a4',compress:true});const pw=pdf.internal.pageSize.getWidth(),ph2=pdf.internal.pageSize.getHeight();
     for(let i=0;i<pages.length;i++){const sh=pages[i].style.boxShadow;pages[i].style.boxShadow='none';const c=await window.html2canvas(pages[i],{scale:2,backgroundColor:'#ffffff',useCORS:true});pages[i].style.boxShadow=sh;if(i)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',0,0,pw,ph2)}
     pdf.setProperties({title:'عقد — '+(r.trade_name||''),creator:'المساعد القانوني — تمكين'});return pdf.output('blob')}finally{host.remove()}}
 const uxContractName=r=>`عقد - ${(r.trade_name||'بدون اسم').replace(/[\\/:*?"<>|]/g,' ')}.pdf`;
