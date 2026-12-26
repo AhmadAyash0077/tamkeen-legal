@@ -12,6 +12,35 @@
     attest_doc: ['ورقة تصديق', '#5fe3c0', 'contracts'],
   };
   const WH_KINDS = ['wholesale', 'bond_update', 'attest_doc'];
+  // يجمع الأوراق (PDF وصور) في ملف PDF واحد بنفس الترتيب
+  const MERGED_CAT = 'أوراق العميل مجمّعة';
+  window.__whMergePdf = async function (files, title) {
+    const ok = files.filter(f => /pdf$/i.test(f.type || '') || /\.pdf$/i.test(f.name) || /^image\//.test(f.type || ''));
+    if (ok.length < 2 || typeof libLoad !== 'function' || typeof LIB === 'undefined' || !LIB.pdflib) return null;
+    await libLoad(LIB.pdflib);
+    const { PDFDocument } = window.PDFLib; const out = await PDFDocument.create();
+    const toJpeg = async f => { const bmp = await createImageBitmap(f); const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0); const b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.88)); return new Uint8Array(await b.arrayBuffer()); };
+    let pages = 0;
+    for (const f of ok) {
+      try {
+        const buf = new Uint8Array(await f.arrayBuffer());
+        if (/pdf$/i.test(f.type || '') || /\.pdf$/i.test(f.name)) {
+          const src = await PDFDocument.load(buf, { ignoreEncryption: true });
+          const cp = await out.copyPages(src, src.getPageIndices()); cp.forEach(pg => out.addPage(pg)); pages += cp.length;
+        } else {
+          const img = /png$/i.test(f.type) ? await out.embedPng(buf) : /jpe?g$/i.test(f.type) ? await out.embedJpg(buf) : await out.embedJpg(await toJpeg(f));
+          const W = 595, H = 842, m = 28, k = Math.min((W - 2 * m) / img.width, (H - 2 * m) / img.height, 1.5);
+          const w = img.width * k, hh = img.height * k; const pg = out.addPage([W, H]); pg.drawImage(img, { x: (W - w) / 2, y: (H - hh) / 2, width: w, height: hh }); pages++;
+        }
+      } catch (e) { /* ورقة ما انقرأت تبقى منفصلة فقط */ }
+    }
+    if (!pages) return null;
+    const bytes = await out.save();
+    const name = ('أوراق العميل كاملة' + (title ? ' — ' + String(title).replace(/[\\/:*?"<>|]/g, ' ').slice(0, 60) : '') + '.pdf');
+    return new File([bytes], name, { type: 'application/pdf' });
+  };
+  window.__whMergedCat = MERGED_CAT;
+
   // تصنيف أوراق تحديث السند حسب اسم الخانة في صفحة الرابط
   const DOC_CATS = [['السند الجديد', null], ['السجل التجاري', 'السجل التجاري'], ['هوية المسؤول', 'الهوية الوطنية للشخص المسؤول'], ['رخصة بلدي', 'رخصة النشاط التجاري (بلدي)'],
     ['شهادة الضريبة', 'شهادة ضريبة القيمة المضافة'], ['العنوان الوطني', 'إثبات العنوان الوطني'], ['صورة المحل', 'صورة المحل'], ['عقد التأسيس', 'عقد التأسيس'], ['هوية الكفيل الضامن', 'هوية الكفيل الضامن']];
@@ -30,6 +59,7 @@
     for (const f of files) { const c = typeof category === 'function' ? category(f.name) : category; if (!groups.has(c)) groups.set(c, []); groups.get(c).push(f); }
     for (const [c, fl] of groups) await uploadFiles(fl, ['contracts:' + cid], (t, k) => { msg.textContent = t; if (k === 'bad') bad = true; }, c);
     if (bad) return false;
+    if (typeof category === 'function') { try { const m = await window.__whMergePdf(files, r.party); if (m) await uploadFiles([m], ['contracts:' + cid], t => { msg.textContent = t; }, MERGED_CAT); } catch (e) { /* الجمع اختياري */ } }
     if (after) { const ok = await after(cid); if (!ok) { msg.textContent = 'انرفعت الأوراق لكن تعذر تحديث الملف'; return false; } }
     await window.__inboxLink(r.id, 'contracts/' + cid);
     return cid;
