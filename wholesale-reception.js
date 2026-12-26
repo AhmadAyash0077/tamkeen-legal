@@ -132,7 +132,7 @@
   }
 
   /* ===== الواجهة ===== */
-  function open() {
+  function open(pre) {
     if (S.readOnly) { toast('صلاحيتك مشاهدة فقط'); return; }
     const state = { files: [], read: [], busy: false, last: null };
     const msg = h('textarea', { rows: 5, placeholder: 'ألصق نص رسالة واتساب هنا (اختياري)', id: 'wrMsg', style: 'width:100%;background:transparent;color:inherit;border:1px solid rgba(130,140,180,.45);border-radius:10px;padding:8px;font:inherit' });
@@ -167,7 +167,7 @@
         if (!fields.trade_name) { status.textContent = 'اكتب الاسم التجاري.'; return; }
         go.disabled = true; status.textContent = 'جاري إنشاء الملف ورفع الأوراق…';
         const r = await create(msg.value, fields, d.docs, m => { if (typeof m === 'string') status.textContent = m; });
-        if (r.ok) { toast('انفتح ملف الجملة في المرحلة ١'); dlg.close(); location.hash = '#contracts-' + r.id; } else { go.disabled = false; status.textContent = 'تعذر إنشاء الملف، حاول مرة ثانية.'; }
+        if (r.ok) { if (pre && pre.inboxId && typeof root.__inboxLink === 'function') { try { await root.__inboxLink(pre.inboxId, 'contracts/' + r.id); } catch (e) { /* الربط يعاد من «مهامي» */ } } toast('انفتح ملف الجملة في المرحلة ١'); dlg.close(); location.hash = '#contracts-' + r.id; } else { go.disabled = false; status.textContent = 'تعذر إنشاء الملف، حاول مرة ثانية.'; }
       } }, icon('check'), 'افتح الملف');
       review.replaceChildren(h('h3', { style: 'margin:10px 0 4px' }, 'البيانات المستخرجة (راجعها وعدّلها)'), grid, h('h3', { style: 'margin:10px 0 4px' }, 'الأوراق'), h('div', { class: 'tw', style: 'overflow-x:auto' }, h('table', null, h('thead', null, h('tr', null, h('th', null, 'الملف'), h('th', null, 'نوع الورقة'))), h('tbody', null, typeSel))), miss, dupBox, h('div', { class: 'row', style: 'margin-top:8px' }, go));
     };
@@ -185,6 +185,11 @@
     } }, icon('sparkles'), 'اقرأ الطلب');
     const body = h('div', null, h('p', { class: 'small muted' }, 'ألصق رسالة واتساب وأسقط كل الأوراق. القراءة داخل متصفحك، وما تُرفع الأوراق إلا بعد ما تضغط «افتح الملف».'), msg, drop, h('div', { class: 'row' }, readBtn), status, review);
     const dlg = uxModal('استقبال طلب جملة', body, [h('button', { class: 'btn ghost', onclick: () => dlg.close() }, 'إغلاق')]);
+    if (pre) {
+      if (pre.message) msg.value = pre.message;
+      if (pre.files && pre.files.length) { state.files = [...pre.files]; paintList(); }
+      if (state.files.length || msg.value.trim()) setTimeout(() => readBtn.click(), 50);
+    }
   }
 
   function route() { if (location.hash === '#reception') { location.hash = '#contracts'; setTimeout(open, 150); } }

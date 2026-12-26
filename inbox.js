@@ -7,6 +7,7 @@
     investigation: ['تحقيق / إفادة', '#0a84ff', 'investigations'],
     attest: ['تصديق غرفة', '#64d2ff', null],
     hr: ['طلب موارد بشرية', '#8e8e93', null],
+    wholesale: ['طلب جملة', '#30d158', 'contracts'],
   };
   const STATUS = { new: 'جديد', done: 'تم', converted: 'تم التحويل' };
   const cloud = () => window.__CLOUD && window.__CLOUD.inboxList ? window.__CLOUD : null;
@@ -43,6 +44,7 @@
     cache = await c.inboxList();
     setBadge(cache);
     if (redrawOpen) { try { redrawOpen(); } catch (e) {} }
+    try { contractsBanner(); } catch (e) {}
     return cache;
   }
   const fmt = iso => {
@@ -76,6 +78,19 @@
     if (unl) {
       act.push(h('button', { class: 'btn primary sm', onclick: async ev => { ev.target.disabled = true; const ok = await window.__inboxLink(r.id, unl); if (ok) { await load(); redraw(); } else { msg.textContent = 'تعذر الربط، أعد المحاولة'; ev.target.disabled = false; } } }, '🔗 أعد ربط السجل'));
     }
+    if (r.kind === 'wholesale' && r.status === 'new' && !unl) {
+      act.push(h('button', { class: 'btn primary sm', onclick: async ev => {
+        if (!window.WholesaleReception) { msg.textContent = 'استقبال طلب الجملة غير متاح'; return; }
+        ev.target.disabled = true; msg.textContent = 'جارٍ تجهيز الأوراق…';
+        try {
+          const fs = filesCache[r.id] || (filesCache[r.id] = await cloud().inboxFiles(r.id) || []);
+          const files = fs.filter(f => f.b64).map(f => { const bin = atob(f.b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new File([u], f.name, { type: f.mime || '' }); });
+          const note = [r.summary, 'المرسل: ' + (r.sender || '') + ' — ' + fmt(r.received_at), r.ref_no ? 'السجل التجاري: ' + r.ref_no : '', 'اسم المنشأة: ' + (r.party || '')].filter(Boolean).join('\n');
+          msg.textContent = ''; ev.target.disabled = false;
+          window.WholesaleReception.open({ message: note, files, inboxId: r.id });
+        } catch (e) { msg.textContent = 'تعذر تحميل الأوراق، أعد المحاولة'; ev.target.disabled = false; }
+      } }, '📦 افتح ملف جملة'));
+    }
     if (pre) {
       act.push(h('button', { class: 'btn primary sm', onclick: () => { S.prefill = pre; location.hash = 'new-' + pre.mod; } },
         r.kind === 'execution' ? '⚖️ حوّل لطلب تنفيذ' : '🔍 حوّل لمنظومة التحقيقات'));
@@ -92,14 +107,15 @@
     if (r.folder_id && /^\d+$/.test(String(r.folder_id)) && /^\d+$/.test(String(r.id))) {
       act.unshift(h('a', { class: 'btn sm', target: '_blank', rel: 'noopener noreferrer', href: 'https://mail.zoho.com/zm/#mail/folder/' + r.folder_id + '/' + r.id }, '📧 فتح الإيميل (تحميل الملفات)'));
     }
-    act.push(h('button', { class: 'btn sm ghost', title: 'ينسخ عنوان الرسالة لتبحث عنه في بريدك', onclick: async () => { try { await navigator.clipboard.writeText(r.subject); msg.textContent = 'نُسخ عنوان الإيميل، الصقه في بحث بريدك'; } catch (e) { msg.textContent = r.subject; } } }, 'نسخ عنوان الإيميل'));
+    if (r.source !== 'link') act.push(h('button', { class: 'btn sm ghost', title: 'ينسخ عنوان الرسالة لتبحث عنه في بريدك', onclick: async () => { try { await navigator.clipboard.writeText(r.subject); msg.textContent = 'نُسخ عنوان الإيميل، الصقه في بحث بريدك'; } catch (e) { msg.textContent = r.subject; } } }, 'نسخ عنوان الإيميل'));
     const filesBox = h('div', { class: 'small' });
-    if (r.kind === 'execution' && window.__CLOUD && window.__CLOUD.inboxFiles) {
+    if ((r.kind === 'execution' || r.kind === 'wholesale') && window.__CLOUD && window.__CLOUD.inboxFiles) {
       const paint = fs => {
         if (!fs || !fs.length) return;
-        filesBox.replaceChildren(h('b', null, 'المرفقات في الإيميل: '),
+        const wh = r.kind === 'wholesale';
+        filesBox.replaceChildren(h('b', null, wh ? 'الأوراق المرفوعة: ' : 'المرفقات في الإيميل: '),
           ...fs.map(f => h('div', { class: 'muted' }, '📎 ' + f.name + (f.size_bytes ? ' — ' + kb(f.size_bytes) : ''))),
-          h('div', { class: 'muted' }, 'اضغط «فتح الإيميل» لتحميلها، وارفعها مع السجل بعد الحفظ.'));
+          h('div', { class: 'muted' }, wh ? 'اضغط «افتح ملف جملة» والبرنامج يقرأها ويعبي البيانات.' : 'اضغط «فتح الإيميل» لتحميلها، وارفعها مع السجل بعد الحفظ.'));
       };
       if (filesCache[r.id]) paint(filesCache[r.id]);
       else window.__CLOUD.inboxFiles(r.id).then(fs => { filesCache[r.id] = fs || []; paint(filesCache[r.id]); }).catch(() => {});
@@ -111,15 +127,62 @@
       r.party ? h('div', { class: 'small' }, 'الطرف: ' + r.party + (r.branch ? ' — فرع ' + r.branch : '')) : null,
       r.summary ? h('div', { class: 'small muted' }, r.summary) : null,
       filesBox,
-      h('div', { class: 'small muted' }, (r.source === 'alaa' ? 'من الإدارة' : 'من سمارت اتش ار') + ' • ' + fmt(r.received_at)),
+      h('div', { class: 'small muted' }, (r.source === 'link' ? 'من رابط الجملة — ' + (r.sender || '') : r.source === 'alaa' ? 'من الإدارة' : 'من سمارت اتش ار') + ' • ' + fmt(r.received_at)),
       h('div', { class: 'row', style: 'gap:8px;margin-top:8px;flex-wrap:wrap' }, ...act, msg));
   }
+
+  /* رابط طلبات الجملة: المالك ينشئ رابطًا خاصًا لقسم الجملة، والرمز يُحفظ على هذا الجهاز فقط للنسخ لاحقًا */
+  const LKEY = 'tl_wh_link_tokens';
+  const getToks = () => { try { return JSON.parse(localStorage.getItem(LKEY) || '{}') || {}; } catch (e) { return {}; } };
+  const setToks = o => { try { localStorage.setItem(LKEY, JSON.stringify(o)); } catch (e) {} };
+  const linkUrl = t => new URL('wholesale-request.html', location.href.split('#')[0]).href + '#t=' + t;
+  function linkPanel() {
+    const box = h('div', { class: 'panel', style: 'border-inline-start:4px solid #30d158' });
+    const c = cloud();
+    if (!c || !c.whLinkList || !S.me.isOwner) return h('div');
+    const msg = h('span', { class: 'small', role: 'status' });
+    const copy = async t => { try { await navigator.clipboard.writeText(linkUrl(t)); msg.textContent = 'نُسخ الرابط، أرسله لقسم الجملة'; } catch (e) { msg.textContent = linkUrl(t); } };
+    async function paint() {
+      let links = [];
+      try { links = await c.whLinkList(); } catch (e) { box.replaceChildren(h('b', null, '📦 رابط طلبات الجملة'), h('div', { class: 'small muted' }, 'الرابط غير مفعّل بعد في قاعدة البيانات.')); return; }
+      const toks = getToks(); const act = links.filter(l => l.active);
+      const rows = act.map(l => h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px' },
+        h('span', { class: 'small' }, '🔗 ' + (l.label || 'رابط الجملة') + ' — ' + (l.last_used_at ? 'آخر طلب ' + fmt(l.last_used_at) : 'ما وصل منه طلب للحين')),
+        toks[l.id] ? h('button', { class: 'btn sm primary', onclick: () => copy(toks[l.id]) }, 'نسخ الرابط') : h('span', { class: 'small muted' }, '(انشئ من جهاز ثاني، انسخه من هناك)'),
+        h('button', { class: 'btn sm ghost', onclick: async ev => { if (!confirm('توقف هذا الرابط؟ ما يقدر أحد يرسل منه بعدها.')) return; ev.target.disabled = true; try { await c.whLinkRevoke(l.id); const o = getToks(); delete o[l.id]; setToks(o); msg.textContent = 'توقف الرابط'; paint(); } catch (e) { msg.textContent = 'تعذر الإيقاف'; ev.target.disabled = false; } } }, 'إيقاف')));
+      const mk = h('button', { class: 'btn sm' + (act.length ? ' ghost' : ' primary'), onclick: async ev => {
+        ev.target.disabled = true;
+        try { const r = await c.whLinkCreate('قسم الجملة'); const o = getToks(); o[r.id] = r.token; setToks(o); await copy(r.token); paint(); } catch (e) { msg.textContent = 'تعذر إنشاء الرابط'; ev.target.disabled = false; }
+      } }, act.length ? 'رابط جديد' : 'إنشاء الرابط');
+      box.replaceChildren(h('div', { class: 'row', style: 'justify-content:space-between;gap:8px;flex-wrap:wrap' },
+        h('b', null, '📦 رابط طلبات الجملة'), mk),
+        h('div', { class: 'small muted' }, 'قسم الجملة يفتحه من الجوال، يكتب بيانات المنشأة ويرفع الأوراق، والطلب يوصل هنا. الرابط يستقبل فقط وما يعرض أي بيانات.'),
+        ...rows, msg);
+    }
+    paint();
+    return box;
+  }
+
+  // شريط في صفحة العقود إذا فيه طلبات جملة جديدة
+  function contractsBanner() {
+    if (!/^#contracts(~\w+)?$/.test(location.hash) || !S.me.isOwner) return;
+    const n = cache.filter(r => r.kind === 'wholesale' && r.status === 'new').length;
+    const v = document.getElementById('view'); if (!v) return;
+    const old = v.querySelector('.wh-inbound'); if (old) old.remove();
+    if (!n) return;
+    const head = v.querySelector('.page-head');
+    const b = h('a', { class: 'panel wh-inbound', href: '#inbox~wholesale', style: 'display:flex;gap:10px;align-items:center;border-inline-start:4px solid #30d158;text-decoration:none;color:inherit;margin:8px 0' },
+      h('b', null, '📥 طلبات واردة من قسم الجملة: ' + n), h('span', { class: 'small muted' }, 'افتحها وحوّلها لملف بضغطة ←'));
+    if (head && head.parentNode) head.after(b); else v.prepend(b);
+  }
+  window.addEventListener('hashchange', () => setTimeout(contractsBanner, 300));
 
   window.viewInbox = function () {
     const list = h('div', { style: 'display:flex;flex-direction:column;gap:10px' });
     const info = h('p', { class: 'small muted' });
     let filter = 'open';
-    const filters = [['open', 'المفتوحة'], ['execution', 'طلبات التنفيذ'], ['investigation', 'التحقيقات'], ['all', 'الكل']];
+    const filters = [['open', 'المفتوحة'], ['wholesale', 'طلبات الجملة'], ['execution', 'طلبات التنفيذ'], ['investigation', 'التحقيقات'], ['all', 'الكل']];
+    if (/~wholesale$/.test(location.hash)) filter = 'wholesale';
     const bar = h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' });
     function draw() {
       bar.replaceChildren(...filters.map(([k, l]) => h('button', { class: 'btn sm' + (k === filter ? ' primary' : ' ghost'), onclick: () => { filter = k; draw(); } }, l)));
@@ -139,8 +202,8 @@
     return {
       key: 'inbox',
       el: h('div', { style: 'display:flex;flex-direction:column;gap:14px' },
-        pageHead('مهامي', 'طلبات تصلك بالبريد من سمارت اتش ار ومن الإدارة. تتحدث تلقائيًا ولا يراها غيرك.'),
-        bar, info, list),
+        pageHead('مهامي', 'طلبات تصلك بالبريد من سمارت اتش ار ومن الإدارة، وطلبات قسم الجملة من رابطهم. تتحدث تلقائيًا ولا يراها غيرك.'),
+        linkPanel(), bar, info, list),
     };
   };
 
