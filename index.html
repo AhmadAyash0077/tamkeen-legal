@@ -468,7 +468,7 @@ h1.ph,h2.ph{display:flex;align-items:center;gap:10px}
 .a4 .grid.sig tr.tall td{height:58px}
 .a4 .grid.info .lab{font-size:14.5px;white-space:nowrap}
 .a4 .grid.info td{height:27px}
-.a4 .xflow{display:flex;flex-direction:column;gap:11px;height:100%}
+.a4 .xflow{display:flex;flex-direction:column;gap:10px;height:100%}
 .a4 .xflow>*{flex:none}
 .a4 .xflow>.cham2{flex:1 1 auto}
 .a4 .xsec{display:flex;align-items:center;gap:10px;margin-top:4px;padding:7px 14px;border-radius:12px;background:linear-gradient(270deg,#17365D,#2C5A92);color:#fff;font:700 18px/1.3 var(--calibri);box-shadow:0 3px 0 #C9A34E}
@@ -476,14 +476,14 @@ h1.ph,h2.ph{display:flex;align-items:center;gap:10px}
 .a4 .xsec small{margin-inline-start:auto;font:400 12.5px/1.3 var(--calibri);color:#DCE6F5}
 .a4 .xt{border:1.5px solid #9FB1CC;border-radius:12px;overflow:hidden;background:#fff}
 .a4 .xt table{width:100%;border-style:hidden}
-.a4 .xt .grid td{border:1px solid #C9D3E3;height:33px}
+.a4 .xt .grid td{border:1px solid #C9D3E3;height:32px}
 .a4 .xt .grid .lab{background:#EEF3FA;color:#17365D;font:700 14px/1.4 var(--calibri);white-space:nowrap}
 .a4 .xt .grid .val{font:700 14.5px/1.4 var(--calibri);color:#111}
 .a4 .xt tr.tall td{height:84px}
 .a4 .xpar{margin:0;font:400 15.5px/1.75 var(--calibri);text-align:justify;color:#111}
 .a4 .xpar b{color:#17365D}
-.a4 .xcls{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.a4 .xcls li{display:flex;gap:11px;align-items:flex-start;padding:9px 13px;background:#F4F7FC;border-radius:11px;border-inline-start:4px solid #17365D}
+.a4 .xcls{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.a4 .xcls li{display:flex;gap:11px;align-items:flex-start;padding:8px 13px;background:#F4F7FC;border-radius:11px;border-inline-start:4px solid #17365D}
 .a4 .xcls .xn{flex:none;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#17365D;color:#fff;font:700 13.5px/1 var(--calibri);margin-top:1px}
 .a4 .xcls .xh{font:700 15.5px/1.4 var(--calibri);color:#17365D;margin-bottom:2px}
 .a4 .xcls .xb{font:400 15px/1.7 var(--calibri);color:#1a1a1a;text-align:justify}
@@ -493,7 +493,7 @@ h1.ph,h2.ph{display:flex;align-items:center;gap:10px}
 .a4 .xcov .xtt{font:700 31px/1.3 var(--calibri)}
 .a4 .xcov .xst{font:400 15px/1.4 var(--calibri);color:#DCE6F5}
 .a4 .xcov .xst b{color:#fff}
-.a4 .xcl2 .grid td{height:46px}
+.a4 .xcl2 .grid td{height:42px}
 .a4 .xcl2 .grid .lab{font-size:17px}
 .a4 .xcl2 .grid .val{font-size:18px;color:#17365D}
 .a4 .xtoc{border:1.5px solid #9FB1CC;border-radius:14px;padding:12px 18px;background:#fff;display:flex;flex-direction:column;gap:8px}
@@ -2735,7 +2735,7 @@ function contractPages(v){
   const cl=(n,t,...k)=>h('li',null,h('b',{class:'xn'},n),h('div',null,h('div',{class:'xh'},t),h('div',{class:'xb'},...k)));
   const tbl=(ws,...rows)=>h('div',{class:'xt'},h('table',{class:'grid'},grid(ws),h('tbody',null,...rows)));
   const body=(...k)=>A('left:49px;width:696px;top:140px;height:822px',h('div',{class:'xflow'},...k));
-  const toc=[['1','بيانات العميل',2],['2','المفوضون بتمثيل المنشأة',2],['3','التفويض',2],['4','السداد والضمان',3],['5','أحكام عامة',3],['6','توقيع المنشأة',4],['7','تصديق الغرفة التجارية',4]];
+  const toc=[['1','بيانات العميل',2],['2','المفوضون بتمثيل المنشأة',2],['3','التفويض',2],['4','السداد والضمان',3],['5','الإقرارات',3],['6','أحكام ختامية',4],['7','توقيع المنشأة',4],['8','تصديق الغرفة التجارية',4]];
   const p1=page(
     A('left:80px;right:80px;top:200px;height:150px',h('div',{class:'xcov'},
       h('div',{class:'xk'},'نموذج حساب آجل'),
@@ -2744,13 +2744,13 @@ function contractPages(v){
     A('left:80px;right:80px;top:378px',h('div',{class:'xt xcl2'},h('table',{class:'grid'},grid([3000,7200]),h('tbody',null,
       h('tr',null,L('اسم العميل'),V(v.trade_name)),
       h('tr',null,L('كود العميل'),V(v.customer_code)),
-      h('tr',null,L('رقم الملف'),V(v.ref_no)))))),
-    A('left:80px;right:80px;top:560px',h('div',{class:'xtoc'},
+      h('tr',null,L('رقم الملف'),V(v.ref_no)),
+      h('tr',null,L('التاريخ'),h('td',{class:'val'},D(v.date_g))),
+      h('tr',null,L('الموافق'),h('td',{class:'val'},D(v.date_h))))))),
+    A('left:80px;right:80px;top:628px',h('div',{class:'xtoc'},
       h('div',{class:'xtoch'},'محتويات الملف'),
       ...toc.map(([n,t,p])=>h('div',{class:'xtocr'},h('b',null,n),h('span',null,t),h('i'),h('em',null,'صفحة '+p))))));
   const p2=page(body(
-      tbl([1540,1940,1540,1940,1540,1940],
-        h('tr',null,L('رقم الملف'),V(v.ref_no),L('التاريخ'),h('td',{class:'val'},D(v.date_g)),L('الموافق'),h('td',{class:'val'},D(v.date_h)))),
       sec('1','بيانات العميل','كما في السجل التجاري'),
       tbl([2297,2923,2297,2923],
         h('tr',null,L('الاسم التجاري'),V(v.trade_name,{colspan:3})),
@@ -2778,24 +2778,26 @@ function contractPages(v){
         cl(5,'حلول جميع المبالغ','إذا تأخرت المنشأة عن سداد أي مبلغ في موعده لأي سبب، تصبح جميع الفواتير والمبالغ المترتبة عليها حالّة وواجبة السداد فورًا، دون حاجة إلى إنذار أو إشعار أو حكم قضائي.'),
         cl(6,'سند الضمان','تقر المنشأة بأن سند الأمر المحرر منها ضمانًا لهذا الحساب صحيح وملزم لها، ويحق للشركة تقديمه للتنفيذ لدى الجهات المختصة بالقدر المستحق لها عند التأخر في السداد دون حاجة إلى إنذار، ولا يمنع ذلك الشركة من المطالبة بأي مبلغ يزيد على قيمة السند بكافة الطرق النظامية.'),
         cl(7,'كشف الحساب','تُعد الفواتير وكشوف الحساب الصادرة من الشركة حجة على المنشأة ما لم تعترض عليها كتابيًا خلال (15) يومًا من استلامها.')),
-      sec('5','أحكام عامة'),
+      sec('5','الإقرارات'),
       h('ol',{class:'xcls'},
         cl(8,'صحة البيانات','تقر المنشأة بصحة جميع البيانات والمستندات المقدمة منها، وتلتزم بإشعار الشركة كتابيًا بأي تغيير عليها، مثل السجل التجاري أو العنوان أو الشخص المسؤول أو الملاك، ويبقى ما ورد في هذا الملف ساريًا في حقها إلى أن تتسلم الشركة الإشعار.'),
         cl(9,'التبليغ','يُعد العنوان الوطني ورقم الجوال المذكوران في هذا الملف عنوانًا معتمدًا للتبليغ، ويُعد أي تبليغ يُرسل إليهما، بما في ذلك الرسائل النصية، صحيحًا ومنتجًا لآثاره النظامية.'),
-        cl(10,'استمرار الالتزام','لا تتأثر التزامات المنشأة بتغير ملاكها أو مديريها أو شكلها النظامي، وتبقى مسؤولة عن جميع المبالغ المترتبة عليها حتى سدادها كاملة.'),
-        cl(11,'النظام والاختصاص','يخضع هذا الملف لأنظمة المملكة العربية السعودية، وينعقد الاختصاص بالنظر في أي نزاع ينشأ عنه للمحاكم المختصة في محافظة جدة.'),
-        cl(12,'صفة الموقّع','يقر الموقّع أدناه بأنه مخوّل نظامًا بالتوقيع عن المنشأة وفق سجلها التجاري أو عقد تأسيسها، وتلتزم المنشأة بكل ما ورد في هذا الملف.'),
-        cl(13,'وحدة الملف','يُعد هذا الملف بجميع صفحاته ومرفقاته وحدة واحدة لا تتجزأ، ولا يُعتد بأي كشط أو شطب أو إضافة عليه.'))),
+        cl(10,'استمرار الالتزام','لا تتأثر التزامات المنشأة بتغير ملاكها أو مديريها أو شكلها النظامي، وتبقى مسؤولة عن جميع المبالغ المترتبة عليها حتى سدادها كاملة.'))),
     foot(3));
   const dt=s=>h('td',{class:'val'},h('span',{class:'dt'},'\u00a0\u00a0\u00a0\u00a0/\u00a0\u00a0\u00a0\u00a0/\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0'+s));
   const p4=page(body(
-      sec('6','توقيع المنشأة','بعد قراءة جميع البنود'),
+      sec('6','أحكام ختامية'),
+      h('ol',{class:'xcls'},
+        cl(11,'النظام والاختصاص','يخضع هذا الملف لأنظمة المملكة العربية السعودية، وينعقد الاختصاص بالنظر في أي نزاع ينشأ عنه للمحاكم المختصة في محافظة جدة.'),
+        cl(12,'صفة الموقّع','يقر الموقّع أدناه بأنه مخوّل نظامًا بالتوقيع عن المنشأة وفق سجلها التجاري أو عقد تأسيسها، وتلتزم المنشأة بكل ما ورد في هذا الملف.'),
+        cl(13,'وحدة الملف','يُعد هذا الملف بجميع صفحاته ومرفقاته وحدة واحدة لا تتجزأ، ولا يُعتد بأي كشط أو شطب أو إضافة عليه.')),
+      sec('7','توقيع المنشأة','بعد قراءة جميع البنود'),
       h('div',{class:'xnote'},'بتوقيعنا أدناه نقر بأننا قرأنا جميع بنود هذا الملف وفهمناها ونلتزم بها.'),
       tbl([1500,3700,1500,3700],
         h('tr',null,L('الاسم'),V(v.manager_name),L('الصفة'),V(v.manager_title)),
         h('tr',{class:'tall'},L('التوقيع'),h('td',{class:'val'}),L('الختم'),h('td',{class:'val'})),
         h('tr',null,L('التاريخ'),dt('14هـ'),L('الموافق'),dt('20م'))),
-      sec('7','تصديق الغرفة التجارية'),
+      sec('8','تصديق الغرفة التجارية'),
       h('div',{class:'cham2'},h('span',null,'مكان ختم وتصديق الغرفة التجارية على توقيع المنشأة'))),
     foot(4));
   p1.append(foot(1));return[p1,p2,p3,p4];
