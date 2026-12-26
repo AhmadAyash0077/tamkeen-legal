@@ -16,7 +16,8 @@ fetch('../index.html').then(r=>r.text()).then(async src=>{
   const v={trade_name:'شركة النموذج التجارية',customer_code:'CW-999999',ref_no:full?'1452':'',date_g:'26-12-2026',date_h:'17-07-1448',cr_no:'7000000000',cr_city:full?'الرياض':'',cr_confirm:'20-05-2027',activity:'البيع بالتجزئة للأجهزة المنزلية',national_address:'ABCD1234',manager_name:full?'محمد عبدالله أحمد':'',manager_title:full?'مدير عام':'',manager_mobile:full?'0500000000':'',e1_name:full?'خالد سعد علي':'',e1_nat:full?'السعودية':'',e1_id:full?'1000000000':'',e1_title:full?'مندوب مشتريات':'',e1_mobile:full?'0550000000':''};
   const pages=contractPages(v);const host=document.getElementById('host');pages.forEach(p=>host.append(p));
   try{await document.fonts.ready}catch(e){}uxFitCells(host);
-  const pg=host.querySelectorAll('.a4')[1];pg.style.boxShadow='none';
-  const c=await html2canvas(pg,{scale:1.5,backgroundColor:'#ffffff',useCORS:true});const im=new Image();im.src=c.toDataURL('image/png');document.getElementById('out').append(im);document.title+=' — جاهز';
+  const over=[];for(const pg of host.querySelectorAll('.a4')){pg.style.boxShadow='none';for(const f of pg.querySelectorAll('.flow'))if(f.scrollHeight>f.clientHeight+1)over.push(f.scrollHeight-f.clientHeight);
+    const c=await html2canvas(pg,{scale:1.5,backgroundColor:'#ffffff',useCORS:true});const im=new Image();im.src=c.toDataURL('image/png');document.getElementById('out').append(im)}
+  document.title+=' — جاهز'+(over.length?' — يفيض '+over.join(','):' — بدون فيضان');
 });
 </script></body></html>
