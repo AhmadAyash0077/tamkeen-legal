@@ -502,6 +502,9 @@ h1.ph,h2.ph{display:flex;align-items:center;gap:10px}
 .a4 .xtocr{display:flex;align-items:center;gap:10px;font:400 15px/1.4 var(--calibri);color:#1a1a1a}
 .a4 .xtocr b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#EEF3FA;color:#17365D;font:700 12.5px/1 var(--calibri)}
 .a4 .xtocr i{flex:1;border-bottom:1.5px dotted #9FB1CC;transform:translateY(4px)}
+.a4 .xsig2{display:flex;flex-direction:column;gap:14px}
+.a4 .xsig2 .grid .lab[colspan]{background:linear-gradient(270deg,#17365D,#2C5A92);color:#fff;text-align:right;padding-inline:14px}
+.a4 .xsig2 tr.tall td{height:70px}
 .a4 .xtocr em{font-style:normal;font-weight:700;color:#17365D}
 .a4 .xref{display:flex;align-items:stretch;border:1.5px solid #9FB1CC;border-radius:10px;overflow:hidden;background:#fff;font:700 14px/1 var(--calibri)}
 .a4 .xref span{background:#EEF3FA;color:#17365D;padding:9px 10px}
@@ -5368,7 +5371,128 @@ function uxH2cColorFix(doc){const w=doc.defaultView;const cv=v=>v.replace(/color
   for(const el of doc.querySelectorAll('*')){const cs=w.getComputedStyle(el);for(let i=0;i<cs.length;i++){const k=cs[i];const v=cs.getPropertyValue(k);if(v.includes('color('))el.style.setProperty(k,k==='scrollbar-color'?'auto':cv(v),'important')}}}
 /* PDF عقد التركيبات: docx-preview يعرض العقد صفحة طويلة وورقة تمكين مرة واحدة، فيُبنى الـPDF صفحات A4 حقيقية:
    نص العقد يُصوَّر مرة واحدة ويُقطَّع عند أنظف فراغ بين الأسطر، وتُرسم ورقة تمكين (الشعار والتذييل) خلف كل صفحة. */
-async function uxInstPages(r){await libLoad(LIB.h2c);let host,tmp=null;
+/* عقد التركيبات بالتصميم الجديد (نفس شكل ورقة فتح الحساب): صفحات A4 تُبنى في البرنامج ثم تُصوَّر للعرض والـPDF.
+   ملف Word يبقى من القالب كما هو. */
+function uxInstHtmlPages(r){
+  const{d,s,e}=uxInstDates(r);const fin=dateG(r.inst_final)||e;
+  const B=t=>t?h('bdi',null,String(t)):'';const N=t=>t?h('bdi',{dir:'ltr'},String(t)):'';const X='……………';
+  const A=(st,...k)=>h('div',{class:'abs',style:st},k);
+  const L=(t,a)=>h('td',{class:'lab',...(a||{})},t);const V=(t,a)=>h('td',{class:'val',...(a||{})},t==null||t===''?'':typeof t==='string'?B(t):t);
+  const grid=ws=>h('colgroup',null,ws.map(w=>h('col',{style:`width:${(w/15).toFixed(2)}px`})));
+  const page=(...k)=>h('div',{class:'a4',style:`background-image:url("${LETTERHEAD}")`},k);
+  const TM='شركة تمكين الدولية للأجهزة المنزلية';const P2=r.trade_name||'الطرف الثاني';const REG=r.inst_region||X;
+  const TOT=8,foot=n=>A('left:56px;right:56px;top:972px;height:24px',h('div',{class:'ft'},h('span',null,`صفحة ${n} من ${TOT}`)));
+  const sec=(n,t,sm)=>h('div',{class:'xsec'},h('b',null,n),h('span',null,t),sm?h('small',null,sm):null);
+  const cl=(n,t,...k)=>h('li',null,h('i',{class:'xbar'}),h('b',{class:'xn'},n),h('div',null,h('div',{class:'xh'},t),h('div',{class:'xb'},...k)));
+  const tbl=(ws,...rows)=>h('div',{class:'xt'},h('table',{class:'grid'},grid(ws),h('tbody',null,...rows)));
+  const body=(...k)=>A('left:49px;width:696px;top:140px;height:822px',h('div',{class:'xflow'},...k));
+  const ol=(...k)=>h('ol',{class:'xcls'},...k);
+  const toc=[['1','أطراف العقد والتمهيد',2],['2','موضوع العقد ومدته',2],['3','التزامات الطرف الأول',3],['4','التزامات الطرف الثاني',3],['5','التنفيذ والجودة',4],['6','قيمة العقد والسداد',5],['7','المخالفات والغرامات',6],['8','حدود المسؤولية',7],['9','فسخ العقد وإنهاؤه',7],['10','أحكام ختامية والتوقيع',8]];
+  const p1=page(
+    A('left:34px;top:46px',h('div',{class:'xref'},h('span',null,'رقم العقد'),h('b',null,N(r.ref_no)))),
+    A('left:80px;right:80px;top:190px;height:150px',h('div',{class:'xcov'},
+      h('div',{class:'xk'},'مركز تركيب معتمد'),
+      h('div',{class:'xtt'},'عقد اتفاقية تركيبات تكييف'),
+      h('div',{class:'xst'},'بين ',h('b',null,TM),' ومركز التركيب الموضح أدناه'))),
+    A('left:80px;right:80px;top:366px',h('div',{class:'xt xcl2'},h('table',{class:'grid'},grid([3000,7200]),h('tbody',null,
+      h('tr',null,L('مركز التركيب'),V(r.trade_name)),
+      h('tr',null,L('منطقة التركيب'),V(r.inst_region)),
+      h('tr',null,L('تاريخ الاتفاق'),V(N(uxDMY(d)))),
+      h('tr',null,L('مدة العقد'),V(h('span',null,'من ',N(uxDMY(s)),' إلى ',N(uxDMY(e))))))))),
+    A('left:80px;right:80px;top:600px',h('div',{class:'xtoc'},
+      h('div',{class:'xtoch'},'محتويات العقد'),
+      ...toc.map(([n,t,p])=>h('div',{class:'xtocr'},h('b',null,n),h('span',null,t),h('i'),h('em',null,'صفحة '+p))))),
+    foot(1));
+  const p2=page(body(
+      sec('1','أطراف العقد',h('span',null,'حُرّر بتاريخ ',N(uxDMY(d)))),
+      tbl([2600,2800,2200,2700],
+        h('tr',null,L('الطرف الأول',{rowspan:2}),V(TM,{colspan:3})),
+        h('tr',null,V(h('span',null,'سجل تجاري ',N('7011006009'),' — جدة، حي الفيحاء — هاتف ',N('0126294444')),{colspan:3})),
+        h('tr',null,L('يمثلها'),V('زاهر عبده احمد زاهر'),L('الصفة'),V('الرئيس التنفيذي')),
+        h('tr',null,L('الطرف الثاني'),V(r.trade_name,{colspan:3})),
+        h('tr',null,L('رقم السجل التجاري'),V(N(r.cr_no)),L('الهاتف'),V(N(r.manager_mobile))),
+        h('tr',null,L('العنوان الوطني'),V(r.national_address,{colspan:3})),
+        h('tr',null,L('يمثلها'),V(r.manager_name),L('الجنسية'),V(r.manager_nat)),
+        h('tr',null,L('رقم الهوية'),V(N(r.manager_id),{colspan:3}))),
+      sec('','التمهيد'),
+      h('p',{class:'xpar'},'حيث إن ',h('b',null,'الطرف الأول'),' هو الوكيل المعتمد لمكيفات (جنرال سوبريم) والموزع المعتمد لباقي الماركات في المملكة العربية السعودية، ولرغبة ',h('b',null,'الطرف الثاني'),' في العمل مع الطرف الأول كأحد مراكز التركيب المعتمدة لديه في منطقة (',h('b',null,B(REG)),')، بما له من خبرة وترخيص تجاري لممارسة هذا النشاط، فقد اتفق الطرفان وهما بكامل الأهلية المعتبرة شرعًا ونظامًا على ما يلي:'),
+      sec('2','موضوع العقد ومدته'),
+      ol(cl(1,'التمهيد','يُعد التمهيد أعلاه جزءًا لا يتجزأ من هذا العقد.'),
+        cl(2,'الأعمال المنفذة',h('span',null,'يقدم الطرف الثاني خدمة تركيب أجهزة التكييف المباعة من نقاط بيع الطرف الأول لعملائه في منطقة (',h('b',null,B(REG)),') عند طلبه.')),
+        cl(3,'مدة العقد',h('span',null,'مدة هذا العقد سنة واحدة، تبدأ في ',h('b',null,N(uxDMY(s))),' م وتنتهي في ',h('b',null,N(uxDMY(e))),' م.')),
+        cl(4,'التجديد',h('span',null,'لا يُجدد العقد ولا يُمدد إلا باتفاق كتابي منفصل موقع من الطرفين، ولا يُعتد بأي اتفاق شفهي، فإن لم يتفقا كتابيًا ينتهي العقد في ',h('b',null,N(uxDMY(fin))),'.')))),
+    foot(2));
+  const p3=page(body(
+      sec('3','التزامات الطرف الأول'),
+      ol(cl(5,'تجهيز الأجهزة','يجهّز الطرف الأول المكيفات المطلوب تركيبها.'),
+        cl(6,'بيانات العملاء','يزوّد الطرف الأول الطرف الثاني أو من يمثله ببيانات التواصل مع العملاء المطلوب التركيب لهم.'),
+        cl(7,'معايير الجودة','يسلّم الطرف الأول الطرف الثاني معايير جودة الخدمة، ويلتزم الطرف الثاني بالعمل بها.')),
+      sec('4','التزامات الطرف الثاني'),
+      ol(cl(8,'مدة التنفيذ',h('span',null,'ينفذ الطرف الثاني طلبات التركيب في منطقة (',h('b',null,B(REG)),') خلال (24) ساعة كحد أقصى من وقت إرسال الطلب، ويكون التركيب من الساعة 9 صباحًا حتى الساعة 10 مساءً.')),
+        cl(9,'تنظيم الفنيين','ينسق الطرف الثاني ساعات عمل فنييه وتوزيع الطلبات بينهم بما يتناسب مع ساعات عمل الطرف الأول.'),
+        cl(10,'ضمان التركيب','يضمن الطرف الثاني أعمال التركيب لمدة سنة من تاريخ إنجاز كل طلب، ويصلح دون أي تكلفة أي عيب ناتج عن التركيب، ويتحمل أي خطأ في التركيب أو تلف في الجهاز أو ملحقاته يتسبب فيه فنيوه.'),
+        cl(11,'الزي الرسمي','يلتزم فنيو الطرف الثاني بارتداء الزي الرسمي المعتمد من الطرف الأول عند زيارة العملاء.'),
+        cl(12,'العمالة النظامية','يكون فنيو الطرف الثاني عمالة نظامية مسجلة على منشأته ومشتركة في التأمينات الاجتماعية، ويلتزم بالأنظمة المعمول بها في المملكة ولا سيما نظام العمل.'))),
+    foot(3));
+  const p4=page(body(
+      sec('4','التزامات الطرف الثاني','تابع'),
+      ol(cl(13,'شروط الضمان','يطبق الطرف الثاني شروط الضمان المعمول بها لدى الطرف الأول على مكيفات تمكين والمنتجات الأخرى، ويتحمل ما يترتب له أو عليه من مسؤوليات مالية.'),
+        cl(14,'المستندات النظامية','يقدم الطرف الثاني مستنداته النظامية ويحدّثها: السجل التجاري، واشتراك الغرفة التجارية، ورخصة البلدية، ورقم الحساب البنكي (IBAN) باسم المنشأة.'),
+        cl(15,'سرية بيانات العملاء','يحافظ الطرف الثاني على سرية بيانات عملاء الطرف الأول، ولا يستخدمها إلا لتنفيذ الطلب، ولا يفصح عنها ولا يحتفظ بها بعد انتهائه، وفقًا لنظام حماية البيانات الشخصية.'),
+        cl(16,'التعويض عن الأضرار','يتحمل الطرف الثاني كامل المسؤولية عن أي ضرر يلحق بممتلكات العملاء أو الغير، أو أي إصابة تقع أثناء التركيب أو بسببه، ويعوّض الطرف الأول عن أي مطالبة أو تكلفة تترتب على ذلك.'),
+        cl(17,'عدم التنازل والتعامل المباشر','لا يحق للطرف الثاني التنازل عن العقد أو التعاقد من الباطن، ولا التعامل المباشر مع عملاء الطرف الأول في تركيب أو بيع أو صيانة، ولا تغيير الفنيين المعتمدين، إلا بموافقة كتابية مسبقة من الطرف الأول.')),
+      sec('5','التنفيذ والجودة'),
+      ol(cl(18,'التأخير','إذا تأخر الطرف الثاني عن المدة المحددة في البند (8) يُخصم (5%) من قيمة الطلب المتأخر عن كل يوم تأخير، بحد أقصى (50%) من قيمة الطلب.'),
+        cl(19,'استمارة التركيب','لا تُصرف قيمة أي تركيب لم يوقّع العميل على استمارته.'),
+        cl(20,'شكاوى العملاء','يحل الطرف الثاني أي شكوى من عميل تخص التركيب خلال (24) ساعة من وقت الشكوى دون مماطلة، وإلا لا تُصرف قيمة التركيب، وإن كانت صُرفت تُخصم من دفعاته القادمة.'))),
+    foot(4));
+  const pr=[['تركيب الإسبليت مع النقل','100','40 ريال للمتر','70 ريال للمتر'],['تركيب الشباك مع النقل','35','—','—'],['تركيب الدولابي مع النقل','225','40 ريال للمتر','70 ريال للمتر'],['تركيب قاعدة','15','—','—'],['فك مكيف إسبليت','75','—','—'],['فك مكيف شباك','25','—','—'],['فك مكيف دولابي','100','—','—']];
+  const p5=page(body(
+      sec('6','قيمة العقد والسداد'),
+      ol(cl(21,'الأسعار المتفق عليها','تكون أسعار التركيب والفك والتمديد كما في الجدول التالي (بالريال السعودي):')),
+      tbl([700,4100,1500,1850,1850],
+        h('tr',null,L('م',{rowspan:2}),L('نوع العمل',{rowspan:2}),L('السعر',{rowspan:2}),L('تمديد النحاس',{colspan:2})),
+        h('tr',null,L('حتى 5 متر'),L('فوق 5 متر')),
+        ...pr.map((x,i)=>h('tr',null,V(N(String(i+1))),V(x[0]),V(N(x[1])),V(x[2]),V(x[3])))),
+      ol(cl(22,'السداد','تُصرف مستحقات الطرف الثاني خلال (15) يومًا من تاريخ إصدار الطرف الأول كشف الحساب لما أُنجز من طلبات مطابقة لمعايير هذا العقد، بالتحويل البنكي فقط إلى حساب باسم المنشأة، دون أي تعامل نقدي.'),
+        cl(23,'المبالغ المحصّلة','يورّد الطرف الثاني أي مبلغ يحصّله من العملاء إلى حساب الطرف الأول خلال (24) ساعة من استلامه، وأي مبلغ لا يورَّد في موعده يحق للطرف الأول خصمه من مستحقات الطرف الثاني أو مطالبته به.'),
+        cl(24,'مبلغ التأمين','يودع الطرف الثاني قبل بدء العمل مبلغ تأمين قدره (3,000) ريال لضمان حسن الخدمة، ويحق للطرف الأول الخصم منه مقابل أي غرامة أو ضرر، ويُرد الباقي خلال (30) يومًا من انتهاء العقد وتسوية الحساب.'))),
+    foot(5));
+  const fines=[['عدم الالتزام بالزي الرسمي','300'],['عدم الالتزام بمواعيد الصيانة','300'],['عدم تنظيف مكان التركيب','300'],['المماطلة في حل مشكلة عميل','500'],['عدم الاهتمام بالنظافة الشخصية','200'],['الاحتفاظ بمستلزمات تخص العميل (مثل المواسير النحاس)','500'],['التحدث مع العملاء بشكل غير لائق','500'],['عدم الالتزام بالمواعيد مع العملاء','200'],['افتعال مشاكل أو ادعاء معيقات للتركيب بهدف تحصيل مبالغ غير مستحقة','1,000']];
+  const p6=page(body(
+      sec('7','المخالفات والغرامات','بالريال السعودي'),
+      h('p',{class:'xpar'},'تُفرض على الطرف الثاني عند المخالفة الغرامات التالية:'),
+      tbl([700,7400,2200],
+        h('tr',null,L('#'),L('نوع المخالفة'),L('الغرامة')),
+        ...fines.map((x,i)=>h('tr',null,V(N(String(i+1))),V(x[0]),V(N(x[1]))))),
+      ol(cl(25,'خصم الغرامات','تُخصم الغرامات من مستحقات الطرف الثاني أو من مبلغ التأمين بعد إشعاره كتابيًا، وله الاعتراض كتابيًا خلال (3) أيام عمل من تاريخ الإشعار.'),
+        cl(26,'تكرار المخالفة','لا يمنع فرض الغرامة حق الطرف الأول في فسخ العقد وفق البند (30) إذا تكررت المخالفة أو كانت جسيمة.'))),
+    foot(6));
+  const p7=page(body(
+      sec('8','حدود المسؤولية'),
+      ol(cl(27,'استقلال الطرف الثاني','يعمل الطرف الثاني باسمه ولحسابه الخاص، ويتحمل جميع الالتزامات المترتبة على ممارسة نشاطه، ولا يرتب هذا العقد له أي حق يُلزم الطرف الأول.'),
+        cl(28,'طبيعة العلاقة','الطرف الثاني ليس فرعًا ولا شريكًا ولا ممثلًا للطرف الأول، وإنما يقدم له خدمة التركيب ويتعامل باسمه الخاص.'),
+        cl(29,'العلامات التجارية','لا يحق للطرف الثاني استخدام العلامات التجارية أو الاسم التجاري للطرف الأول، ولا تفويض غيره باستخدامها، إلا بتصريح كتابي مسبق من الطرف الأول.')),
+      sec('9','فسخ العقد وإنهاؤه'),
+      ol(cl(30,'الفسخ','يحق للطرف الأول فسخ العقد بإشعار كتابي دون أي تكاليف أو تعويضات في الحالات التالية: (أ) إخلال الطرف الثاني بأي من بنود العقد أو بالأنظمة المعمول بها، (ب) إلغاء أي من تراخيصه النظامية، (ج) سوء تعامل منسوبيه مع عملاء الطرف الأول.'),
+        cl(31,'الإنهاء بإشعار','يحق للطرف الأول إنهاء العقد في أي وقت بإشعار كتابي قبل (30) يومًا دون أي تعويض للطرف الثاني.'),
+        cl(32,'آثار الفسخ','عند الفسخ لأي من أسباب البند (30) يتحمل الطرف الثاني جميع الأضرار الواقعة على الطرف الأول، وتكاليف الزي والدعاية التسويقية المقدمة منه، وتكاليف إصلاح أي خطأ في التركيب أو ما ترتب عليه.'))),
+    foot(7));
+  const sg=(t,nm,ti)=>tbl([2400,7900],h('tr',null,L(t,{colspan:2})),h('tr',null,L('الاسم'),V(nm)),h('tr',null,L('الصفة'),V(ti)),h('tr',{class:'tall'},L('التوقيع والختم'),V('')),h('tr',null,L('التاريخ'),V('')));
+  const p8=page(body(
+      sec('10','أحكام ختامية'),
+      ol(cl(33,'النظام والاختصاص','يخضع هذا العقد لأنظمة المملكة العربية السعودية، وينعقد الاختصاص بالنظر في أي نزاع ينشأ عنه للمحاكم المختصة في محافظة جدة.'),
+        cl(34,'نسخ العقد','حُرّر هذا العقد من نسختين، بيد كل طرف نسخة للعمل بموجبها، بعد الاطلاع عليها وفهم ما فيها فهمًا تامًا نافيًا للجهالة.')),
+      sec('11','التوقيع','والله خير الشاهدين'),
+      h('div',{class:'xnote'},'بتوقيعنا أدناه نقر بأننا قرأنا جميع بنود هذا العقد وفهمناها ونلتزم بها.'),
+      h('div',{class:'xsig2'},sg('الطرف الأول: '+TM,'',''),sg('الطرف الثاني: '+P2,r.manager_name||'',''))),
+    foot(8));
+  return[p1,p2,p3,p4,p5,p6,p7,p8]}
+async function uxInstHtmlCanvases(r){await libLoad(LIB.h2c);const host=h('div',{class:'doc-host',style:'position:fixed;left:-30000px;top:0;zoom:1'},uxInstHtmlPages(r));document.body.append(host);
+  try{await Promise.all([...host.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));try{await Promise.all(['400 16px Carlito','700 16px Carlito','400 16px "Noto Sans Arabic"','700 16px "Noto Sans Arabic"'].map(f=>document.fonts.load(f,'عربي 123')));await document.fonts.ready}catch(e){}uxFitCells(host);
+    const out=[];for(const pg of host.querySelectorAll('.a4')){pg.style.boxShadow='none';out.push(await window.html2canvas(pg,{scale:2,backgroundColor:'#ffffff',useCORS:true}))}return out}finally{host.remove()}}
+async function uxInstPages(r){try{return await uxInstHtmlCanvases(r)}catch(e){console.warn('inst html',e)}return uxInstPagesDocx(r)}
+async function uxInstPagesDocx(r){await libLoad(LIB.h2c);let host,tmp=null;
   {const blob=await uxBuildInst(r);await libLoad(LIB.docxp);tmp=h('div',{class:'ux-inst-host',dir:'rtl',style:'position:fixed;left:-30000px;top:0'});document.body.append(tmp);await window.docx.renderAsync(blob,tmp,null,{inWrapper:true,ignoreLastRenderedPageBreak:false,className:'docx'});host=tmp}
   try{await Promise.all([...host.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));try{await document.fonts.ready}catch(e){}
     const secs=[...host.querySelectorAll('section.docx')];if(!secs.length)throw new Error('لم تظهر صفحات العقد');
@@ -5432,7 +5556,7 @@ function uxInstPanel(r,live){const cur=()=>(live&&live())||rec('contracts',r.id)
     !dateG(v.end)?h('p',{class:'small muted',style:'margin:0'},'مدة العقد سنة من تاريخ البدء تلقائيًا. لتغييرها عدّل «تاريخ البدء» و«تاريخ الانتهاء» من تفاصيل العقد الإضافية.'):null,
     h('div',{class:'row'},h('button',{class:'btn primary',onclick:()=>uxOpenInstView(cur())},ibtn('eye','فتح العقد')),uxInstPdfBtn(cur,null,'btn'),h('button',{class:'btn',onclick:async()=>{try{await saveFile(uxInstName(cur()),await uxBuildInst(cur()));audit('تحميل عقد التركيبات','contracts',r.id,v.trade_name||'')}catch(e){toast('تعذر إنشاء الملف: '+(e.message||e.code))}}},ibtn('download','تحميل Word')),
       !S.readOnly&&assets?h('button',{class:'btn',onclick:async()=>{try{const b=await uxBuildInst(cur());await uploadFiles([new File([b],uxInstName(cur()))],['contracts:'+r.id],(m,cls)=>out.replaceChildren(h('div',{class:'banner '+(cls||'info')},m)),'ملف العقد')}catch(e){toast('تعذر الحفظ: '+(e.message||e.code))}}},ibtn('upload','حفظ نسخة في المستندات')):null),out,
-    h('div',{class:'small muted'},'يتعبأ ملف «عقد إتفاقية تركيبات تكييف» ببيانات الطرف الثاني والمنطقة ومدة العقد، بنفس تنسيق القالب المعتمد، وبقية البنود والأسعار كما هي في القالب.'))}
+    h('div',{class:'small muted'},'يتعبأ «عقد اتفاقية تركيبات تكييف» ببيانات الطرف الثاني والمنطقة ومدة العقد تلقائيًا، وبقية البنود والأسعار ثابتة.'))}
 {const _fdp=formDocPanel;formDocPanel=function(r,live){const c=(live&&live())||rec('contracts',r.id)||r;return uxCtKind(c)==='تركيب'?uxInstPanel(r,live):_fdp(r,live)}}
 {const _ocv=openContractView;openContractView=function(r){return uxCtKind(r)==='تركيب'?uxOpenInstView(r):_ocv(r)}}
 /* نموذج ملفات التركيب: فقط البيانات التي يحتاجها العقد */

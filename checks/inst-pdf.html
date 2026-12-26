@@ -5,15 +5,17 @@
 <script>
 // يبني PDF عقد التركيبات بنفس دوال البرنامج (docx-preview + html2canvas) ببيانات تجريبية، ويعرض صفحة واحدة: ?p=1&off=0
 fetch('../index.html').then(r=>r.text()).then(async src=>{
+  new DOMParser().parseFromString(src,'text/html').querySelectorAll('style').forEach(st=>document.head.appendChild(document.importNode(st,true)));{const st=document.createElement('style');st.textContent='html,body{overflow:hidden;margin:0;background:#666}';document.head.append(st)}
   const cut=(a,b)=>{const i=src.indexOf(a);if(i<0)throw new Error('missing '+a);return src.slice(i,src.indexOf(b,i))};
   const line=a=>{const i=src.indexOf(a);return src.slice(i,src.indexOf('\n',i))};
-  const code=[cut('function h(tag,props,...kids){','\nfunction '),line('function libLoad('),line('const LIB='),line('function dateG('),line('function unb64('),line('const uxEsc='),cut('const UX_INST_SECS=','async function uxInstPdfBlob')].join('\n');
-  const fn=new Function('INST_TPL',code+';return{uxInstPages}');const {uxInstPages}=fn(INST_TPL);
+  const code=[cut('function h(tag,props,...kids){','\nfunction '),line('function libLoad('),line('const LIB='),line('function dateG('),line('function unb64('),line('const uxEsc='),cut('function uxFitCells(','function contractPages('),cut('const UX_INST_SECS=','async function uxInstPdfBlob')].join('\n');
+  const fn=new Function('INST_TPL','LETTERHEAD',code+';return{uxInstPages,uxInstHtmlPages,uxFitCells}');const {uxInstPages,uxInstHtmlPages,uxFitCells}=fn(INST_TPL,LETTERHEAD);
   const q=new URLSearchParams(location.search);
   const r={ref_no:'1453',trade_name:'مؤسسة النموذج للتكييف',cr_no:'7000000000',national_address:'ABCD1234',manager_mobile:'0500000000',manager_name:'محمد عبدالله أحمد',manager_nat:'سعودي',manager_id:'1000000000',inst_region:'جدة',date:{g:'2026-12-26'}};
   try{await document.fonts.ready}catch(e){}
+  let over=[];{const hs=document.createElement('div');hs.style.cssText='position:fixed;left:-30000px;top:0';uxInstHtmlPages(r).forEach(p=>hs.append(p));document.body.append(hs);try{await document.fonts.load('700 16px Carlito','123')}catch(e){}uxFitCells(hs);let i=0;for(const pg of hs.querySelectorAll('.a4')){i++;for(const f of pg.querySelectorAll('.xflow'))if(f.scrollHeight>f.clientHeight+1)over.push(i+':'+(f.scrollHeight-f.clientHeight))}hs.remove()}
   const pages=await uxInstPages(r);const p=(+q.get('p')||1)-1,off=+q.get('off')||0;
   const im=new Image();im.src=pages[p].toDataURL('image/png');im.style.width='1588px';im.style.top=(-off)+'px';document.getElementById('out').append(im);
-  document.title+=' — جاهز — صفحات: '+pages.length;
+  document.title+=' — جاهز — صفحات: '+pages.length+(over.length?' — يفيض '+over.join(','):' — بدون فيضان');
 }).catch(e=>{document.title='خطأ: '+e.message;document.body.append(e.stack||e.message)});
 </script></body></html>
