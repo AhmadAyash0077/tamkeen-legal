@@ -2702,8 +2702,8 @@ function contractPages(v){
       h('tr',null,V(v.e1_name),V(v.e1_nat),V(v.e1_id),V(v.e1_title),V(v.e1_mobile)),
       h('tr',null,...['e2_name','e2_nat','e2_id','e2_title','e2_mobile'].map(k=>V(hasE2(v)?v[k]:'**')))))),
     A('left:85px;width:630px;top:650px',h('p',{class:'par'},'نحن ',h('span',{class:'u un'},B(v.trade_name)),' نفوض الأشخاص المذكورين أعلاه في الجدول في تمثيل المنشأة في طلب واستلام توريد مشتريات أجهزة منزلية مع تحملنا كافة المسؤولية تجاه التفويض وفي حال إلغاء التفويض سوف يتم تزويد شركة تمكين الدولية بخطاب رسمي من قبلنا مصدق من الغرفة التجارية كما نلتزم بتسديد كافة المديونية المستحقة بموعدها وأنه في حال تأخير السداد لأي سبب ستكون كافة الفواتير وسند الضمان مستحقة فورا وبدون الحاجة الى الاعتراض .')),
-    A('left:85px;top:858px',h('div',{class:'hd hd2'},'تصديق الغرفة التجارية')),
-    A('left:425px;top:912px',h('table',{class:'cham',style:'width:278px'},grid([1055,3113]),h('tbody',null,
+    A('left:85px;top:800px',h('div',{class:'hd hd2'},'تصديق الغرفة التجارية')),
+    A('left:425px;top:854px',h('table',{class:'cham',style:'width:278px'},grid([1055,3113]),h('tbody',null,
       h('tr',{style:'height:30px'},h('td',{class:'chl'},'الاسم'),h('td',{class:'chv',style:'font:700 21.3px/1.2 var(--sakkal);text-align:center'},B(v.manager_name))),
       h('tr',{style:'height:39px'},h('td',{class:'chl'},'التوقيع'),h('td',{class:'chv'})),
       h('tr',{style:'height:30px'},h('td',{class:'chl'},'الختم'),h('td',{class:'chv'}))))));
