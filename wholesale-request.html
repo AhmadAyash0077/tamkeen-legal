@@ -116,6 +116,10 @@ h1{margin:6px 0 8px;font-size:30px;line-height:1.25;font-weight:800;background:l
 .ai .pick{border:1px dashed rgba(95,227,192,.5);background:rgba(95,227,192,.08);color:var(--mint);font:inherit;font-weight:700;padding:10px 14px;border-radius:12px;cursor:pointer}
 .ai .go2{border:0;background:linear-gradient(135deg,#ffffff,var(--gold2));color:#06070a;font:inherit;font-weight:800;padding:10px 16px;border-radius:12px;cursor:pointer}
 .ai .go2:disabled{opacity:.5}
+.ai .dl{border:1px solid rgba(230,235,242,.35);background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.04));color:#fff;font:inherit;font-weight:800;padding:10px 14px;border-radius:12px;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+.ai .dl:disabled{opacity:.6}
+.ai .fl{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:13px;color:var(--mut)}
+.ai .fl b{color:#fff;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ai .fn{font-size:12.5px;color:var(--mut);flex-basis:100%}
 .ai.sent{border-color:rgba(95,227,192,.55);background:linear-gradient(160deg,rgba(95,227,192,.12),rgba(0,0,0,.3))}
 .empty{text-align:center;color:var(--mut);padding:18px 6px;line-height:1.8}
@@ -459,7 +463,22 @@ html{overflow-x:hidden}
           if (data) { box.classList.add('sent'); act.replaceChildren(el('span', 'fn', '✓ وصلت ورقة التصديق — رقم الطلب ' + (data.ref || ''))); attSay(''); }
           else go.textContent = 'إرسال';
         });
-        act.append(pick, go, fn); box.append(r1, act); return box;
+        if (it.file) {
+          const fl = el('div', 'fl'); fl.append(el('span', '', '📄'), el('b', '', it.file));
+          const dl = el('button', 'dl', '⬇️ تحميل الملف'); dl.type = 'button';
+          dl.addEventListener('click', async () => {
+            dl.disabled = true; dl.textContent = 'جارٍ التجهيز…'; attSay('');
+            try {
+              const res = await fetch(SB_URL + '/functions/v1/wh-file', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: token, id: it.id }) });
+              const j = await res.json().catch(() => ({}));
+              if (j.status === 'ok' && /^https:\/\/qimtlfvgpvpualtqimam\.supabase\.co\//.test(j.url || '')) { location.href = j.url; dl.textContent = '✓ حمّلته، أرسله للعميل'; }
+              else { attSay(j.status === 'no_file' ? 'الملف انسحب أو تصدّق. حدّث الصفحة.' : 'تعذر تحميل الملف. جرّب مرة ثانية.', true); dl.textContent = '⬇️ تحميل الملف'; }
+            } catch (e) { attSay('تعذر الاتصال. جرّب مرة ثانية.', true); dl.textContent = '⬇️ تحميل الملف'; }
+            dl.disabled = false;
+          });
+          fl.append(dl); box.append(r1, fl);
+        } else box.append(r1);
+        act.append(pick, go, fn); box.append(act); return box;
       }));
     } catch (e) { list.replaceChildren(el('div', 'empty', 'تعذر الاتصال. حدّث الصفحة.')); }
   }
