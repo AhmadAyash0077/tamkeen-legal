@@ -1,0 +1,22 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تجربة ورقة العقد PDF (بيانات تجريبية)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@500;600;700&family=El+Messiri:wght@500;600;700&family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;700&family=Noto+Sans+Arabic:wght@400;700&family=Fraunces:opsz,wght@9..144,400;9..144,500&display=swap">
+<style>body{margin:0;padding:20px;background:#666;font-family:sans-serif}#row{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}#out img{width:794px;border:2px solid red;background:#fff}h3{color:#fff}</style></head><body>
+<div id="row"><div><h3>على الشاشة</h3><div id="host" class="doc-host"></div></div><div id="out"><h3>صورة الـPDF</h3></div></div>
+<script src="../assets-data.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+// يرسم ورقة العقد الحقيقية من index.html ببيانات تجريبية، ثم يصورها بنفس طريقة تحميل الـPDF
+fetch('../index.html').then(r=>r.text()).then(async src=>{
+  const doc=new DOMParser().parseFromString(src,'text/html');
+  doc.querySelectorAll('style').forEach(st=>document.head.appendChild(document.importNode(st,true)));
+  const cut=(a,b)=>{const i=src.indexOf(a);return src.slice(i,src.indexOf(b,i))};
+  const code=[cut('function h(tag,props,...kids){','\nfunction '),cut('const hasE2=','\nfunction dropRowWith'),cut('function uxFitCells(','async function openContractView(')].join('\n');
+  const fn=new Function('LETTERHEAD',code+';return{contractPages,uxFitCells}');const {contractPages,uxFitCells}=fn(window.LETTERHEAD);
+  const q=new URLSearchParams(location.search);const full=q.get('full')==='1';
+  const v={trade_name:'شركة النموذج التجارية',customer_code:'CW-999999',ref_no:full?'1452':'',date_g:'26-12-2026',date_h:'17-07-1448',cr_no:'7000000000',cr_city:full?'الرياض':'',cr_confirm:'20-05-2027',activity:'البيع بالتجزئة للأجهزة المنزلية',national_address:'ABCD1234',manager_name:full?'محمد عبدالله أحمد':'',manager_title:full?'مدير عام':'',manager_mobile:full?'0500000000':'',e1_name:full?'خالد سعد علي':'',e1_nat:full?'السعودية':'',e1_id:full?'1000000000':'',e1_title:full?'مندوب مشتريات':'',e1_mobile:full?'0550000000':''};
+  const pages=contractPages(v);const host=document.getElementById('host');pages.forEach(p=>host.append(p));
+  try{await document.fonts.ready}catch(e){}uxFitCells(host);
+  const pg=host.querySelectorAll('.a4')[1];pg.style.boxShadow='none';
+  const c=await html2canvas(pg,{scale:1.5,backgroundColor:'#ffffff',useCORS:true});const im=new Image();im.src=c.toDataURL('image/png');document.getElementById('out').append(im);document.title+=' — جاهز';
+});
+</script></body></html>
