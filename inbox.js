@@ -12,6 +12,10 @@
     attest_doc: ['ورقة تصديق', '#5fe3c0', 'contracts'],
   };
   const WH_KINDS = ['wholesale', 'bond_update', 'attest_doc'];
+  // تصنيف أوراق تحديث السند حسب اسم الخانة في صفحة الرابط
+  const DOC_CATS = [['السند الجديد', null], ['السجل التجاري', 'السجل التجاري'], ['هوية المسؤول', 'الهوية الوطنية للشخص المسؤول'], ['رخصة بلدي', 'رخصة النشاط التجاري (بلدي)'],
+    ['شهادة الضريبة', 'شهادة ضريبة القيمة المضافة'], ['العنوان الوطني', 'إثبات العنوان الوطني'], ['صورة المحل', 'صورة المحل'], ['عقد التأسيس', 'عقد التأسيس']];
+  const bondCat = name => { const m = DOC_CATS.find(([p]) => String(name).startsWith(p)); if (!m) return ''; return m[1] === null ? (typeof BOND_CAT !== 'undefined' ? BOND_CAT : 'سند لأمر أو ضمان') : m[1]; };
   const toFiles = fs => fs.filter(f => f.b64).map(f => { const bin = atob(f.b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new File([u], f.name, { type: f.mime || '' }); });
   const money = n => Number(n || 0).toLocaleString('en-US') + ' ر.س';
   const metaLines = r => { const m = r.meta || {}; const g = m.guarantor; return [m.entity ? 'نوع المنشأة: ' + m.entity : '', m.amount ? 'مبلغ السند: ' + money(m.amount) : '', g ? 'الكفيل الضامن: ' + [g.name, g.nat, g.id, g.mobile].filter(Boolean).join(' / ') : ''].filter(Boolean); };
@@ -22,7 +26,9 @@
     if (typeof uploadFiles !== 'function' || typeof rec !== 'function' || !rec('contracts', cid)) { msg.textContent = 'الملف غير موجود في البرنامج'; return false; }
     const fs = filesCache[r.id] || (filesCache[r.id] = await cloud().inboxFiles(r.id) || []);
     const files = toFiles(fs); if (!files.length) { msg.textContent = 'ما فيه أوراق'; return false; }
-    let bad = false; await uploadFiles(files, ['contracts:' + cid], (t, c) => { msg.textContent = t; if (c === 'bad') bad = true; }, category);
+    let bad = false; const groups = new Map();
+    for (const f of files) { const c = typeof category === 'function' ? category(f.name) : category; if (!groups.has(c)) groups.set(c, []); groups.get(c).push(f); }
+    for (const [c, fl] of groups) await uploadFiles(fl, ['contracts:' + cid], (t, k) => { msg.textContent = t; if (k === 'bad') bad = true; }, c);
     if (bad) return false;
     if (after) { const ok = await after(cid); if (!ok) { msg.textContent = 'انرفعت الأوراق لكن تعذر تحديث الملف'; return false; } }
     await window.__inboxLink(r.id, 'contracts/' + cid);
@@ -112,10 +118,10 @@
     }
     if (r.kind === 'bond_update' && r.status === 'new' && !unl) {
       act.push(h('button', { class: 'btn primary sm', onclick: async ev => {
-        ev.target.disabled = true; msg.textContent = 'جارٍ رفع السند للملف…';
-        try { const cid = await attachToContract(r, typeof BOND_CAT !== 'undefined' ? BOND_CAT : 'سند لأمر أو ضمان', null, msg); if (cid) { toast('انحفظت الأوراق في الملف. كمّل «تحديث سند فقط» بالمبلغ'); location.hash = '#contracts-' + cid; } else ev.target.disabled = false; }
+        ev.target.disabled = true; msg.textContent = 'جارٍ رفع الأوراق للملف…';
+        try { const cid = await attachToContract(r, bondCat, null, msg); if (cid) { toast('انحفظت الأوراق في الملف. أضف السند من «تحديث سند فقط»'); location.hash = '#contracts-' + cid; } else ev.target.disabled = false; }
         catch (e) { msg.textContent = 'تعذر الرفع، أعد المحاولة'; ev.target.disabled = false; }
-      } }, '✍️ أضف السند للملف وافتحه'));
+      } }, '📎 أضف الأوراق للملف وافتحه'));
     }
     if (r.kind === 'attest_doc' && r.status === 'new' && !unl) {
       act.push(h('button', { class: 'btn primary sm', onclick: async ev => {
@@ -158,7 +164,7 @@
         const wh = WH_KINDS.includes(r.kind);
         filesBox.replaceChildren(h('b', null, wh ? 'الأوراق المرفوعة: ' : 'المرفقات في الإيميل: '),
           ...fs.map(f => h('div', { class: 'muted' }, '📎 ' + f.name + (f.size_bytes ? ' — ' + kb(f.size_bytes) : ''))),
-          h('div', { class: 'muted' }, wh ? (r.kind === 'wholesale' ? 'اضغط «افتح ملف جملة» والبرنامج يقرأها ويعبي البيانات.' : r.kind === 'attest_doc' ? 'اضغط «أضف للملف واقفل التصديق» وتنحفظ في ملف العميل.' : 'اضغط «أضف السند للملف وافتحه»، وبعدها «تحديث سند فقط» بالمبلغ.') : 'اضغط «فتح الإيميل» لتحميلها، وارفعها مع السجل بعد الحفظ.'));
+          h('div', { class: 'muted' }, wh ? (r.kind === 'wholesale' ? 'اضغط «افتح ملف جملة» والبرنامج يقرأها ويعبي البيانات.' : r.kind === 'attest_doc' ? 'اضغط «أضف للملف واقفل التصديق» وتنحفظ في ملف العميل.' : 'اضغط «أضف الأوراق للملف وافتحه»، وبعدها أضف السند من «تحديث سند فقط».') : 'اضغط «فتح الإيميل» لتحميلها، وارفعها مع السجل بعد الحفظ.'));
       };
       if (filesCache[r.id]) paint(filesCache[r.id]);
       else window.__CLOUD.inboxFiles(r.id).then(fs => { filesCache[r.id] = fs || []; paint(filesCache[r.id]); }).catch(() => {});
