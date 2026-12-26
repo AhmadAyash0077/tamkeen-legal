@@ -79,6 +79,8 @@
     try {
       await window.__CLOUD.inboxSet(id, 'converted', ref);
       const u = getUnlinked(); delete u[id]; setUnlinked(u);
+      const row = cache.find(x => x.id === id); if (row) row.converted_to = ref;
+      try { const q = typeof rec === 'function' ? rec('requests', id) : null; if (q && q.whInbox && /^contracts\//.test(ref)) { await writeDoc('requests', id, { whInbox: { ...q.whInbox, linked: ref } }, null, { force: true }); try { audit('ربط طلب قسم الجملة بملف العميل', 'requests', id, ref); } catch (x) {} } } catch (x) { /* الربط في الطلب اختياري */ }
       return true;
     } catch (e) {
       const u = getUnlinked(); u[id] = ref; setUnlinked(u);
@@ -89,6 +91,34 @@
   // إلغاء نية التحويل عند مغادرة صفحة الإنشاء
   window.addEventListener('hashchange', () => { if (!/^#new-/.test(location.hash)) S.inboxPending = null; });
 
+  // كل طلب جديد من رابط الجملة ينضاف في «الطلبات القانونية» بأوراقه (يتكرر بأمان: رقم الطلب نفس رقم المهمة)
+  const REQ_KIND = { wholesale: 'فتح حساب جملة', bond_update: 'تحديث سند', attest_doc: 'تصديق غرفة' };
+  let syncing = false;
+  async function syncToRequests() {
+    const c = cloud();
+    if (syncing || !c || !S.me.isOwner || S.readOnly || typeof writeDoc !== 'function' || typeof uploadFiles !== 'function' || typeof rec !== 'function') return;
+    syncing = true; let n = 0;
+    try {
+      for (const r of cache.filter(x => x.source === 'link' && x.status === 'new' && !x.converted_to && WH_KINDS.includes(x.kind) && /^[\w-]+$/.test(x.id))) {
+        const id = r.id;
+        if (!rec('requests', id)) {
+          const lines = [r.summary, ...metaLines(r), r.ref_no ? (r.kind === 'bond_update' ? 'كود العميل: ' : r.kind === 'attest_doc' ? 'رقم الملف: ' : 'السجل التجاري: ') + r.ref_no : '', 'المرسل: ' + (r.sender || '')].filter(Boolean);
+          const res = await writeDoc('requests', id, { title: r.subject, dept: 'قسم الجملة', requester: String(r.sender || '').split(' — ')[0], kind: REQ_KIND[r.kind], priority: 'عادية', status: 'مقدم',
+            details: lines.join('\n'), whInbox: { id: r.id, kind: r.kind, meta: r.meta || {}, party: r.party || '', ref: r.ref_no || '' } }, null, { create: true });
+          if (!res || !res.ok) continue;
+          try { const fs = filesCache[r.id] || (filesCache[r.id] = await c.inboxFiles(r.id) || []); const files = toFiles(fs); if (files.length) await uploadFiles(files, ['requests:' + id], () => {}, 'أوراق من قسم الجملة'); } catch (e) { /* الأوراق تبقى في المهمة */ }
+          try { audit('طلب وارد من رابط قسم الجملة', 'requests', id, r.subject); } catch (e) {}
+          n++;
+        }
+        await c.inboxSet(r.id, 'converted', 'requests/' + id); r.status = 'converted'; r.converted_to = 'requests/' + id;
+      }
+    } catch (e) { /* يعيد المحاولة في التحديث الجاي */ } finally { syncing = false; }
+    if (n) { try { toast(n === 1 ? 'وصل طلب جديد من قسم الجملة في «الطلبات القانونية»' : n + ' طلبات جديدة من قسم الجملة في «الطلبات القانونية»'); } catch (e) {} }
+  }
+  window.__whSync = syncToRequests;
+  window.__whRow = id => cache.find(x => x.id === id) || null;
+  window.__whActs = (r, msg, after) => whActs(r, msg, after);
+
   function setBadge(rows) {
     window.__inboxNew = rows.filter(r => r.status === 'new').length;
     try { if (typeof renderNav === 'function') renderNav(); } catch (e) {}
@@ -97,6 +127,7 @@
     const c = cloud();
     if (!c || !S.me.isOwner) return [];
     cache = await c.inboxList();
+    await syncToRequests();
     setBadge(cache);
     if (redrawOpen) { try { redrawOpen(); } catch (e) {} }
     try { contractsBanner(); } catch (e) {}
@@ -124,17 +155,12 @@
     return null;
   }
 
-  function card(r, redraw) {
-    const k = KIND[r.kind] || KIND.hr;
-    const msg = h('span', { class: 'small', role: 'status' });
-    const act = [];
-    const unl = r.status === 'new' ? getUnlinked()[r.id] : null;
-    const pre = r.status === 'new' && !unl ? convertPrefill(r) : null;
-    if (unl) {
-      act.push(h('button', { class: 'btn primary sm', onclick: async ev => { ev.target.disabled = true; const ok = await window.__inboxLink(r.id, unl); if (ok) { await load(); redraw(); } else { msg.textContent = 'تعذر الربط، أعد المحاولة'; ev.target.disabled = false; } } }, '🔗 أعد ربط السجل'));
-    }
-    if (r.kind === 'wholesale' && r.status === 'new' && !unl) {
-      act.push(h('button', { class: 'btn primary sm', onclick: async ev => {
+  // أزرار طلبات قسم الجملة: تستخدمها بطاقة «مهامي» وصفحة الطلب في «الطلبات القانونية»
+  function whActs(r, msg, after) {
+    const out = [];
+    const canAct = r.status !== 'done' && !String(r.converted_to || '').startsWith('contracts/');
+    if (r.kind === 'wholesale' && canAct) {
+      out.push(h('button', { class: 'btn primary sm', onclick: async ev => {
         if (!window.WholesaleReception) { msg.textContent = 'استقبال طلب الجملة غير متاح'; return; }
         ev.target.disabled = true; msg.textContent = 'جارٍ تجهيز الأوراق…';
         try {
@@ -146,15 +172,15 @@
         } catch (e) { msg.textContent = 'تعذر تحميل الأوراق، أعد المحاولة'; ev.target.disabled = false; }
       } }, '📦 افتح ملف جملة'));
     }
-    if (r.kind === 'bond_update' && r.status === 'new' && !unl) {
-      act.push(h('button', { class: 'btn primary sm', onclick: async ev => {
+    if (r.kind === 'bond_update' && canAct) {
+      out.push(h('button', { class: 'btn primary sm', onclick: async ev => {
         ev.target.disabled = true; msg.textContent = 'جارٍ رفع الأوراق للملف…';
         try { const cid = await attachToContract(r, bondCat, null, msg); if (cid) { toast('انحفظت الأوراق في الملف. أضف السند من «تحديث سند فقط»'); location.hash = '#contracts-' + cid; } else ev.target.disabled = false; }
         catch (e) { msg.textContent = 'تعذر الرفع، أعد المحاولة'; ev.target.disabled = false; }
       } }, '📎 أضف الأوراق للملف وافتحه'));
     }
-    if (r.kind === 'attest_doc' && r.status === 'new' && !unl) {
-      act.push(h('button', { class: 'btn primary sm', onclick: async ev => {
+    if (r.kind === 'attest_doc' && canAct) {
+      out.push(h('button', { class: 'btn primary sm', onclick: async ev => {
         ev.target.disabled = true; msg.textContent = 'جارٍ رفع ورقة التصديق…';
         try {
           const cid = await attachToContract(r, 'تصديق الغرفة', async id => {
@@ -163,13 +189,26 @@
             const w = await writeDoc('contracts', id, { stages: st }, f.rev, { force: true });
             if (w && w.ok) { try { audit('تأكيد مرحلة: تصديق الغرفة التجارية (من رابط الجملة)', 'contracts', id, st.chamberAt); } catch (x) {} return true; } return false;
           }, msg);
-          if (cid) { toast('انحفظت ورقة التصديق في الملف وانقفلت خطوة التصديق'); await load(); redraw(); } else ev.target.disabled = false;
+          if (cid) { toast('انحفظت ورقة التصديق في الملف وانقفلت خطوة التصديق'); await after(); } else ev.target.disabled = false;
         } catch (e) { msg.textContent = 'تعذر الرفع، أعد المحاولة'; ev.target.disabled = false; }
       } }, '🏛️ أضف للملف واقفل التصديق'));
     }
     if ((r.kind === 'bond_update' || r.kind === 'attest_doc') && r.status === 'new' && (r.meta || {}).contract_id && /^[\w-]+$/.test(r.meta.contract_id)) {
-      act.push(h('a', { class: 'btn sm', href: '#contracts-' + r.meta.contract_id }, 'فتح الملف'));
+      out.push(h('a', { class: 'btn sm', href: '#contracts-' + r.meta.contract_id }, 'فتح الملف'));
     }
+    return out;
+  }
+
+  function card(r, redraw) {
+    const k = KIND[r.kind] || KIND.hr;
+    const msg = h('span', { class: 'small', role: 'status' });
+    const act = [];
+    const unl = r.status === 'new' ? getUnlinked()[r.id] : null;
+    const pre = r.status === 'new' && !unl ? convertPrefill(r) : null;
+    if (unl) {
+      act.push(h('button', { class: 'btn primary sm', onclick: async ev => { ev.target.disabled = true; const ok = await window.__inboxLink(r.id, unl); if (ok) { await load(); redraw(); } else { msg.textContent = 'تعذر الربط، أعد المحاولة'; ev.target.disabled = false; } } }, '🔗 أعد ربط السجل'));
+    }
+    if (!unl) act.push(...whActs(r, msg, async () => { await load(); redraw(); }));
     if (pre) {
       act.push(h('button', { class: 'btn primary sm', onclick: () => { S.prefill = pre; location.hash = 'new-' + pre.mod; } },
         r.kind === 'execution' ? '⚖️ حوّل لطلب تنفيذ' : '🔍 حوّل لمنظومة التحقيقات'));
@@ -246,12 +285,12 @@
   // شريط في صفحة العقود إذا فيه طلبات جملة جديدة
   function contractsBanner() {
     if (!/^#contracts(~\w+)?$/.test(location.hash) || !S.me.isOwner) return;
-    const n = cache.filter(r => WH_KINDS.includes(r.kind) && r.status === 'new').length;
+    const n = (typeof recs === 'function' ? recs('requests') : []).filter(q => q.whInbox && !q.whInbox.linked && !['مغلق', 'مرفوض', 'ملغى'].includes(q.status)).length;
     const v = document.getElementById('view'); if (!v) return;
     const old = v.querySelector('.wh-inbound'); if (old) old.remove();
     if (!n) return;
     const head = v.querySelector('.page-head');
-    const b = h('a', { class: 'panel wh-inbound', href: '#inbox~wholesale', style: 'display:flex;gap:10px;align-items:center;border-inline-start:4px solid #30d158;text-decoration:none;color:inherit;margin:8px 0' },
+    const b = h('a', { class: 'panel wh-inbound', href: '#requests', style: 'display:flex;gap:10px;align-items:center;border-inline-start:4px solid #30d158;text-decoration:none;color:inherit;margin:8px 0' },
       h('b', null, '📥 طلبات واردة من قسم الجملة: ' + n), h('span', { class: 'small muted' }, 'طلبات جديدة وتحديث سندات وأوراق تصديق ←'));
     if (head && head.parentNode) head.after(b); else v.prepend(b);
   }

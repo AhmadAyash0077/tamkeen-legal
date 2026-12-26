@@ -2198,7 +2198,7 @@ const REQ_ST_LIST=['مقدم','مسند','قيد المعالجة','قيد ال�
 const MODS={
   requests:{t:'الطلبات القانونية',one:'طلب',grp:'العمل اليومي',main:'due',fields:[
     {k:'title',l:'عنوان الطلب',t:'text',req:1,w:1},{k:'dept',l:'الإدارة الطالبة',t:'text'},{k:'requester',l:'مقدم الطلب',t:'text'},
-    {k:'kind',l:'نوع الطلب',t:'select',o:['استشارة','مراجعة عقد','صياغة عقد','قضية','تحصيل','مخالفة','وكالة أو تفويض','أخرى']},
+    {k:'kind',l:'نوع الطلب',t:'select',o:['استشارة','مراجعة عقد','صياغة عقد','قضية','تحصيل','مخالفة','وكالة أو تفويض','فتح حساب جملة','تحديث سند','تصديق غرفة','أخرى']},
     {k:'priority',l:'الأولوية',t:'select',o:['عادية','عالية','عاجلة']},{k:'due',l:'الموعد المطلوب',t:'date',hint:'إن تُرك فارغًا تُطبق مدة الإنجاز حسب الأولوية: عاجلة يومان، عالية 5 أيام، عادية 10 أيام'},
     {k:'assignee',l:'المسؤول (المعالج)',t:'text'},{k:'reviewer',l:'المراجع',t:'text'},
     {k:'details',l:'تفاصيل الطلب',t:'area',w:1},{k:'comments',l:'تعليقات المتابعة',t:'area',w:1}],
@@ -5924,6 +5924,14 @@ function uxBondDlg(c0,after){const c=rec('contracts',c0.id)||c0;const g=c.bondGu
     const patch={bond_type:I.type.value,bond_amount:String(amt),bond_no:no||null,bond_date:D(I.date.value),bondGuarantor:hasG?gv:null,bondGuarantorWaiver:waiver,bondLog:snap?[...(f.bondLog||[]),snap]:(f.bondLog||[])};
     const r=await writeDoc('contracts',c.id,patch,f.rev,{force:true});if(r&&r.ok){audit(wOn?'تحديث سند بتعميد الرئيس التنفيذي (بدون كفيل)':'تحديث سند فقط','contracts',c.id,(no||'')+(wOn&&I.wref.value.trim()?' — '+I.wref.value.trim():''));dlg.close();toast('تم تحديث السند');after&&after()}else{go.disabled=false;msg.textContent='تعذر الحفظ، حاول مرة ثانية.'}}},icon('check'),'حفظ السند');
   const dlg=uxModal('تحديث سند فقط',body,[h('button',{class:'btn ghost',onclick:()=>dlg.close()},'إلغاء'),go])}
+/* طلب وارد من رابط قسم الجملة: أزرار فتح ملف الجملة أو إضافة الأوراق للملف داخل صفحة الطلب */
+{const _vdWh=viewDetail;viewDetail=function(mod,id){const v=_vdWh(mod,id);if(mod!=='requests')return v;const inject=()=>{const r=rec('requests',id);v.el.querySelector('#whReqBox')?.remove();if(!r||!r.whInbox||S.readOnly)return;const main=v.el.querySelector('.mainc');if(!main)return;
+  const w=r.whInbox,msg=h('span',{class:'small',role:'status'}),row=(window.__whRow&&window.__whRow(w.id))||{id:w.id,kind:w.kind,meta:w.meta||{},party:w.party,ref_no:w.ref,status:'converted',converted_to:w.linked||('requests/'+id),source:'link',subject:r.title,sender:r.requester,summary:''};
+  if(w.linked)row.converted_to=w.linked;
+  const acts=w.linked?[]:(window.__whActs?window.__whActs(row,msg,async()=>{v.refresh&&v.refresh(true);inject()}):[]);
+  const lm=String(w.linked||'').split('/');const open=w.linked&&/^[\w-]+$/.test(lm[1]||'')?h('a',{class:'btn sm primary',href:'#contracts-'+lm[1]},'📂 فتح ملف العميل'):null;
+  main.prepend(h('div',{id:'whReqBox',class:'panel',style:'border-inline-start:4px solid #7ce6c0'},h('div',{class:'row',style:'gap:8px;align-items:center;flex-wrap:wrap'},h('b',null,'📦 طلب من رابط قسم الجملة'),h('span',{class:'small muted'},w.linked?'مربوط بملف العميل ✓':'الأوراق مرفقة في الطلب')),h('div',{class:'row',style:'gap:8px;margin-top:8px;flex-wrap:wrap'},...acts,open,msg)))};
+  const r0=v.refresh;v.refresh=f=>{r0&&r0(f);inject()};inject();return v}}
 /* رابط الجملة: الملف يظهر لقسم الجملة في «بانتظار التصديق» حتى يرفعون ورقة التصديق */
 function uxAttWaitOn(r){return r.attWait===true||(r.attWait==null&&String(r.createdAt||'')>='2026-12-26'&&!!r.bond_type)}
 function uxAttWaitBtn(r,re){const on=uxAttWaitOn(r);return h('button',{class:'btn '+(on?'ghost':''),title:'قسم الجملة يشوف اسم المنشأة ورقم الملف فقط، ويرفع ورقة التصديق من الرابط',onclick:async()=>{const f=rec('contracts',r.id)||r;const w=await writeDoc('contracts',r.id,{attWait:!on},f.rev,{force:true});if(w&&w.ok){audit(on?'إخفاء الملف من رابط الجملة':'إظهار الملف لقسم الجملة للتصديق','contracts',r.id,'');toast(on?'انشال من قائمة قسم الجملة':'صار يظهر لقسم الجملة في «بانتظار التصديق»');re()}else toast('تعذر الحفظ')}},on?'🏛️ ظاهر لقسم الجملة ✓':'🏛️ أظهره لقسم الجملة للتصديق')}
@@ -7078,5 +7086,5 @@ boot().then(()=>{if(db)try{sessionStorage.removeItem('tl_boot_retry')}catch(e){}
 <link rel="stylesheet" href="polish.css?v=9"><script src="polish.js?v=4"></script>
 <script src="easy-entry.js?v=2"></script>
 <script src="wholesale-reception.js?v=3"></script>
-<script src="inbox.js?v=6"></script><script src="room-calendar.js?v=1"></script>
+<script src="inbox.js?v=7"></script><script src="room-calendar.js?v=1"></script>
 </html>
