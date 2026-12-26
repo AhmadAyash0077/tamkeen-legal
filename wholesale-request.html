@@ -119,6 +119,9 @@ h1{margin:6px 0 8px;font-size:30px;line-height:1.25;font-weight:800;background:l
 .ai .fn{font-size:12.5px;color:var(--mut);flex-basis:100%}
 .ai.sent{border-color:rgba(95,227,192,.55);background:linear-gradient(160deg,rgba(95,227,192,.12),rgba(0,0,0,.3))}
 .empty{text-align:center;color:var(--mut);padding:18px 6px;line-height:1.8}
+.row>*,.docs>*,.tabs>*,.seg>*{min-width:0}
+.f input,.f textarea{min-width:0;max-width:100%}
+html{overflow-x:hidden}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -314,7 +317,7 @@ h1{margin:6px 0 8px;font-size:30px;line-height:1.25;font-weight:800;background:l
         li.append(el('span', '', x.file.type === 'application/pdf' ? '📄' : '🖼️'), el('span', 'n', x.file.name), el('span', 'z', kb(x.file.size)), del); ul.append(li);
       });
       const total = files.reduce((a, x) => a + x.file.size, 0);
-      t2.textContent = kb(total) + ' / 15 MB'; mi.style.width = Math.min(100, total / MAX_ALL * 100) + '%';
+      t2.textContent = (total ? kb(total) : '0') + ' / 15 MB'; mi.style.width = Math.min(100, total / MAX_ALL * 100) + '%';
     }
     async function add(list, doc) {
       say('');
