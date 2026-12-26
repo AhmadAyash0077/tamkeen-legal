@@ -7,7 +7,7 @@
 fetch('../index.html').then(r=>r.text()).then(async src=>{
   const cut=(a,b)=>{const i=src.indexOf(a);if(i<0)throw new Error('missing '+a);return src.slice(i,src.indexOf(b,i))};
   const line=a=>{const i=src.indexOf(a);return src.slice(i,src.indexOf('\n',i))};
-  const code=[cut('function h(tag,props,...kids){','\nfunction '),line('const todayISO='),line('function libLoad('),line('const LIB='),line('function dateG('),line('function unb64('),line('const uxEsc='),cut('const UX_INST_SECS=','async function uxInstPdfBlob')].join('\n');
+  const code=[cut('function h(tag,props,...kids){','\nfunction '),line('function libLoad('),line('const LIB='),line('function dateG('),line('function unb64('),line('const uxEsc='),cut('const UX_INST_SECS=','async function uxInstPdfBlob')].join('\n');
   const fn=new Function('INST_TPL',code+';return{uxInstPages}');const {uxInstPages}=fn(INST_TPL);
   const q=new URLSearchParams(location.search);
   const r={ref_no:'1453',trade_name:'مؤسسة النموذج للتكييف',cr_no:'7000000000',national_address:'ABCD1234',manager_mobile:'0500000000',manager_name:'محمد عبدالله أحمد',manager_nat:'سعودي',manager_id:'1000000000',inst_region:'جدة',date:{g:'2026-12-26'}};
