@@ -483,7 +483,8 @@ h1.ph,h2.ph{display:flex;align-items:center;gap:10px}
 .a4 .xpar{margin:0;font:400 15px/1.7 var(--calibri);text-align:justify;color:#111}
 .a4 .xpar b{color:#17365D}
 .a4 .xcls{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
-.a4 .xcls li{display:flex;gap:11px;align-items:flex-start;padding:7px 13px;background:#F4F7FC;border-radius:11px;border-inline-start:4px solid #17365D}
+.a4 .xcls li{position:relative;display:flex;gap:11px;align-items:flex-start;padding:7px 17px 7px 13px;background:#F4F7FC;border-radius:11px;border:1px solid #DCE4F0}
+.a4 .xcls .xbar{position:absolute;right:-1px;top:10px;bottom:10px;width:4px;border-radius:4px 0 0 4px;background:#17365D}
 .a4 .xcls .xn{flex:none;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#17365D;color:#fff;font:700 13.5px/1 var(--calibri);margin-top:1px}
 .a4 .xcls .xh{font:700 15.5px/1.4 var(--calibri);color:#17365D;margin-bottom:2px}
 .a4 .xcls .xb{font:400 14.7px/1.65 var(--calibri);color:#1a1a1a;text-align:justify}
@@ -2732,7 +2733,7 @@ function contractPages(v){
   const TM='شركة تمكين الدولية للأجهزة المنزلية';
   const TOT=4,foot=n=>A('left:56px;right:56px;top:972px;height:24px',h('div',{class:'ft'},h('span',null,`صفحة ${n} من ${TOT}`)));
   const sec=(n,t,s)=>h('div',{class:'xsec'},h('b',null,n),h('span',null,t),s?h('small',null,s):null);
-  const cl=(n,t,...k)=>h('li',null,h('b',{class:'xn'},n),h('div',null,h('div',{class:'xh'},t),h('div',{class:'xb'},...k)));
+  const cl=(n,t,...k)=>h('li',null,h('i',{class:'xbar'}),h('b',{class:'xn'},n),h('div',null,h('div',{class:'xh'},t),h('div',{class:'xb'},...k)));
   const tbl=(ws,...rows)=>h('div',{class:'xt'},h('table',{class:'grid'},grid(ws),h('tbody',null,...rows)));
   const body=(...k)=>A('left:49px;width:696px;top:140px;height:822px',h('div',{class:'xflow'},...k));
   const toc=[['1','بيانات العميل',2],['2','المفوضون بتمثيل المنشأة',2],['3','التفويض',2],['4','السداد والضمان',3],['5','الإقرارات',3],['6','أحكام ختامية',4],['7','توقيع المنشأة',4],['8','تصديق الغرفة التجارية',4]];
