@@ -143,7 +143,9 @@
     links: {
       create: function (o) { return rpc('inv_link_create', { p_case: o.caseId, p_minute: o.minuteId, p_emp: o.emp, p_case_no: o.caseNo, p_questions: o.questions, p_days: o.days }); },
       list: function (mid) { return rpc('inv_link_list', { p_minute: mid }); },
-      revoke: function (id) { return rpc('inv_link_revoke', { p_id: id }); }
+      revoke: function (id) { return rpc('inv_link_revoke', { p_id: id }); },
+      sumCreate: function (o) { return rpc('inv_sum_link_create', { p_sum: o.sumId, p_case: o.caseId || '', p_minute: o.minuteId || '', p_emp: o.emp || '', p_case_no: o.caseNo || '', p_notice: o.notice, p_questions: o.questions || [], p_days: o.days }); },
+      sumStatus: function (ids) { return rpc('inv_sum_link_status', { p_sums: ids }); }
     },
     changeOwnPassword: async function (cur, next) {
       var u = await sb.auth.getUser(); var email = u && u.data && u.data.user && u.data.user.email;
