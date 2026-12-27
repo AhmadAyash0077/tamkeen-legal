@@ -3684,7 +3684,7 @@ function viewList(mod,mk){
   const wrap=h('div');
   const extra=mod==='bonds'?h('div'):null;const insBox=h('div');const mfBox=h('div');
   const el=h('div',{style:'display:flex;flex-direction:column;gap:14px'},
-    pageHead(contractKind?(mk==='ct_inst'?'عقود التركيب':'عقود الجملة'):M.t,mk==='ct_inst'?'عقود وملفات التركيب: بيانات المنشأة والمدير ومدة العقد وتاريخ التركيب النهائي، مع التجديد السنوي.':DESC[mod],mod==='contracts'&&mk==='ct_whole'?window.wholesaleWorkspaceLink?.():null,mod==='contracts'&&!S.readOnly?importContractBtn(mk==='ct_inst'?'تركيب':'جملة'):null,mod==='contracts'&&mk==='ct_whole'&&!S.readOnly?h('a',{class:'btn',href:'#import~wholesale'},ibtn('upload','استيراد Excel — ملفات جملة')):null,mod==='executions'||mod==='violations'||mod==='contracts'||mod==='attest'?h('button',{class:'btn',onclick:()=>mod==='violations'?violationsReport(lastRows,descF()):mod==='contracts'?contractsReport(lastRows,descF()):mod==='attest'?attestReport(lastRows,descF()):execReport(lastRows,descF())},ibtn('chart','تقرير')):null,mod==='contracts'?h('button',{class:'btn',onclick:()=>uxDupOpen(mk==='ct_inst'?'تركيب':mk==='ct_whole'?'جملة':'')},'كشف الملفات المتكررة'):null,mod==='contracts'&&mk!=='ct_inst'&&typeof uxBondDatesBtn==='function'?uxBondDatesBtn():null,mod==='contracts'&&mk!=='ct_inst'&&typeof uxBondNoticeBtn==='function'?uxBondNoticeBtn():null,mod==='contracts'&&mk!=='ct_inst'&&typeof uxBondConvertBtn==='function'?uxBondConvertBtn():null,mod==='executions'&&!S.readOnly?h('button',{class:'btn',onclick:()=>uxPayImport()},ibtn('upload','استيراد دفعات')):null,h('a',{class:'btn primary',href:'#new-'+mod},ibtn('plus',M.one)),mod==='hearings'?h('button',{class:'btn',onclick:()=>exportICS(lastRows.filter(r=>METRICS.h_up.f(r)))},ibtn('calendar','تصدير القادمة من النتائج إلى التقويم')):null),
+    pageHead(contractKind?(mk==='ct_inst'?'عقود التركيب':'عقود الجملة'):M.t,mk==='ct_inst'?'عقود وملفات التركيب: بيانات المنشأة والمدير ومدة العقد وتاريخ التركيب النهائي، مع التجديد السنوي.':DESC[mod],mod==='contracts'&&mk==='ct_whole'?window.wholesaleWorkspaceLink?.():null,mod==='contracts'&&!S.readOnly?importContractBtn(mk==='ct_inst'?'تركيب':'جملة'):null,mod==='contracts'&&mk==='ct_whole'&&!S.readOnly?h('a',{class:'btn',href:'#import~wholesale'},ibtn('upload','استيراد Excel — ملفات جملة')):null,mod==='executions'||mod==='violations'||mod==='contracts'||mod==='attest'?h('button',{class:'btn',onclick:()=>mod==='violations'?violationsReport(lastRows,descF()):mod==='contracts'?contractsReport(lastRows,descF()):mod==='attest'?attestReport(lastRows,descF()):execReport(lastRows,descF())},ibtn('chart','تقرير')):null,mod==='contracts'?h('button',{class:'btn',onclick:()=>uxDupOpen(mk==='ct_inst'?'تركيب':mk==='ct_whole'?'جملة':'')},'كشف الملفات المتكررة'):null,mod==='contracts'&&mk!=='ct_inst'&&typeof uxBondDatesBtn==='function'?uxBondDatesBtn():null,mod==='contracts'&&mk!=='ct_inst'&&!S.readOnly&&typeof uxStmtBtn==='function'?uxStmtBtn():null,mod==='contracts'&&mk!=='ct_inst'&&typeof uxBondNoticeBtn==='function'?uxBondNoticeBtn():null,mod==='contracts'&&mk!=='ct_inst'&&typeof uxBondConvertBtn==='function'?uxBondConvertBtn():null,mod==='executions'&&!S.readOnly?h('button',{class:'btn',onclick:()=>uxPayImport()},ibtn('upload','استيراد دفعات')):null,h('a',{class:'btn primary',href:'#new-'+mod},ibtn('plus',M.one)),mod==='hearings'?h('button',{class:'btn',onclick:()=>exportICS(lastRows.filter(r=>METRICS.h_up.f(r)))},ibtn('calendar','تصدير القادمة من النتائج إلى التقويم')):null),
     ['hearings','taradi'].includes(mod)&&!S.readOnly?hearingNoticePanel(mod):null,
     mod==='hearings'?h('div',{class:'small muted'},'الأوقات بتوقيت الرياض. للتنبيه على جوالك استخدم «تصدير إلى التقويم».'):null,
     extra,insBox,mfBox,
@@ -6675,6 +6675,42 @@ function uxBondDates(){const body=h('div',{class:'ux-bd'});let dlg;let shown=40;
     body.replaceChildren(head,log,h('div',{class:'small muted',style:'margin:8px 0'},'إدخال سريع: افتح الملف، شوف تاريخ السند، اكتبه واحفظ. التواريخ المقروءة آليًا تقدر تراجعها من فلتر السند.'),h('div',{class:'ux-bn-list'},list),miss.length>shown?h('button',{class:'btn sm ghost',onclick:()=>{shown+=40;paint()}},`عرض ${Math.min(40,miss.length-shown)} زيادة (باقي ${miss.length-shown})`):null)};
   let last=UXBD.run;const L=()=>{const ch=last!==UXBD.run;last=UXBD.run;if(ch||!UXBD.run)paint();else{const t=body.querySelector('.ux-oe-t small');if(t)t.textContent=(UXBD.cur||'')+` · خلّص ${UXBD.done} · لقى ${UXBD.found}`;const lg=body.children[1];if(lg&&lg.classList.contains('small'))lg.textContent=UXBD.log.join(' · ')}};uxBdL.add(L);
   paint();dlg=uxModal('تواريخ السندات',body,null);dlg.addEventListener('close',()=>uxBdL.delete(L))}
+// رفع كشوفات الحساب بالجملة: كل كشف يروح لملف عميله حسب كود العميل المكتوب داخله (CW-000000). ما يخمّن: كود واحد يطابق ملف واحد بس.
+const STMT_CAT='كشف حساب';
+function uxStmtBtn(){return h('button',{class:'btn',onclick:()=>uxStmtOpen()},'📑 رفع كشوفات')}
+function uxStmtOpen(pre){
+  const rows=[];const fi=h('input',{type:'file',accept:'.pdf',multiple:true,hidden:true});
+  const list=h('div',{class:'ux-stmt-list'});const msg=h('p',{class:'small',role:'status'});
+  const drop=h('div',{class:'ux-stmt-drop',tabindex:'0',onclick:()=>fi.click(),onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fi.click()}}},h('b',null,'📑 اسحب كشوفات الحساب هنا'),h('span',{class:'small muted'},'أو اضغط للاختيار — PDF، أكثر من كشف مرة وحدة'));
+  const go=h('button',{class:'btn primary',disabled:true,onclick:async()=>{
+    const ok=rows.filter(r=>r.c&&!r.done);if(!ok.length)return;go.disabled=true;let n=0,bad=0;
+    for(const r of ok){r.st='جارٍ الرفع…';paint();let fail=false;await uploadFiles([r.file],['contracts:'+r.c.id],(t,k)=>{if(k==='bad')fail=true;if(k==='warn')r.note=typeof t==='string'?t:'كان مرفوع قبل، انربط بالملف'},STMT_CAT);
+      if(fail){r.st='تعذر الرفع';bad++}else{r.st='✓ انحفظ في الملف';r.done=true;n++;audit('رفع كشف حساب للملف','contracts',r.c.id,r.c.trade_name||'')}paint()}
+    msg.textContent=n?`انحفظ ${n} كشف في ملفاته`+(bad?`، وتعذر ${bad}`:'')+'.':'ما انحفظ شي.';go.disabled=!rows.some(r=>r.c&&!r.done)}},'ارفعها لملفاتها');
+  const byCode=code=>statRecs('contracts').filter(c=>!c.deleted&&uxIsWhole(c)&&String(c.customer_code||'').trim().toUpperCase()===code);
+  function paint(){list.replaceChildren(...rows.map(r=>h('div',{class:'ux-stmt-row'+(r.c?' ok':' no')},h('div',{class:'n'},h('b',null,r.file.name),h('span',{class:'small muted'},r.code?'الكود: '+r.code:'')),
+    h('div',{class:'to'},r.c?h('a',{href:'#contracts-'+r.c.id,target:'_blank'},'← '+(r.c.trade_name||'ملف العميل')):h('span',{class:'small bad'},r.why||'…')),h('span',{class:'small'},r.st||'',r.note?h('div',{class:'muted'},r.note):null))));
+    go.disabled=!rows.some(r=>r.c&&!r.done)}
+  async function add(files){
+    for(const file of files){
+      const r={file};rows.push(r);paint();
+      if(extOf(file.name)!=='pdf'){r.why='مو PDF';paint();continue}
+      try{const ex=await extractText('pdf',await file.arrayBuffer());const t=normDigits(String(ex.text||'')).toUpperCase().replace(/[\u2010-\u2015\u2212]/g,'-');
+        const codes=[...new Set((t.match(/CW\s*-\s*\d{6}/g)||[]).map(x=>x.replace(/\s/g,'')))];
+        if(!codes.length){r.why=ex.needsOcr?'الكشف صورة، ما قدرت أقرأ الكود':'ما لقيت كود عميل في الكشف';paint();continue}
+        if(codes.length>1){r.why='فيه أكثر من كود: '+codes.join('، ');paint();continue}
+        r.code=codes[0];const m=byCode(r.code);
+        if(m.length===1)r.c=m[0];else r.why=m.length?'الكود مكرر في أكثر من ملف':'ما فيه ملف جملة بهذا الكود';
+      }catch(e){r.why='تعذر قراءة الكشف'}
+      paint()}
+  }
+  fi.onchange=()=>{const f=[...fi.files];fi.value='';add(f)};
+  drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('on')});drop.addEventListener('dragleave',()=>drop.classList.remove('on'));
+  drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('on');add([...e.dataTransfer.files])});
+  if(!document.getElementById('uxStmtCss'))document.head.append(h('style',{id:'uxStmtCss'},`.ux-stmt-drop{display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;padding:26px;border:1.5px dashed var(--line,#ccc);border-radius:16px;cursor:pointer;text-align:center}.ux-stmt-drop.on{border-color:#7ce6c0;background:rgba(124,230,192,.08)}.ux-stmt-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}.ux-stmt-row{display:grid;grid-template-columns:1.3fr 1fr auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid var(--line,#ddd);border-inline-start:4px solid #2fb487}.ux-stmt-row.no{border-inline-start-color:#e2566e}.ux-stmt-row .n{display:flex;flex-direction:column;min-width:0}.ux-stmt-row .n b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ux-stmt-row .bad{color:#e2566e}`));
+  uxModal('رفع كشوفات الحساب',h('div',null,h('p',{class:'small muted'},'البرنامج يقرأ كود العميل (CW-000000) من كل كشف ويحطه في ملف الجملة اللي بنفس الكود، بتصنيف «كشف حساب». اللي ما يطابق ملف واحد بالضبط ما يرتفع.'),drop,fi,list,msg),[go]);
+  if(Array.isArray(pre)&&pre.length)add(pre);
+}
 function uxBondDatesBtn(){const n=uxBdMissing().length;return n?h('button',{class:'btn ux-bn-btn',onclick:()=>uxBondDates()},ibtn('calendar','تواريخ السندات'),h('span',{class:'count',style:'margin-inline-start:6px'},String(n))):null}
 {const _bc3=uxCtBondCell;uxCtBondCell=function(r){const el=_bc3(r);if(r.bondDateAuto&&dateG(r.bond_date)&&el.querySelector){const s=el.querySelector('small');if(s)s.append(h('span',{class:'pill',style:'margin-inline-start:4px;font-size:10px',title:'التاريخ مقروء آليًا من الملف — افتح العقد وتأكد منه'},'آلي'))}return el}}
 
@@ -7114,5 +7150,5 @@ boot().then(()=>{if(db)try{sessionStorage.removeItem('tl_boot_retry')}catch(e){}
 <link rel="stylesheet" href="polish.css?v=9"><script src="polish.js?v=4"></script>
 <script src="easy-entry.js?v=2"></script>
 <script src="wholesale-reception.js?v=4"></script>
-<script src="inbox.js?v=10"></script><script src="room-calendar.js?v=1"></script>
+<script src="inbox.js?v=11"></script><script src="room-calendar.js?v=1"></script>
 </html>
