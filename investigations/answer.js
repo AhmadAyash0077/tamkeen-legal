@@ -47,7 +47,50 @@
     var d = r.data || {};
     if (d.status !== 'ok') { var s = STATES[d.status] || STATES.invalid; msg(s[0], s[1], s[2], d.status !== 'used'); return; }
     var qs = d.questions || [];
-    box.innerHTML =
+    if (d.notice && typeof d.notice === 'object') return showNotice(d, qs);
+    showQuestions(d, qs, '');
+  }
+  function noticeHtml(n) {
+    var when = (n.day ? 'يوم ' + esc(n.day) + ' ' : '') + (n.date ? 'الموافق ' + esc(n.date.replace(/-/g, '/')) + ' م' : '') + (n.hijri ? ' (' + esc(n.hijri) + ')' : '') + (n.time ? ' الساعة ' + esc(n.time) : '');
+    var where = n.mode === 'remote' ? 'عن بُعد عبر <b>' + esc(n.platform || 'الاجتماع المرئي') + '</b>' + (n.link ? '، على الرابط أو الرقم: <span dir="ltr">' + esc(n.link) + '</span>' : '') : 'في <b>' + esc(n.place || 'مقر الشركة') + '</b>';
+    return '<div class="letter"><div class="lh"><b>' + esc(n.company || '') + '</b><span>' + esc(n.dept || '') + '</span><span>المرجع: ' + esc(n.no || '') + '</span></div>' +
+      '<p>المكرم/ ' + esc(n.emp || '') + (n.empNo ? ' — الرقم الوظيفي: ' + esc(n.empNo) : '') + '</p><p>السلام عليكم ورحمة الله وبركاته،</p>' +
+      '<p>نأمل التكرم بالحضور ' + where + '، ' + when + '، وذلك بخصوص: <b>' + esc(n.subject || '') + '</b>' + (n.caseNo ? '، المتعلق بالتحقيق رقم ' + esc(n.caseNo) : '') + '.</p>' +
+      chargesHtml(n.charges) +
+      (n.notes ? '<p>' + esc(n.notes).replace(/\n/g, '<br>') + '</p>' : '') +
+      '<p>وفي حال تعذر الحضور، نأمل إبلاغنا قبل الموعد مع بيان العذر.</p><p>' + esc(n.dept || '') + '</p></div>';
+  }
+  function chargesHtml(ch) {
+    if (!ch || typeof ch !== 'object') return '';
+    var vio = Array.isArray(ch.vio) ? ch.vio : [], tops = Array.isArray(ch.tops) ? ch.tops : [];
+    if (!vio.length && !tops.length) return '';
+    var d = function (x) { return String(x || '').replace(/-/g, '/'); };
+    return '<div class="charges"><b>ما نُسب إليكم</b>' +
+      (vio.length ? '<p>المخالفة المنسوبة:</p><ul>' + vio.map(function (v) { return '<li><b>' + esc(v.type) + '</b>' + (v.date ? '، بتاريخ ' + esc(d(v.date)) + (v.time ? ' الساعة ' + esc(v.time) : '') : '') + (v.place ? '، في ' + esc(v.place) : '') + (v.desc ? ': ' + esc(v.desc) : '') + '</li>'; }).join('') + '</ul>' : '') +
+      (tops.length ? '<p>ما ورد في الطلب' + (ch.src ? ' المقدم من ' + esc(ch.src) : '') + ':</p><ul>' + tops.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
+      '<p class="note">ولكم الحق في إبداء أقوالكم وتقديم ما لديكم من دفاع ومستندات وشهود، ولا يُتخذ أي إجراء قبل سماع أقوالكم وتحقيق دفاعكم.</p></div>';
+  }
+  function showNotice(d, qs) {
+    var h = document.querySelector('.ans .top h1'); if (h) h.textContent = 'خطاب استدعاء';
+    var n = d.notice;
+    var acked = d.acked_at ? '<div class="ackok">✓ استلمت هذا التبليغ بتاريخ ' + esc(fmt(d.acked_at)) + '</div>' : '';
+    var head = '<div class="meta" style="margin-bottom:14px"><span class="chip">' + esc(n.emp || d.emp || '') + '</span><span class="chip">' + esc(n.no || '') + '</span>' + (n.caseNo ? '<span class="chip">التحقيق ' + esc(n.caseNo) + '</span>' : '') + '</div>' + noticeHtml(n);
+    if (!d.acked_at) {
+      box.innerHTML = head + '<p class="note" style="margin:14px 0 8px">بالضغط على الزر تؤكد أنك استلمت هذا التبليغ واطلعت عليه، ويُسجّل وقت الاستلام.' + (qs.length ? ' بعدها تظهر لك أسئلة التحقيق.' : '') + '</p><div class="row"><button type="button" class="btn pri" id="ackBtn">استلمت التبليغ</button></div>';
+      document.getElementById('ackBtn').onclick = async function () {
+        var b = this; b.disabled = true; b.textContent = 'جاري التسجيل…';
+        var r = await sb.rpc('inv_link_ack', { p_token: token });
+        var st = r.data && r.data.status;
+        if (r.error || st !== 'ok') { if (st && STATES[st]) { var s = STATES[st]; msg(s[0], s[1], s[2], true); return; } b.disabled = false; b.textContent = 'استلمت التبليغ'; alert('تعذر التسجيل الآن. تحقق من الاتصال وأعد المحاولة.'); return; }
+        d.acked_at = r.data.acked_at; showNotice(d, qs);
+      };
+      return;
+    }
+    if (!qs.length) { box.innerHTML = head + acked + '<p class="note" style="margin:10px 0 0">شكراً لك. تم تسجيل استلامك للتبليغ لدى إدارة الشؤون القانونية، ويمكنك إغلاق هذه الصفحة.</p>'; return; }
+    showQuestions(d, qs, head + acked + '<h2 style="margin:18px 0 8px;font-size:18px">أسئلة التحقيق</h2>');
+  }
+  function showQuestions(d, qs, pre) {
+    box.innerHTML = pre +
       '<div class="meta" style="margin-bottom:14px"><span class="chip">' + esc(d.emp || '') + '</span><span class="chip">التحقيق ' + esc(d.case_no || '') + '</span><span class="chip">آخر موعد: ' + esc(fmt(d.expires_at)) + '</span></div>' +
       '<p style="margin:0 0 14px">أجب على كل سؤال بوضوح وبما تراه من مبررات. إجاباتك تصل مباشرة للمحقق، وتُدرج في محضر التحقيق بنصها.</p>' +
       '<form id="f" style="display:flex;flex-direction:column;gap:12px">' +
