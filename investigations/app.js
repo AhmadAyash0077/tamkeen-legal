@@ -5849,6 +5849,181 @@ if (window.INV_HOSTED) (function () {
     return r;
   };
 
+  /* ================= مراحل المحقق: سمارت، تاريخ الاكتشاف، الشهود، صاحب الصلاحية، تبليغ القرار، المهل ================= */
+  if (DEFAULTS.authorityName === undefined) DEFAULTS.authorityName = 'زاهر';
+  function daysSince(ds) { return ds ? daysBetween(ds, today()) : null; }
+  /* 1) رقم طلب سمارت وتاريخ اكتشاف المخالفة في نموذج التحقيق */
+  var baseCaseForm = caseForm;
+  caseForm = function (c, isNew) {
+    var h = baseCaseForm(c, isNew);
+    var add = '<label class="f"><span>رقم الطلب في سمارت</span><input name="smartNo" dir="ltr" value="' + esc(c.smartNo || '') + '" placeholder="مثال: 10245"></label>' +
+      '<label class="f"><span>تاريخ اكتشاف المخالفة</span><input type="date" name="discoveredAt" value="' + esc(c.discoveredAt || '') + '"></label>' +
+      '<div class="f wf" id="a69Warn"></div>';
+    var k = h.indexOf('<label class="f"><span>مقدم الطلب</span>');
+    if (k < 0) return h;
+    var j = h.indexOf('</label>', k) + 8;
+    return h.slice(0, j) + add + h.slice(j);
+  };
+  function a69Html(ds) {
+    var n = daysSince(ds); if (n == null || n < 0) return '';
+    if (n > 30) return '<div class="alert bad" style="margin:0">مضى ' + n + ' يوماً على اكتشاف المخالفة. المادة 69 من نظام العمل: «' + esc(LAW.a69) + '». راجع التاريخ مع صاحب الصلاحية قبل الاستدعاء.</div>';
+    if (n >= 20) return '<div class="alert warn" style="margin:0">مضى ' + n + ' يوماً على اكتشاف المخالفة، وباقي ' + (30 - n) + ' يوم على مهلة المادة 69 لاتهام الموظف. استدعِه قبلها.</div>';
+    return '<div class="note">مضى ' + n + ' يوم على اكتشاف المخالفة، وباقي ' + (30 - n) + ' يوم على مهلة المادة 69.</div>';
+  }
+  document.addEventListener('change', function (ev) { var t = ev.target; if (t && t.name === 'discoveredAt' && t.closest('#cform')) { var w = $('#a69Warn'); if (w) w.innerHTML = a69Html(t.value); } }, true);
+  var baseMountCF = mountCaseForm;
+  mountCaseForm = function (c, isNew) { baseMountCF(c, isNew); var w = $('#a69Warn'); if (w) w.innerHTML = a69Html(c.discoveredAt); };
+  var baseSaveCaseF = ACT.saveCase;
+  ACT.saveCase = async function (el) {
+    var f = $('#cform');
+    if (f && formCase) { var sn = f.querySelector('[name="smartNo"]'), da = f.querySelector('[name="discoveredAt"]'); if (sn) formCase.smartNo = latn(sn.value.trim()); if (da) formCase.discoveredAt = da.value.trim(); }
+    return baseSaveCaseF.apply(this, arguments);
+  };
+  /* 2) الشهود: محضر منفصل لكل شاهد */
+  var WIT_ROLES = ['مقدم الطلب', 'المدير المباشر', 'زميل في العمل', 'مشرف الموقع', 'أخرى'];
+  function witnessQuestions(c, role) {
+    var emp = ((c.employees || [])[0] || {}).name || 'الموظف', out = [];
+    out.push('ما صفتك، وما علاقتك في العمل بالموظف ' + emp + '؟');
+    reqTopics(c.desc).slice(0, 2).forEach(function (t) { out.push('ما الذي تعرفه عمّا ورد في الطلب: «' + t + '»؟ وكيف علمت به؟'); });
+    out.push(role === 'مقدم الطلب' || role === 'المدير المباشر' ? 'هل سبق إبلاغ الموظف بالتعليمات أو التنبيه عليه بشأن ذلك؟ ومتى وبأي وسيلة؟' : 'هل كنت حاضراً وقت الواقعة؟ وما الذي شاهدته أو سمعته بنفسك؟');
+    out.push('هل لديك مستندات أو أشخاص آخرون يؤيدون إفادتك؟');
+    return out.slice(0, 5);
+  }
+  ACT.newWitness = async function () {
+    var c = curCase(); if (!c || !can('edit')) return;
+    var r = await formDlg('إفادة شاهد', [
+      { name: 'name', label: 'اسم الشاهد', req: true }, { name: 'role', label: 'صفته', type: 'select', options: WIT_ROLES, value: c.reporterName ? 'مقدم الطلب' : 'المدير المباشر' },
+      { name: 'empNo', label: 'الرقم الوظيفي (إن وجد)' }
+    ], 'إنشاء محضر الإفادة');
+    if (!r || !r.name) return;
+    S.caseTab = 'minutes'; $$('.tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === 'minutes'); });
+    S.editMin = { cid: c.id, isNew: true, m: { id: genId(), kind: 'witness', witName: r.name, witRole: r.role, emp: { name: r.name, empNo: latn(r.empNo || ''), title: 'شاهد — ' + r.role, witness: true },
+      subject: 'سماع إفادة شاهد في التحقيق ' + (c.no || ''), date: today(), time: nowTime(), place: (setting('summonPlaces') || [])[0] || '', investigator: S.me.name || '', opening: '',
+      qa: witnessQuestions(c, r.role).map(function (q) { return { q: q, a: '' }; }), notes: '', ack: false, ackText: 'أقر أنا الموقع أدناه بأن ما أدليت به في هذه الإفادة صحيح، وقد قُرئ عليّ ووافقت عليه.', sigInv: '', sigEmp: '', refused: false, final: false, autoQs: true, createdAt: Date.now(), by: S.me.id } };
+    dirty = true; renderTab(S.cases.get(c.id));
+  };
+  var baseSaveMinuteW = saveMinute;
+  saveMinute = async function (final) {
+    var m = S.editMin && S.editMin.m;
+    if (m && m.kind === 'witness') { var n = $('#minEd [name="witName"]'), rl = $('#minEd [name="witRole"]'); if (n) m.witName = n.value.trim(); if (rl) m.witRole = rl.value.trim(); m.emp = Object.assign({}, m.emp || {}, { name: m.witName || '', title: 'شاهد — ' + (m.witRole || ''), witness: true }); }
+    return baseSaveMinuteW(final);
+  };
+  var baseMinEdW = minEditor;
+  minEditor = function (c, b) {
+    var m = S.editMin && S.editMin.m;
+    baseMinEdW(c, b);
+    if (!m || m.kind !== 'witness') return;
+    var dis = (m.final || !can('edit')) ? ' disabled' : '';
+    var a71 = $('#art71'); if (a71) a71.remove();
+    var rb = $('#remoteBox'); if (rb) rb.remove();
+    var sel = $('#minEd select[name="empIdx"]'), lab = sel && sel.closest('label');
+    if (lab) lab.outerHTML = '<label class="f req"><span>اسم الشاهد</span><input name="witName" value="' + esc(m.witName || '') + '"' + dis + '></label><label class="f"><span>صفته</span><input name="witRole" list="dl-witr" value="' + esc(m.witRole || '') + '"' + dis + '><datalist id="dl-witr">' + WIT_ROLES.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist></label>';
+    var h2 = $('#minEd .pagehead h2'); if (h2 && h2.firstChild) h2.firstChild.textContent = 'محضر سماع إفادة شاهد ';
+    $$('#minEd .sigs b, #minEd label span, #minEd .sigbox b, #minEd h3').forEach(function (x) { if (/الموظف/.test(x.textContent) && !/الشاهد/.test(x.textContent)) x.textContent = x.textContent.replace(/الموظف/g, 'الشاهد'); });
+    var op = $('#openIns'); if (op) op.remove();
+    var nt = $('#autoNote'); if (nt) nt.textContent = 'أسئلة الشاهد كتبها النظام من نص الطلب، داخل البرنامج بدون إرسال. راجعها قبل الجلسة.';
+  };
+  var baseMinuteDocW = DOCS.minute.build;
+  DOCS.minute.build = function (c, o) {
+    var m = o.m || {}; if (m.kind !== 'witness') return baseMinuteDocW(c, o);
+    var ans = function (q, i) { return '<p><b>س' + (i + 1) + ': ' + esc(q.q) + '</b><br>ج' + (i + 1) + ': ' + ((q.a || '').trim() ? nl2br(q.a) : '<span style="color:#888">لم تُدوَّن إجابة</span>') + '</p>'; };
+    return paperHead(c, 'محضر سماع إفادة شاهد', 'ش' + (o.mi + 1)) + (m.final ? '' : '<div class="draftmark">مسودة — الإفادة غير معتمدة نهائياً</div>') +
+      '<h2>أولاً: بيانات الجلسة</h2>' + rowsTbl([['رقم التحقيق', c.no], ['اليوم والتاريخ', m.date ? dayName(m.date) + ' ' + fmtD(m.date) + ' م' : '—'], ['الوقت', m.time || '—'], ['المكان', m.place || '—'], ['المحقق', m.investigator || '—']]) +
+      '<h2>ثانياً: بيانات الشاهد</h2>' + rowsTbl([['الاسم', m.witName || (m.emp || {}).name || '—'], ['الصفة', m.witRole || '—'], ['الرقم الوظيفي', (m.emp || {}).empNo || '—']]) +
+      '<h2>ثالثاً: الإفادة</h2>' + (m.qa || []).map(ans).join('') + (m.notes ? '<h2>ملاحظات المحقق</h2><p>' + nl2br(m.notes) + '</p>' : '') +
+      '<p>' + esc(m.ackText || '') + '</p>' +
+      sigs('<b>المحقق</b><br>الاسم: ' + esc(m.investigator || '') + '<br>التوقيع:' + (m.sigInv ? '<br><img src="' + esc(m.sigInv) + '" style="max-height:60px">' : ''), '<b>الشاهد</b><br>الاسم: ' + esc(m.witName || '') + '<br>' + (m.refused ? 'امتنع عن التوقيع' : 'التوقيع:' + (m.sigEmp ? '<br><img src="' + esc(m.sigEmp) + '" style="max-height:60px">' : ''))) + foot(c);
+  };
+  var baseMinutesTab = TAB.minutes;
+  TAB.minutes = async function (c, b) {
+    var r = await baseMinutesTab.apply(this, arguments);
+    if (!S.editMin && can('edit') && S.caseTab === 'minutes') {
+      var ph = b.querySelector('.pagehead'); if (ph && !b.querySelector('[data-act="newWitness"]')) ph.insertAdjacentHTML('beforeend', '<button type="button" class="btn" data-act="newWitness">' + icon('plus') + 'إفادة شاهد</button>');
+      (await loadMinutes(c.id)).forEach(function (m) { if (m.kind !== 'witness') return; var btn = b.querySelector('[data-act="editMin"][data-id="' + m.id + '"]'); var tr = btn && btn.closest('tr'); var cell = tr && tr.querySelector('td'); if (cell && !cell.querySelector('.witTag')) cell.insertAdjacentHTML('beforeend', ' <span class="tag s-new witTag">شاهد</span>'); });
+    }
+    return r;
+  };
+  /* 3) صاحب الصلاحية الافتراضي: يتعبى في التوصية والقرار إذا كان فاضي */
+  var baseDecTab = TAB.decision;
+  TAB.decision = function (c, b) {
+    var r = baseDecTab.apply(this, arguments);
+    var nm = setting('authorityName') || '';
+    $$('#decForm [name="authorityName"], #appForm [name="authorityName"]').forEach(function (i) { if (!i.value.trim() && nm && !i.disabled) i.value = nm; });
+    decExtras(c, b);
+    return r;
+  };
+  /* 4) مهلة المادة 69: لا يوقع الجزاء بعد 30 يوماً من انتهاء التحقيق */
+  function invEndDate(c) {
+    var l = (S.minutes.get(c.id) || []).filter(function (m) { return m.final && m.kind !== 'witness'; }).map(function (m) { return m.finalAt || 0; });
+    if (!l.length) return null; var t = new Date(Math.max.apply(null, l)); return t.getFullYear() + '-' + pad(t.getMonth() + 1, 2) + '-' + pad(t.getDate(), 2);
+  }
+  /* 5) تبليغ القرار للموظف برابط يستلمه، ونص المادة 72 حرفياً */
+  var baseDecDoc = DOCS.decision.build;
+  DOCS.decision.build = function (c, o) {
+    var h = baseDecDoc(c, o);
+    return h.replace('<p>ثانياً: يُبلّغ الموظف بهذا القرار، ويحفظ في ملفه، وللموظف حق التظلم وفق الإجراءات المعتمدة في الشركة.</p>',
+      '<p>ثانياً: يُبلّغ الموظف بهذا القرار كتابة، ويحفظ في ملفه.</p><p>ثالثاً: للموظف حق الاعتراض على القرار وفق المادة الثانية والسبعين من نظام العمل، ونصها: «' + esc(LAW.a72) + '»</p>').replace('<p>ثالثاً: يُبلّغ القرار لمن يلزم لتنفيذه.</p>', '<p>رابعاً: يُبلّغ القرار لمن يلزم لتنفيذه.</p>');
+  };
+  function decKey(c, i) { return 'dec:' + c.id + ':' + i; }
+  function decAction(c, e, i) { var d = c.decision || {}, r = (d.results || {})[e.empNo || ('i' + i)] || {}; return ((c.employees || []).length > 1 ? r.action || d.finalAction : d.finalAction || r.action) || ''; }
+  async function decExtras(c, b) {
+    var d = c.decision || {};
+    var end = invEndDate(c);
+    if (end && d.approval !== 'approved' && d.approval !== 'rejected') {
+      var n = daysSince(end), host = b.querySelector('.card');
+      if (host && n != null && !b.querySelector('#a69End')) host.insertAdjacentHTML('afterbegin', '<div id="a69End" class="alert ' + (n > 30 ? 'bad' : n >= 20 ? 'warn' : 'info') + '" style="margin-bottom:12px">' + (n > 30 ? 'مضى ' + n + ' يوماً على انتهاء التحقيق (' + fmtD(end) + '). المادة 69 لا تجيز توقيع جزاء تأديبي بعد ثلاثين يوماً من انتهاء التحقيق.' : 'انتهى التحقيق بتاريخ ' + fmtD(end) + '، وباقي ' + (30 - n) + ' يوم على مهلة المادة 69 لتوقيع الجزاء.') + '</div>');
+    }
+    if (d.approval !== 'approved' || !canLink() || !S.user || !S.user.links || !S.user.links.sumCreate) return;
+    var keys = (c.employees || []).map(function (e, i) { return decKey(c, i); }), st = {};
+    try { (await S.user.links.sumStatus(keys) || []).forEach(function (x) { st[x.sum_id] = x; }); } catch (e) { logError('decAcks', e); }
+    if (!$('#tabBody') || S.caseTab !== 'decision' || S.route.arg !== c.id) return;
+    var rows = (c.employees || []).map(function (e, i) {
+      var a = st[decKey(c, i)], line = !a || a.revoked ? '<span class="rd">ما أُرسل رابط التبليغ بعد</span>' : a.acked_at ? '<span class="rd ok">✓ استلم القرار ' + esc(fmtTs(Date.parse(a.acked_at))) + '</span>' : a.opened_at ? '<span class="rd">فتح الرابط ولم يؤكد الاستلام</span>' : '<span class="rd">أُرسل الرابط ولم يُفتح بعد</span>';
+      return '<div class="prep-r"><span class="prep-k">' + icon('file') + 'القرار</span><div class="prep-t"><b>' + esc(e.name) + '</b><small>' + esc(decAction(c, e, i) || '—') + '</small><div class="rdline">' + line + '</div></div><button type="button" class="btn sm pri" data-act="decNotice" data-i="' + i + '">خطاب تبليغ القرار مع رابط الاستلام</button></div>';
+    }).join('');
+    if (!b.querySelector('#decNoticeBox')) b.insertAdjacentHTML('beforeend', '<div class="card prep" id="decNoticeBox" style="margin-top:16px"><div class="prep-h"><span class="prep-i">' + icon('spark') + '</span><div><h2>تبليغ القرار للموظف</h2><p class="note">المادة 72 توجب إبلاغ الموظف بقرار الجزاء كتابة. أرسل له الخطاب برابطه، ويطلع لك هنا وقت استلامه، ومنه تبدأ مهلة الاعتراض.</p></div></div>' + rows + '</div>');
+    var changed = false, cc = clone(S.cases.get(c.id)); cc.id = c.id; cc.decision = cc.decision || {}; cc.decision.empNotice = cc.decision.empNotice || {};
+    (c.employees || []).forEach(function (e, i) { var a = st[decKey(c, i)]; if (a && a.acked_at && !a.revoked && cc.decision.empNotice[i] !== a.acked_at) { cc.decision.empNotice[i] = a.acked_at; changed = true; } });
+    if (changed && can('edit')) { try { await saveCase(cc, 'تسجيل استلام الموظف لقرار الجزاء', { noHistory: true }); S.cases.set(c.id, cc); } catch (e) { logError('decAckSave', e); } }
+  }
+  ACT.decNotice = async function (el) {
+    var c = curCase(), i = +el.dataset.i, e = (c.employees || [])[i]; if (!c || !e) return;
+    var d = c.decision || {}, days = +setting('statementDays') || 3;
+    var notice = { kind: 'decision', no: (c.no || '') + '-ق' + (i + 1), company: setting('company') || '', dept: setting('dept') || '', issued: today(), emp: e.name || '', empNo: e.empNo || '', title: e.title || '', empDept: e.dept || '',
+      caseNo: c.no || '', subject: vNames(c, e), action: decAction(c, e, i), decisionDate: d.decisionDate || '', reasons: d.decisionReasons || d.reasons || '', authority: d.authorityName || setting('authorityName') || '', a72: LAW.a72 };
+    el.disabled = true;
+    try {
+      var lk = await S.user.links.sumCreate({ sumId: decKey(c, i), caseId: c.id, minuteId: '', emp: e.name || '', caseNo: c.no || '', notice: notice, questions: [], days: Math.max(days, 7) });
+      audit('إنشاء رابط تبليغ قرار للموظف', c.no, e.name || '');
+      var html = DOCS.decision.build(c, { e: e, ei: i });
+      var blk = ansBlock({ url: answerUrl(lk.token), exp: fmtD(addDays(today(), Math.max(days, 7))), hasQ: false }).replace('لاستلام هذا التبليغ إلكترونياً', 'لاستلام هذا القرار إلكترونياً');
+      var k = html.lastIndexOf('<div class="sigs'); html = k > 0 ? html.slice(0, k) + blk + html.slice(k) : html + blk;
+      showDoc('تبليغ القرار — ' + e.name, html, (c.no || 'قرار') + '-تبليغ-قرار', c);
+      toast('الخطاب فيه رابط استلام القرار ورمز QR. الرابط ما يطلع مرة ثانية، فاحفظ الخطاب PDF.');
+    } catch (er) { logError('decNotice', er); toast('تعذر إنشاء رابط التبليغ الآن', true); }
+    finally { el.disabled = false; renderTab(S.cases.get(c.id)); }
+  };
+  /* صاحب الصلاحية في الإعدادات */
+  var baseSettingsV = VIEWS.settings;
+  VIEWS.settings = function () {
+    var r = baseSettingsV.apply(this, arguments);
+    var d = $('#s_dept'), lab = d && d.closest('label');
+    if (lab && !$('#s_auth')) lab.insertAdjacentHTML('afterend', '<label class="f"><span>صاحب الصلاحية في اعتماد القرار</span><input id="s_auth" value="' + esc(setting('authorityName') || '') + '"></label>');
+    return r;
+  };
+  var baseSaveSettingsA = saveSettings;
+  saveSettings = function (patch, what) { var a = $('#s_auth'); if (a && patch && patch.company !== undefined) patch.authorityName = a.value.trim(); return baseSaveSettingsA.apply(this, arguments); };
+
+  /* 6) نظرة عامة: سمارت والاكتشاف ومهلة المادة 69 */
+  var baseOverviewF = TAB.overview;
+  TAB.overview = function (c, b) {
+    baseOverviewF(c, b);
+    var kv = b.querySelector('.kv');
+    if (kv && !kv.querySelector('.smartKv')) kv.insertAdjacentHTML('beforeend', '<div class="smartKv"><span>رقم الطلب في سمارت</span><b>' + esc(c.smartNo || '—') + '</b></div><div class="smartKv"><span>تاريخ اكتشاف المخالفة</span><b>' + (c.discoveredAt ? fmtD(c.discoveredAt) : '—') + '</b></div>');
+    var w = a69Html(c.discoveredAt), pb = $('#prepBox');
+    if (w && pb && !b.querySelector('#a69Ov') && c.status !== 'closed') pb.insertAdjacentHTML('beforebegin', '<div id="a69Ov" style="margin-bottom:12px">' + w + '</div>');
+  };
+
   /* شاشات المنع (مثل «ليس لديك دور») فيها زر خروج للدخول بحساب آخر */
   var baseLock = lock;
   lock = function (title, msg, extra) {

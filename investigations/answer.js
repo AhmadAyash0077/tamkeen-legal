@@ -70,13 +70,21 @@
       (tops.length ? '<p>ما ورد في الطلب' + (ch.src ? ' المقدم من ' + esc(ch.src) : '') + ':</p><ul>' + tops.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
       '<p class="note">ولكم الحق في إبداء أقوالكم وتقديم ما لديكم من دفاع ومستندات وشهود، ولا يُتخذ أي إجراء قبل سماع أقوالكم وتحقيق دفاعكم.</p></div>';
   }
+  function decisionHtml(n) {
+    return '<div class="letter"><div class="lh"><b>' + esc(n.company || '') + '</b><span>' + esc(n.dept || '') + '</span><span>المرجع: ' + esc(n.no || '') + '</span></div>' +
+      '<p>المكرم/ ' + esc(n.emp || '') + (n.empNo ? ' — الرقم الوظيفي: ' + esc(n.empNo) : '') + '</p><p>السلام عليكم ورحمة الله وبركاته،</p>' +
+      '<p>نحيطكم علماً بأنه صدر قرار' + (n.authority ? ' صاحب الصلاحية ' + esc(n.authority) : '') + (n.decisionDate ? ' بتاريخ ' + esc(String(n.decisionDate).replace(/-/g, '/')) + ' م' : '') + ' في التحقيق رقم ' + esc(n.caseNo || '') + (n.subject ? ' بشأن ' + esc(n.subject) : '') + '، ويتضمن:</p>' +
+      '<p class="decact"><b>' + esc(n.action || '—') + '</b></p>' +
+      (n.reasons ? '<p>وذلك للأسباب الآتية: ' + esc(n.reasons).replace(/\n/g, '<br>') + '</p>' : '') +
+      (n.a72 ? '<div class="charges"><b>حقكم في الاعتراض — المادة الثانية والسبعون من نظام العمل</b><p>«' + esc(n.a72) + '»</p></div>' : '') + '</div>';
+  }
   function showNotice(d, qs) {
-    var h = document.querySelector('.ans .top h1'); if (h) h.textContent = 'خطاب استدعاء';
-    var n = d.notice;
-    var acked = d.acked_at ? '<div class="ackok">✓ استلمت هذا التبليغ بتاريخ ' + esc(fmt(d.acked_at)) + '</div>' : '';
-    var head = '<div class="meta" style="margin-bottom:14px"><span class="chip">' + esc(n.emp || d.emp || '') + '</span><span class="chip">' + esc(n.no || '') + '</span>' + (n.caseNo ? '<span class="chip">التحقيق ' + esc(n.caseNo) + '</span>' : '') + '</div>' + noticeHtml(n);
+    var n = d.notice, isDec = n.kind === 'decision';
+    var h = document.querySelector('.ans .top h1'); if (h) h.textContent = isDec ? 'تبليغ قرار' : 'خطاب استدعاء';
+    var acked = d.acked_at ? '<div class="ackok">✓ استلمت ' + (isDec ? 'هذا القرار' : 'هذا التبليغ') + ' بتاريخ ' + esc(fmt(d.acked_at)) + '</div>' : '';
+    var head = '<div class="meta" style="margin-bottom:14px"><span class="chip">' + esc(n.emp || d.emp || '') + '</span><span class="chip">' + esc(n.no || '') + '</span>' + (n.caseNo ? '<span class="chip">التحقيق ' + esc(n.caseNo) + '</span>' : '') + '</div>' + (isDec ? decisionHtml(n) : noticeHtml(n));
     if (!d.acked_at) {
-      box.innerHTML = head + '<p class="note" style="margin:14px 0 8px">بالضغط على الزر تؤكد أنك استلمت هذا التبليغ واطلعت عليه، ويُسجّل وقت الاستلام.' + (qs.length ? ' بعدها تظهر لك أسئلة التحقيق.' : '') + '</p><div class="row"><button type="button" class="btn pri" id="ackBtn">استلمت التبليغ</button></div>';
+      box.innerHTML = head + '<p class="note" style="margin:14px 0 8px">بالضغط على الزر تؤكد أنك استلمت ' + (isDec ? 'هذا القرار' : 'هذا التبليغ') + ' واطلعت عليه، ويُسجّل وقت الاستلام.' + (qs.length ? ' بعدها تظهر لك أسئلة التحقيق.' : '') + '</p><div class="row"><button type="button" class="btn pri" id="ackBtn">' + (isDec ? 'استلمت القرار' : 'استلمت التبليغ') + '</button></div>';
       document.getElementById('ackBtn').onclick = async function () {
         var b = this; b.disabled = true; b.textContent = 'جاري التسجيل…';
         var r = await sb.rpc('inv_link_ack', { p_token: token });
