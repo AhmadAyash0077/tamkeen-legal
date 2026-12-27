@@ -1,0 +1,11 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>رفع مؤقت</title>
+<style>body{font:16px system-ui;margin:30px;background:#0b0d10;color:#eef}pre{white-space:pre-wrap;background:#111820;padding:12px;border-radius:10px}</style></head>
+<body><h3>رفع مؤقت (للاستخدام الداخلي)</h3><input id="f" type="file" accept="application/pdf"><pre id="out"></pre>
+<script>
+const FN='https://qimtlfvgpvpualtqimam.supabase.co/functions/v1/tl-file-ingest';
+const k=(location.hash.match(/k=([0-9a-f]{48})/)||[])[1]||'';
+const out=document.getElementById('out');
+document.getElementById('f').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;out.textContent+='… '+file.size+'\n';
+ try{const r=await fetch(FN,{method:'POST',headers:{'x-k':k,'content-type':'application/pdf'},body:file});const j=await r.json();out.textContent+=JSON.stringify(j)+'\n'}catch(err){out.textContent+='ERR '+err+'\n'}
+ e.target.value=''});
+</script></body></html>
