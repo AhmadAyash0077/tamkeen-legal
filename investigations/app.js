@@ -3044,7 +3044,7 @@ if (window.INV_HOSTED) (function () {
   minEditor = function (c, b) {
     baseMinEd71(c, b);
     var m = S.editMin && S.editMin.m, q = $('#qaList'); if (!m || !q || $('#art71')) return;
-    var head = q.previousElementSibling; if (head) head.insertAdjacentHTML('beforebegin', art71Box(m, c));
+    var top = $('#minEd .fgrid'); if (top) top.insertAdjacentHTML('beforebegin', art71Box(m, c));
   };
   var baseMinFinal = ACT.minFinal;
   ACT.minFinal = async function (el) {
@@ -3216,6 +3216,82 @@ if (window.INV_HOSTED) (function () {
   HELP.summons = ['الاستدعاءات', 'استدعاء أي موظف بدون ما يكون فيه تحقيق، حضورياً في مكان تختاره أو عن بعد.', ['اضغط «استدعاء جديد» واكتب اسم الموظف وموضوع الاستدعاء.', 'اختر «حضوري» وحدد المكان، أو «عن بعد» وحدد المنصة والرابط.', 'تقدر تربطه بتحقيق، وتنضاف جلسة في التحقيق تلقائياً.', 'بعد الحفظ يطلع خطاب الاستدعاء PDF بشعار تمكين.', 'حدّث الحالة بعدها: حضر، لم يحضر، أو ملغى.']];
   ORDER.splice(ORDER.indexOf('new') + 1, 0, 'summons');
 
+  /* ================= قراءة المرفقات داخل الجهاز (بدون إرسال لأي جهة) ================= */
+  LIBS.tess = ['https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', 'Tesseract'];
+  var TXT_MAX = 6000;
+  function cleanTxt(t) { return String(t || '').replace(/\u0000/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim(); }
+  function wordCount(t) { return String(t || '').split(/\s+/).filter(Boolean).length; }
+  async function ocrImage(src) { var T = await loadLib('tess'); var r = await T.recognize(src, 'ara+eng'); return (r && r.data && r.data.text) || ''; }
+  async function readAny(file) {
+    var name = String(file.name || '').toLowerCase(), type = file.type || '';
+    if (/^(video|audio)\//.test(type) || /\.(mp4|mov|avi|mkv|mp3|wav|m4a)$/.test(name)) return { text: '', how: 'media' };
+    if (/^image\//.test(type) || /\.(png|jpe?g|webp|bmp|gif)$/.test(name)) return { text: await ocrImage(file), how: 'ocr' };
+    if (/\.pdf$/.test(name) || type === 'application/pdf') {
+      var t = await extractText(file);
+      if (cleanTxt(t).replace(/\s/g, '').length >= 40) return { text: t, how: 'pdf' };
+      var pdfjs = await loadLib('pdf'), doc = await pdfjs.getDocument({ data: new Uint8Array(await fileBuf(file)), isEvalSupported: false }).promise, out = [];
+      for (var p = 1; p <= Math.min(doc.numPages, 4); p++) {
+        var pg = await doc.getPage(p), vp = pg.getViewport({ scale: 2 }), cv = document.createElement('canvas');
+        cv.width = vp.width; cv.height = vp.height; await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise; out.push(await ocrImage(cv));
+      }
+      return { text: out.join('\n'), how: 'ocr' };
+    }
+    return { text: await extractText(file), how: 'text' };
+  }
+  async function readAtt(a, file) {
+    try { var r = await readAny(file), t = cleanTxt(r.text); a.text = t.slice(0, TXT_MAX); a.textHow = r.how; a.textStatus = t ? 'ok' : (r.how === 'media' ? 'media' : 'empty'); delete a.textErr; }
+    catch (e) { a.textStatus = 'fail'; a.text = ''; a.textErr = String((e && e.message) || e).slice(0, 120); }
+    a.textAt = Date.now(); return a;
+  }
+  var baseUpload = uploadFile;
+  uploadFile = async function (file) {
+    var a = await baseUpload(file); if (!a) return a;
+    toast('جاري قراءة ' + file.name + ' داخل الجهاز…'); await readAtt(a, file);
+    if (a.textStatus === 'ok') toast('قرأت ' + file.name + ' (' + wordCount(a.text) + ' كلمة)');
+    else if (a.textStatus === 'fail' || a.textStatus === 'empty') toast('رُفع ' + file.name + '، وما قدرت أقرأ نصه', true);
+    return a;
+  };
+  /* يقرأ المرفقات القديمة اللي ما انقرت، ويحفظ نصها في التحقيق */
+  async function readMissing(c) {
+    var l = (c.attachments || []).filter(function (a) { return !a.removed && !a.textStatus && a.assetId && S.assets && S.assets.download; });
+    if (!l.length) return 0;
+    var cc = clone(S.cases.get(c.id)); cc.id = c.id; var n = 0;
+    for (var i = 0; i < l.length; i++) {
+      var a = (cc.attachments || []).find(function (x) { return x.id === l[i].id; }); if (!a) continue;
+      try { toast('جاري قراءة ' + a.name + '…'); var blob = await S.assets.download(a.assetId); await readAtt(a, new File([blob], a.name, { type: a.type || blob.type || '' })); n++; }
+      catch (e) { a.textStatus = 'fail'; a.textErr = String((e && e.message) || e).slice(0, 120); a.textAt = Date.now(); n++; }
+    }
+    if (n) { await saveCase(cc, 'قراءة نص ' + n + ' من المرفقات داخل الجهاز', { noHistory: true }); S.cases.set(c.id, cc); }
+    return n;
+  }
+  ACT.readAtts = async function (el) {
+    var c = curCase(); if (!c) return; if (el) el.disabled = true;
+    try { var n = await readMissing(c); toast(n ? 'قرأت ' + n + ' من المرفقات' : 'كل المرفقات مقروءة'); renderTab(S.cases.get(c.id)); } catch (e) { logError('readAtts', e); } finally { if (el) el.disabled = false; }
+  };
+  ACT.attText = function (el) {
+    var c = S.cases.get(S.route.arg), a = c && (c.attachments || []).find(function (x) { return x.id === el.dataset.id; }); if (!a) return;
+    openDialog({ title: 'النص المقروء من ' + a.name, wide: true, body: '<p class="note" style="margin-top:0">قرأه النظام داخل الجهاز' + (a.textHow === 'ocr' ? ' من الصورة، وقد يكون فيه أخطاء قراءة' : '') + '. هذا للبحث والأسئلة فقط، والمرجع هو الملف الأصلي.</p><div class="aiout" style="white-space:pre-wrap">' + esc(a.text || '') + '</div>', foot: '<button type="button" class="btn" data-close>إغلاق</button>' });
+  };
+  function attState(a) {
+    if (a.textStatus === 'ok') return '<span class="rd ok">✓ قرأه النظام · ' + wordCount(a.text) + ' كلمة</span> <button type="button" class="btn sm" data-act="attText" data-id="' + esc(a.id) + '">النص</button>';
+    if (a.textStatus === 'media') return '<span class="rd">فيديو أو صوت، ما فيه نص يُقرأ</span>';
+    if (a.textStatus === 'empty' || a.textStatus === 'fail') return '<span class="rd bad">ما قدر يقرأ نصه</span>';
+    return '<span class="rd">ما انقرأ بعد</span>';
+  }
+  var baseEvidence = TAB.evidence;
+  TAB.evidence = function (c, b) {
+    baseEvidence(c, b);
+    (c.attachments || []).forEach(function (a) {
+      if (a.removed) return;
+      var link = Array.from(b.querySelectorAll('tbody tr td:first-child a')).find(function (x) { return x.textContent === a.name && !x.parentNode.querySelector('.rd'); });
+      if (link) link.insertAdjacentHTML('afterend', '<div class="rdline">' + attState(a) + '</div>');
+    });
+    var miss = (c.attachments || []).some(function (a) { return !a.removed && !a.textStatus; });
+    var head = b.querySelector('.pagehead');
+    if (miss && can('edit') && head && !b.querySelector('[data-act="readAtts"]')) head.insertAdjacentHTML('beforeend', '<button type="button" class="btn" data-act="readAtts">' + icon('spark') + 'اقرأ المرفقات</button>');
+    var note = b.querySelector('.pagehead + p.note'); if (note) note.textContent = 'الأنواع المقبولة: صور، PDF، Word، فيديو، ملفات نصية وCSV. أي ملف ترفعه يقرأه النظام داخل الجهاز بدون إرسال، ويستخدم نصه في أسئلة المحضر.';
+  };
+
   /* ================= أسئلة المحضر تُكتب تلقائياً من قراءة التحقيق (محلياً بدون إرسال) ================= */
   var AUTO_KEYS = [
     [/كامير|مراقب|تسجيل مرئي|فيديو/, 'هل تعلم بوجود تسجيل لكاميرات المراقبة يخص هذه الواقعة؟ وما تعليقك على ما يظهر فيه؟'],
@@ -3240,26 +3316,36 @@ if (window.INV_HOSTED) (function () {
     body = body.split(/[.؟?!](?:\s|$)/)[0].replace(/^(?:أ|ا)سباب\s+/, '').replace(/[،,]\s*(?:وذلك|ونأمل|نأمل|ونرجو|وشكر).*$/, '');
     return body.split(/\s+و(?=عدم\s|تأخر\s|تاخر\s|إهمال\s|اهمال\s)/).map(function (x) { return cutText(x, 200); }).filter(Boolean).slice(0, 3);
   }
+  var CLOSE_Q = 'هل لديك مستندات أو شهود أو أقوال أخرى تود إضافتها؟';
+  function sentencesOf(t) { return String(t || '').split(/[.\n؟?!]+|\s[-–]\s/).map(function (x) { return x.replace(/\s+/g, ' ').trim(); }).filter(function (x) { return x.length >= 15 && x.length <= 240; }); }
   function autoQuestions(c, e) {
-    var out = [], vs = e ? vFor(c, e) : (c.violations || []);
-    var gq = setting('generalQuestions') || [];
-    if (gq[0]) out.push(gq[0]);
+    var vs = e ? vFor(c, e) : (c.violations || []), out = [];
     var tops = reqTopics(c.desc);
-    tops.forEach(function (t) { out.push('ورد في الطلب' + (c.reportSource && c.reportSource !== 'أخرى' ? ' المقدم من ' + c.reportSource : '') + ': «' + t + '». ما ردك على ذلك؟ وإن كان صحيحاً فما أسبابه؟'); });
+    tops.slice(0, 2).forEach(function (t) { out.push('ورد في الطلب' + (c.reportSource && c.reportSource !== 'أخرى' ? ' المقدم من ' + c.reportSource : '') + ': «' + t + '». ما ردك على ذلك؟ وإن كان صحيحاً فما أسبابه؟'); });
+    /* المستندات المقروءة: جملة تذكر الموظف باسمه أو رقمه */
+    var docs = (c.attachments || []).filter(function (a) { return !a.removed && a.textStatus === 'ok' && a.text; });
+    var keys = [], emp = e || (c.employees || [])[0] || {};
+    String(emp.name || '').split(/\s+/).filter(function (w) { return w.length >= 3; }).slice(0, 2).forEach(function (w) { keys.push(normAr(w)); });
+    if (emp.empNo) keys.push(String(emp.empNo));
+    var quoted = 0;
+    docs.forEach(function (a) {
+      if (quoted >= 1) return;
+      var hit = sentencesOf(a.text).find(function (x) { var n = normAr(x); return keys.some(function (k) { return k && n.indexOf(k) >= 0; }); });
+      if (hit) { out.push('ورد في المستند المرفق «' + a.name + '»: «' + cutText(hit, 200) + '». ما ردك على ذلك؟'); quoted++; }
+    });
     vs.forEach(function (v) {
       var when = v.date ? 'يوم ' + dayName(v.date) + ' الموافق ' + fmtD(v.date) + (v.time ? ' الساعة ' + v.time : '') : '';
-      if (when || v.place) out.push('أين كنت ' + (when || 'وقت الواقعة') + '؟' + (v.place ? ' وهل كنت في ' + v.place + '؟' : ''));
       if (String(v.desc || '').trim()) out.push('ما ردك على ما نُسب إليك من «' + cutText(v.desc, 200) + '»' + (when ? ' ' + when : '') + (v.place ? ' في ' + v.place : '') + '؟');
       else if (!tops.length) out.push('ما ردك على ما نُسب إليك من «' + v.type + '»' + (when ? ' ' + when : '') + (v.place ? ' في ' + v.place : '') + '؟');
+      if (when || v.place) out.push('أين كنت ' + (when || 'وقت الواقعة') + '؟' + (v.place ? ' وهل كنت في ' + v.place + '؟' : ''));
     });
-    var hay = normAr([c.desc].concat(vs.map(function (v) { return [v.type, v.desc, v.place].join(' '); })).join(' ')), hit = {};
+    var hay = normAr([c.desc].concat(vs.map(function (v) { return [v.type, v.desc, v.place].join(' '); }), docs.map(function (a) { return a.text; })).join(' ')), hit = {};
     AUTO_KEYS.forEach(function (k) { if (k[2] === 'ins' && hit.rec) return; if (k[0].test(hay)) { out.push(k[1]); if (k[2]) hit[k[2]] = 1; } });
-    var cats = Array.from(new Set((c.attachments || []).filter(function (a) { return !a.removed; }).map(function (a) { return a.cat; }).filter(Boolean)));
-    if (cats.length) out.push('اطّلعت على ما في ملف التحقيق من (' + cats.join('، ') + ')، فما تعليقك عليه؟');
-    var closing = gq.length >= 3 ? gq.slice(-2) : gq.slice(1);
-    var head = out.slice(0, 8 - closing.length).concat(closing);
+    if (docs.length && !quoted) out.push('اطّلعت على ما ورد في ' + (docs.length === 1 ? 'المستند المرفق «' + docs[0].name + '»' : 'المستندات المرفقة (' + docs.slice(0, 3).map(function (a) { return a.name; }).join('، ') + ')') + '، فما تعليقك عليه؟');
+    if (!out.length) out.push('ما ردك على ما نُسب إليك؟');
     var seen = new Set();
-    return head.filter(function (q) { var k = normAr(q).replace(/[^ء-ي0-9]/g, ''); if (!k || seen.has(k)) return false; seen.add(k); return true; });
+    out = out.filter(function (q) { var k = normAr(q).replace(/[^ء-ي0-9]/g, ''); if (!k || seen.has(k)) return false; seen.add(k); return true; });
+    return out.slice(0, 4).concat([CLOSE_Q]);
   }
   var baseNewMin = ACT.newMin;
   ACT.newMin = function () {
@@ -3268,7 +3354,7 @@ if (window.INV_HOSTED) (function () {
     if (E && E.isNew) E.m.opening = '';
     if (E && E.isNew && c && !(E.m.qa || []).length) {
       E.m.qa = autoQuestions(c, E.m.emp).map(function (q) { return { q: q, a: '' }; }); E.m.autoQs = true;
-      renderTab(c); if (E.m.qa.length) toast('قرأت الطلب وكتبت ' + E.m.qa.length + ' أسئلة عن الواقعة. راجعها وعدّل ما تحتاج.');
+      renderTab(c); if (E.m.qa.length) toast('قرأت الطلب والمرفقات وكتبت ' + E.m.qa.length + ' أسئلة عن الواقعة. راجعها وعدّل ما تحتاج.');
     }
     return r;
   };
@@ -3288,7 +3374,7 @@ if (window.INV_HOSTED) (function () {
     var op = $('#minEd textarea[name="opening"]');
     if (op && !op.value.trim()) { op.placeholder = setting('openingText'); if (!$('#openIns')) op.insertAdjacentHTML('afterend', '<div class="row" id="openIns" style="margin-top:6px"><button type="button" class="btn sm" data-act="openIns">إضافة نص الافتتاح عند بدء الجلسة</button><small class="note">أضفه بس لما تبدأ الجلسة فعلاً مع الموظف.</small></div>'); }
     var bar = $('#minEd [data-act="qaTpl"]'); if (bar && !$('#minEd [data-act="qaAuto"]')) bar.insertAdjacentHTML('beforebegin', '<button type="button" class="btn sm pri" data-act="qaAuto">' + icon('spark') + 'أسئلة من قراءة التحقيق</button>');
-    if (m.autoQs && !$('#autoNote')) { var q = $('#qaList'); if (q) q.insertAdjacentHTML('beforebegin', '<div class="alert info" id="autoNote">الأسئلة كتبها النظام من نص الطلب والمخالفة والمرفقات، داخل البرنامج بدون إرسال. راجعها قبل الجلسة، وأسئلة القوالب تقدر تضيفها من زر «إضافة من القوالب».</div>'); }
+    if (m.autoQs && !$('#autoNote')) { var q = $('#qaList'); if (q) q.insertAdjacentHTML('beforebegin', '<div class="alert info" id="autoNote">الأسئلة كتبها النظام من نص الطلب والمخالفة ونص المرفقات المقروءة، داخل البرنامج بدون إرسال. راجعها قبل الجلسة، وأسئلة القوالب تقدر تضيفها من زر «إضافة من القوالب».</div>'); }
   };
 
   /* ================= تجهيز المحضر والاستدعاء تلقائياً من قراءة التحقيق ================= */
@@ -3296,6 +3382,7 @@ if (window.INV_HOSTED) (function () {
   function nextWorkDay() { var d = addDays(today(), 1); for (var i = 0; i < 3; i++) { var w = new Date(d + 'T12:00:00').getDay(); if (w !== 5 && w !== 6) break; d = addDays(d, 1); } return d; }
   function caseSums(c) { return (S.summons || []).filter(function (s) { return s.caseId === c.id && !s.deleted && s.status !== 'cancelled'; }); }
   async function prepareCase(c) {
+    try { if (await readMissing(c)) c = clone(S.cases.get(c.id)); } catch (er) { logError('readMissing', er); }
     var mins = await loadMinutes(c.id, true); await loadSummons(true);
     var made = { m: 0, s: 0 }, y = new Date().getFullYear();
     for (var i = 0; i < (c.employees || []).length; i++) {

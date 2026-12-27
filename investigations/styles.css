@@ -557,3 +557,11 @@ dialog.cmdk .db{padding:12px 14px}
 .prep-k{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--cyan);min-width:92px}
 .prep-k .ic{width:18px;height:18px}
 .prep-t{flex:1 1 200px;min-width:0}.prep-t b{display:block}.prep-t small{color:var(--mut)}
+
+/* ===== حالة قراءة المرفق ===== */
+.rdline{margin-top:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.rd{font-size:12.5px;color:var(--mut)}.rd.ok{color:var(--good,#1fbf75)}.rd.bad{color:var(--bad)}
+
+/* علامة الإلزامي ما تتكرر على غلاف حقل التاريخ */
+label.f.req>span.dwrap::after{content:none}
+#minEd .card.art71{margin:0 0 16px}

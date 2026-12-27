@@ -168,6 +168,11 @@
       var r = await sb.storage.from(BUCKET).upload(id, file, { contentType: file.type || 'application/octet-stream', upsert: false });
       if (r.error) throw E(r.error);
       return { id: 'sb:' + id, url: '', sizeBytes: file.size, contentType: file.type };
+    },
+    download: async function (id) {
+      var r = await sb.storage.from(BUCKET).download(String(id || '').replace(/^sb:/, ''));
+      if (r.error || !r.data) throw E(r.error || { message: 'download' });
+      return r.data;
     }
   };
   /* فتح الملفات المحفوظة برابط مؤقت لا يعمل إلا لمن له دور */
