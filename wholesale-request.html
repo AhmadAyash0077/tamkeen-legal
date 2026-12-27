@@ -213,7 +213,7 @@ html{overflow-x:hidden}
   <div id="ok" class="card state" hidden><div class="badge ok">✓</div><h2 id="okT">وصل الطلب</h2><p>استلمته الشؤون القانونية، وبيتواصلون معك إذا احتاجوا شي.</p><div class="ref">رقم الطلب <b id="ref"></b></div><br><button class="ghost" id="again" type="button">طلب جديد</button></div>
   <div class="foot">شركة تمكين الدولية للأجهزة المنزلية — الشؤون القانونية</div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>window.supabase={createClient:()=>({rpc:async(n)=>n==='wh_link_get'?{data:{status:'ok'}}:n==='wh_link_att_list'?{data:{status:'ok',items:[{id:'a1',name:'مؤسسة النخبة التجارية',ref:'W-2412',file:'عقد تقسيط — مؤسسة النخبة.pdf'},{id:'a2',name:'شركة الأفق للتجارة',ref:'W-2409',file:null}]}}:{data:{status:'ok'}}})};</script>
 <script>
 (() => {
   'use strict';
