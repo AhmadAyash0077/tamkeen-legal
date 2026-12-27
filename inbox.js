@@ -202,6 +202,19 @@
     if ((r.kind === 'bond_update' || r.kind === 'attest_doc') && r.status === 'new' && (r.meta || {}).contract_id && /^[\w-]+$/.test(r.meta.contract_id)) {
       out.push(h('a', { class: 'btn sm', href: '#contracts-' + r.meta.contract_id }, 'فتح الملف'));
     }
+    // كشوفات حساب في إيميل: توزّع على ملفات العملاء حسب الكود، بدون تحميل على الجهاز
+    if (canAct && r.source !== 'link' && /كشف|كشوف|[إا]لغاء\s*سند/.test((r.subject || '') + ' ' + (r.summary || '')) && typeof window.uxStmtOpen === 'function' && window.__CLOUD && window.__CLOUD.inboxFiles) {
+      out.push(h('button', { class: 'btn sm', onclick: async ev => {
+        ev.target.disabled = true; msg.textContent = 'جارٍ تجهيز المرفقات…';
+        try {
+          const fs = filesCache[r.id] || (filesCache[r.id] = await cloud().inboxFiles(r.id) || []);
+          const pdfs = toFiles(fs).filter(f => /\.pdf$/i.test(f.name));
+          if (!pdfs.length) { msg.textContent = 'ما فيه ملفات PDF في الإيميل'; ev.target.disabled = false; return; }
+          msg.textContent = ''; window.uxStmtOpen(pdfs);
+        } catch (e) { msg.textContent = 'تعذر فتح المرفقات'; }
+        ev.target.disabled = false;
+      } }, '📑 وزّع الكشوفات على ملفاتها'));
+    }
     return out;
   }
 
