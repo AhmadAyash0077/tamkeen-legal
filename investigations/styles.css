@@ -529,3 +529,21 @@ dialog.cmdk .db{padding:12px 14px}
 }
 /* اشتراطات المادة 71 داخل المحضر */
 .art71{margin:16px 0 4px;border-inline-start:4px solid var(--cyan);background:var(--panel2)}
+/* الاستدعاءات */
+.seg{display:inline-flex;gap:4px;padding:4px;border-radius:14px;background:var(--panel2);border:1px solid var(--line);width:max-content}
+.seg label{display:flex;align-items:center;gap:6px;padding:8px 16px;border-radius:10px;cursor:pointer;font-weight:600}
+.seg label:has(input:checked){background:var(--grad);color:#fff;box-shadow:0 0 14px color-mix(in srgb,var(--cyan) 40%,transparent)}
+.seg input{accent-color:#fff}
+[hidden]{display:none!important}
+/* ===== الجوال: التبويبات والشريط العلوي ===== */
+.tabs button{flex:0 0 auto}
+@media(max-width:640px){
+ .tabs{flex-wrap:wrap;overflow:visible;gap:6px}
+ .tabs button{flex:1 1 auto;padding:8px 12px;font-size:14px;min-height:38px;justify-content:center;text-align:center}
+ header.top{gap:6px;padding:0 8px}
+ .top .sysname,#cmdBtn{display:none!important}
+ .top .search{min-width:0;flex:1 1 auto}
+ .top .search input{font-size:14px;padding-right:38px}
+ .top .iconbtn{width:40px;height:40px;min-width:40px;flex:0 0 auto}
+ .toplogo{flex:0 0 auto}
+}
