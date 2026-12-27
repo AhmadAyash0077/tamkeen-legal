@@ -47,7 +47,13 @@
   const bondCat = name => { const m = DOC_CATS.find(([p]) => String(name).startsWith(p)); if (!m) return ''; return m[1] === null ? (typeof BOND_CAT !== 'undefined' ? BOND_CAT : 'سند لأمر أو ضمان') : m[1]; };
   const toFiles = fs => fs.filter(f => f.b64).map(f => { const bin = atob(f.b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new File([u], f.name, { type: f.mime || '' }); });
   const money = n => Number(n || 0).toLocaleString('en-US') + ' ر.س';
-  const metaLines = r => { const m = r.meta || {}; const g = m.guarantor; return [m.entity ? 'نوع المنشأة: ' + m.entity : '', m.amount ? 'مبلغ السند: ' + money(m.amount) : '', g ? 'الكفيل الضامن: ' + [g.name, g.nat, g.id, g.mobile].filter(Boolean).join(' / ') : ''].filter(Boolean); };
+  const metaLines = r => { const m = r.meta || {}; const g = m.guarantor; return [m.entity ? 'نوع المنشأة: ' + m.entity : '', m.amount ? 'مبلغ السند: ' + money(m.amount) : '', g ? 'الكفيل الضامن: ' + [g.name, g.nat, g.id, g.mobile].filter(Boolean).join(' / ') : '', m.exception ? '⚠️ عليه استثناء — بانتظار التعميد' : '', m.exception && Array.isArray(m.missing) && m.missing.length ? 'أوراق ناقصة تحت الاستثناء: ' + m.missing.join('، ') : ''].filter(Boolean); };
+  // يسجّل على ملف العميل إنه عليه استثناء بانتظار التعميد
+  async function markException(r, cid) {
+    if (!(r.meta || {}).exception || !cid || typeof rec !== 'function') return;
+    const f = rec('contracts', cid); if (!f || (f.whException && f.whException.approvedAt)) return;
+    try { await writeDoc('contracts', cid, { whException: { since: todayISO(), inbox: r.id, missing: (r.meta.missing || []).slice(0, 12) } }, f.rev, { force: true }); audit('ملف عليه استثناء من قسم الجملة — بانتظار التعميد', 'contracts', cid, f.trade_name || ''); } catch (e) { /* يعاد من الملف */ }
+  }
   // يرفع أوراق الطلب لملف العميل ويربط المهمة بالملف
   async function attachToContract(r, category, after, msg) {
     const cid = (r.meta || {}).contract_id;
@@ -168,14 +174,14 @@
           const files = toFiles(fs);
           const note = [r.summary, ...metaLines(r), 'المرسل: ' + (r.sender || '') + ' — ' + fmt(r.received_at), r.ref_no ? 'السجل التجاري: ' + r.ref_no : '', 'اسم المنشأة: ' + (r.party || '')].filter(Boolean).join('\n');
           msg.textContent = ''; ev.target.disabled = false;
-          window.WholesaleReception.open({ message: note, files, inboxId: r.id });
+          window.WholesaleReception.open({ message: note, files, inboxId: r.id, exception: !!(r.meta || {}).exception, missing: (r.meta || {}).missing || [] });
         } catch (e) { msg.textContent = 'تعذر تحميل الأوراق، أعد المحاولة'; ev.target.disabled = false; }
       } }, '📦 افتح ملف جملة'));
     }
     if (r.kind === 'bond_update' && canAct) {
       out.push(h('button', { class: 'btn primary sm', onclick: async ev => {
         ev.target.disabled = true; msg.textContent = 'جارٍ رفع الأوراق للملف…';
-        try { const cid = await attachToContract(r, bondCat, null, msg); if (cid) { toast('انحفظت الأوراق في الملف. أضف السند من «تحديث سند فقط»'); location.hash = '#contracts-' + cid; } else ev.target.disabled = false; }
+        try { const cid = await attachToContract(r, bondCat, null, msg); if (cid) { await markException(r, cid); toast('انحفظت الأوراق في الملف. أضف السند من «تحديث سند فقط»'); location.hash = '#contracts-' + cid; } else ev.target.disabled = false; }
         catch (e) { msg.textContent = 'تعذر الرفع، أعد المحاولة'; ev.target.disabled = false; }
       } }, '📎 أضف الأوراق للملف وافتحه'));
     }

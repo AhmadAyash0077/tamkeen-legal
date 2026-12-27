@@ -5962,6 +5962,18 @@ function uxAttFileBtn(r,re){const sh=r.attFile&&r.attFile.blob?r.attFile:null;re
   const info=h('div',{class:'uxsg-bond'},nBond||r.bond_type?`السند الحالي: ${r.bond_type||'—'}${nBond?' — '+nBond.toLocaleString('en-US')+' ر.س':''}${r.bond_no?' — رقم '+r.bond_no:''}${bd?' — '+bd:''}`:'لا يوجد سند مسجل.',g&&(g.name||g.id)?` — كفيل ضامن: ${g.name||''}${g.nat?' / '+g.nat:''}${g.id?' / '+g.id:''}`:'',uxWaived(r)?` — بدون كفيل بتعميد الرئيس التنفيذي${r.bondGuarantorWaiver.ref?' ('+r.bondGuarantorWaiver.ref+')':''}`:'',(r.bondLog||[]).length?` — تحديثات سابقة: ${(r.bondLog||[]).length}`:'',uxNeedsGuarantor(r)?' — ⚠ ينقص كفيل ضامن (المبلغ '+UXSG_G_LIMIT.toLocaleString('en-US')+' فأكثر)':'');
   main.prepend(h('div',{id:'uxSgBox',class:'panel uxsg'},h('div',{class:'uxsg-row'},h('b',null,'مراحل الملف'),uxIsFullRenewal(r)?h('span',{class:'pill warn'},'تجديد ملف كامل'):null,h('span',{class:'grow'}),h('button',{class:'btn sm',onclick:()=>uxBondDlg(r,re)},'تحديث سند فقط'),(r.bondLog||[]).length||uxIsFullRenewal(r)?h('button',{class:'btn sm',onclick:()=>uxFullRenewDlg(r,re)},uxIsFullRenewal(r)?'رجوع لتحديث سند فقط':'تحويل لتجديد ملف كامل'):null),bar,act,info))};
   const r0=v.refresh;v.refresh=f=>{r0(f);inject()};inject();return v}}
+// «عليه استثناء» من قسم الجملة: ينتظر التعميد، وتسجله الشؤون القانونية لما يوصلها
+function uxExcCss(){if(document.getElementById('uxExcCss'))return;document.head.append(h('style',{id:'uxExcCss'},`.ux-exc{border-inline-start:4px solid #ff7a90;background:linear-gradient(135deg,rgba(255,122,144,.13),rgba(255,122,144,.03));display:flex;gap:12px;align-items:center;flex-wrap:wrap}.ux-exc.ok{border-inline-start-color:#7ce6c0;background:linear-gradient(135deg,rgba(124,230,192,.12),rgba(124,230,192,.02))}.ux-exc .t{flex:1;min-width:220px}.ux-exc .t b{font-size:15px}.ux-exc .miss{margin-top:4px}`))}
+function uxExcApprove(r,after){const fi=h('input',{type:'file',accept:'.pdf,.png,.jpg,.jpeg,.webp'});const inp=h('input',{type:'date',value:todayISO()});const msg=h('p',{class:'small',role:'status'});let dlg=null;
+  const ok=h('button',{class:'btn primary',onclick:async()=>{ok.disabled=true;msg.textContent='جاري الحفظ…';try{const fs=[...fi.files];if(fs.length)await uploadFiles(fs,['contracts:'+r.id],t=>{if(typeof t==='string')msg.textContent=t},'تعميد الاستثناء');const f=rec('contracts',r.id);
+    const w=await writeDoc('contracts',r.id,{whException:{...(f.whException||{}),approvedAt:inp.value||todayISO(),approvedBy:(S.me&&S.me.name)||'',paper:fs.length?fs[0].name:''}},f.rev,{force:true});
+    if(w&&w.ok){audit('وصل تعميد الاستثناء'+(fs.length?' مع الورقة':''),'contracts',r.id,f.trade_name||'');toast('انسجل وصول التعميد');dlg&&dlg.close();after&&after()}else{msg.textContent='تعذر الحفظ، أعد المحاولة';ok.disabled=false}}catch(e){msg.textContent='تعذر الحفظ، أعد المحاولة';ok.disabled=false}}},'✓ سجّل وصول التعميد');
+  dlg=uxModal('وصل تعميد الاستثناء',h('div',{class:'stack'},h('p',{class:'small muted'},'سجّل تاريخ وصول التعميد. ورقة التعميد اختيارية، تنحفظ في أوراق الملف.'),h('label',{class:'small'},'تاريخ الوصول'),inp,h('label',{class:'small'},'ورقة التعميد (اختياري)'),fi,msg),[ok])}
+{const _vdX=viewDetail;viewDetail=function(mod,id){const v=_vdX(mod,id);if(mod!=='contracts')return v;const inject=()=>{v.el.querySelector('#uxExcBox')?.remove();const r=rec('contracts',id);if(!r||!r.whException)return;const main=v.el.querySelector('.mainc');if(!main)return;uxExcCss();
+  const x=r.whException,done=!!x.approvedAt,miss=Array.isArray(x.missing)&&x.missing.length?x.missing:null,re=()=>{v.refresh&&v.refresh(true);inject()};
+  const box=h('div',{id:'uxExcBox',class:'panel ux-exc'+(done?' ok':'')},h('div',{class:'t'},h('b',null,done?'✓ الاستثناء معتمد':'⚠️ عليه استثناء — بانتظار التعميد'),h('div',{class:'small muted'},done?('وصل التعميد '+x.approvedAt+(x.approvedBy?' — سجّله '+x.approvedBy:'')+(x.paper?' — الورقة: '+x.paper:'')):('قسم الجملة رفعه باستثناء'+(x.since?' في '+x.since:'')+'. اضغط الزر لما يوصلك التعميد.')),miss?h('div',{class:'small miss'},'أوراق ناقصة تحت الاستثناء: '+miss.join('، ')):null),
+    S.readOnly?null:done?h('button',{class:'btn ghost sm',onclick:async()=>{if(!confirm('ترجع الملف لـ «بانتظار التعميد»؟'))return;const f=rec('contracts',r.id);const w=await writeDoc('contracts',r.id,{whException:{...f.whException,approvedAt:null,approvedBy:null,paper:null}},f.rev,{force:true});if(w&&w.ok){audit('إلغاء تسجيل التعميد','contracts',r.id,'');re()}}},'تراجع'):h('button',{class:'btn primary',onclick:()=>uxExcApprove(r,re)},'✓ وصل التعميد'));
+  const ref=main.querySelector('#uxSgBox');if(ref)ref.after(box);else main.prepend(box)};const r0=v.refresh;v.refresh=f=>{r0(f);inject()};inject();return v}}
 
 /* ========== 8) موظف المطابقة: ملفات الجملة × طلبات التنفيذ ========== */
 const UXMT={TYPE:new Set('مؤسسه شركه محل مركز متجر فرع ورشه معرض مكتب'.split(' ')),
@@ -7098,6 +7110,6 @@ boot().then(()=>{if(db)try{sessionStorage.removeItem('tl_boot_retry')}catch(e){}
 <script src="ai-employees.js?v=6"></script>
 <link rel="stylesheet" href="polish.css?v=9"><script src="polish.js?v=4"></script>
 <script src="easy-entry.js?v=2"></script>
-<script src="wholesale-reception.js?v=3"></script>
-<script src="inbox.js?v=9"></script><script src="room-calendar.js?v=1"></script>
+<script src="wholesale-reception.js?v=4"></script>
+<script src="inbox.js?v=10"></script><script src="room-calendar.js?v=1"></script>
 </html>

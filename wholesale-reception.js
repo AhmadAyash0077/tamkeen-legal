@@ -114,13 +114,14 @@
     return out.slice(0, 5);
   }
 
-  async function create(message, fields, docs, report) {
+  async function create(message, fields, docs, report, extra) {
     const id = uid(), today = todayISO(), D = g => ({ orig: 'g', g, h: g2h(g), verified: true });
     const rec1 = {
       fileKind: 'جملة', ctype: 'توريد بضاعة آجل', status: 'طلب', date: D(today), source: 'استقبال طلب جملة', receivedAt: new Date().toISOString(),
       ref_no: (typeof uxNextRef === 'function' ? uxNextRef('جملة', new Date().getFullYear()) : '') || null, notes: (message || '').trim() || null
     };
     for (const [k] of FIELD_LABELS) if (fields[k]) rec1[k] = fields[k];
+    if (extra && extra.exception) rec1.whException = { since: today, inbox: extra.inboxId || null, missing: (extra.missing || []).slice(0, 12) };
     const res = await writeDoc('contracts', id, rec1, null, { create: true });
     if (!res || !res.ok) return { ok: false };
     try { if (typeof uxRefRemember === 'function') await uxRefRemember(rec1); } catch (e) { /* رقم الملف التالي اختياري */ }
@@ -168,7 +169,7 @@
         const fields = {}; for (const [k] of FIELD_LABELS) { const v = fieldInputs[k].value.trim(); if (v) fields[k] = v; }
         if (!fields.trade_name) { status.textContent = 'اكتب الاسم التجاري.'; return; }
         go.disabled = true; status.textContent = 'جاري إنشاء الملف ورفع الأوراق…';
-        const r = await create(msg.value, fields, d.docs, m => { if (typeof m === 'string') status.textContent = m; });
+        const r = await create(msg.value, fields, d.docs, m => { if (typeof m === 'string') status.textContent = m; }, pre && pre.exception ? { exception: true, inboxId: pre.inboxId, missing: pre.missing } : null);
         if (r.ok) { if (pre && pre.inboxId && typeof root.__inboxLink === 'function') { try { await root.__inboxLink(pre.inboxId, 'contracts/' + r.id); } catch (e) { /* الربط يعاد من «مهامي» */ } } toast('انفتح ملف الجملة في المرحلة ١'); dlg.close(); location.hash = '#contracts-' + r.id; } else { go.disabled = false; status.textContent = 'تعذر إنشاء الملف، حاول مرة ثانية.'; }
       } }, icon('check'), 'افتح الملف');
       review.replaceChildren(h('h3', { style: 'margin:10px 0 4px' }, 'البيانات المستخرجة (راجعها وعدّلها)'), grid, h('h3', { style: 'margin:10px 0 4px' }, 'الأوراق'), h('div', { class: 'tw', style: 'overflow-x:auto' }, h('table', null, h('thead', null, h('tr', null, h('th', null, 'الملف'), h('th', null, 'نوع الورقة'))), h('tbody', null, typeSel))), miss, dupBox, h('div', { class: 'row', style: 'margin-top:8px' }, go));

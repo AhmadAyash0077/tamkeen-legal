@@ -103,6 +103,11 @@ h1{margin:6px 0 8px;font-size:30px;line-height:1.25;font-weight:800;background:l
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px}
 .seg button{border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--mut);font:inherit;font-weight:700;padding:12px;border-radius:14px;cursor:pointer}
 .seg button.on{color:var(--txt);border-color:var(--line2);background:rgba(230,235,242,.12)}
+.exc{margin-top:10px;width:100%;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;border:1px dashed rgba(255,122,144,.45);background:rgba(255,122,144,.06);color:var(--txt);font:inherit;font-weight:700;cursor:pointer;text-align:start}
+.exc .box{width:22px;height:22px;border-radius:7px;border:1.5px solid rgba(255,122,144,.7);display:grid;place-items:center;font-size:14px;flex:none}
+.exc small{display:block;font-weight:400;color:var(--mut);font-size:12px;margin-top:2px}
+.exc.on{border-style:solid;border-color:var(--coral);background:linear-gradient(135deg,rgba(255,122,144,.22),rgba(255,122,144,.06));box-shadow:0 0 0 3px rgba(255,122,144,.12)}
+.exc.on .box{background:var(--coral);border-color:var(--coral);color:#2a0610}
 .guar{margin-top:12px;padding:14px;border-radius:16px;background:linear-gradient(160deg,rgba(255,201,138,.12),rgba(0,0,0,.25));border:1px solid rgba(255,201,138,.4)}
 .guar .gh{display:flex;align-items:center;gap:8px;font-weight:800;color:#ffd9ad}
 .guar .gs{font-size:12.5px;color:var(--mut);margin-top:4px}
@@ -270,21 +275,28 @@ html{overflow-x:hidden}
     const [d1, gName] = mk('اسم الكفيل', '', '', 120, true), [d2, gId] = mk('رقم هوية الكفيل (10 أرقام)', 'ltr', 'numeric', 10, true), [d3, gNat] = mk('الجنسية', '', '', 40), [d4, gMob] = mk('جوال الكفيل', 'ltr', 'tel', 16);
     const r1 = el('div', 'row'); r1.append(d3, d4);
     g.append(gh, gs, d1, d2, r1);
-    wrap.append(f, hint, g); host.replaceWith(wrap);
+    let exc = false;
+    const ex = el('button', 'exc'); ex.type = 'button'; ex.setAttribute('aria-pressed', 'false');
+    const exBox = el('span', 'box', ''); const exT = el('span'); exT.append('⚠️ عليه استثناء'); exT.append(el('small', '', 'اضغطه إذا الملف عليه استثناء، والشؤون القانونية تعتمده لما يوصلها التعميد.'));
+    ex.append(exBox, exT);
+    const paintEx = () => { ex.classList.toggle('on', exc); ex.setAttribute('aria-pressed', String(exc)); exBox.textContent = exc ? '✓' : ''; gs.textContent = exc ? 'عليه استثناء: بيانات الكفيل اختيارية، واكتبها لو موجودة.' : 'المبلغ 150 ألف أو أكثر، فلازم بيانات الكفيل الضامن وصورة هويته في الأوراق.'; };
+    ex.addEventListener('click', () => { exc = !exc; paintEx(); });
+    wrap.append(f, hint, g, ex); host.replaceWith(wrap);
     const val = () => Number(digits(inp.value).replace(/[^0-9.]/g, '')) || 0;
     inp.addEventListener('input', () => { const v = val(); hint.textContent = v ? v.toLocaleString('en-US') + ' ر.س' : ''; const was = !g.hidden; g.hidden = v < G_LIMIT; if (onLimit && was !== !g.hidden) onLimit(!g.hidden); });
     return {
       get amount() { return val(); },
       check(say) {
         const v = val(); if (!v) { say('اكتب مبلغ السند.', true); inp.focus(); return false; }
-        if (v >= G_LIMIT) {
+        if (v >= G_LIMIT && (!exc || gName.value.trim() || gId.value.trim())) {
           if (gName.value.trim().length < 3) { say('اكتب اسم الكفيل الضامن.', true); gName.focus(); return false; }
           if (!/^[0-9]{10}$/.test(digits(gId.value).replace(/\D/g, ''))) { say('رقم هوية الكفيل لازم يكون 10 أرقام.', true); gId.focus(); return false; }
         }
         return true;
       },
-      get guarantor() { return val() >= G_LIMIT ? { name: gName.value.trim(), id: digits(gId.value).replace(/\D/g, ''), nat: gNat.value.trim(), mobile: digits(gMob.value).replace(/[^0-9+]/g, '') } : null; },
-      reset() { [inp, gName, gId, gNat, gMob].forEach(i => i.value = ''); hint.textContent = ''; g.hidden = true; if (onLimit) onLimit(false); }
+      get exception() { return exc; },
+      get guarantor() { return val() >= G_LIMIT && (!exc || gName.value.trim()) ? { name: gName.value.trim(), id: digits(gId.value).replace(/\D/g, ''), nat: gNat.value.trim(), mobile: digits(gMob.value).replace(/[^0-9+]/g, '') } : null; },
+      reset() { [inp, gName, gId, gNat, gMob].forEach(i => i.value = ''); hint.textContent = ''; g.hidden = true; exc = false; paintEx(); if (onLimit) onLimit(false); }
     };
   }
 
@@ -336,6 +348,7 @@ html{overflow-x:hidden}
     return {
       get files() { return files.filter(x => !x.doc.hidden).map(x => x.file); },
       refresh() { files = files.filter(x => !x.doc.hidden); rename(); paint(); },
+      get missing() { return required().filter(d => !files.some(x => x.doc.k === d.k)).map(d => d.t); },
       missingOk(say) {
         const miss = required().filter(d => !files.some(x => x.doc.k === d.k)).map(d => d.t);
         if (!miss.length) { warned = ''; return true; }
@@ -357,7 +370,7 @@ html{overflow-x:hidden}
   }
 
   async function submit(payload, files, ui) {
-    if (!files.length) { ui.say('ارفع الأوراق.', true); return null; }
+    if (!files.length && !payload.exception) { ui.say('ارفع الأوراق.', true); return null; }
     const total = files.reduce((a, f) => a + f.size, 0);
     if (total > MAX_ALL) { ui.say('مجموع الأوراق أكبر من 15 ميجا. احذف بعضها أو أرسلها في طلبين.', true); return null; }
     ui.btn.disabled = true; ui.say('جارٍ تجهيز الأوراق…'); ui.bar(8);
@@ -405,8 +418,8 @@ html{overflow-x:hidden}
     if (trade.length < 2) { uNew.say('اكتب اسم المنشأة.', true); $('trade').focus(); return; }
     if (cr && !/^[0-9]{10}$/.test(cr)) { uNew.say('رقم السجل لازم يكون 10 أرقام.', true); $('cr').focus(); return; }
     if (!aNew.check(uNew.say)) return;
-    if (!dNew.missingOk(uNew.say)) return;
-    const data = await submit({ kind: 'new', trade_name: trade, cr_no: cr, entity, amount: String(aNew.amount), guarantor: aNew.guarantor, message: $('noteNew').value.trim() }, dNew.files, uNew);
+    if (!aNew.exception && !dNew.missingOk(uNew.say)) return;
+    const data = await submit({ kind: 'new', trade_name: trade, cr_no: cr, entity, amount: String(aNew.amount), guarantor: aNew.guarantor, exception: aNew.exception, missing: aNew.exception ? dNew.missing : [], message: $('noteNew').value.trim() }, dNew.files, uNew);
     if (data) done(data, 'وصل طلب الجملة', () => { fNew.reset(); aNew.reset(); dNew.reset(); uNew.say(''); uNew.bar(null); uNew.btn.disabled = false; });
   });
 
@@ -427,8 +440,8 @@ html{overflow-x:hidden}
     const code = $('code').value.trim();
     if (!code) { uBond.say('اكتب كود العميل.', true); $('code').focus(); return; }
     if (!aBond.check(uBond.say)) return;
-    if (!dBond.missingOk(uBond.say)) return;
-    const data = await submit({ kind: 'bond', entity: entityB, customer_code: code, amount: String(aBond.amount), guarantor: aBond.guarantor, message: $('noteBond').value.trim() }, dBond.files, uBond);
+    if (!aBond.exception && !dBond.missingOk(uBond.say)) return;
+    const data = await submit({ kind: 'bond', entity: entityB, customer_code: code, amount: String(aBond.amount), guarantor: aBond.guarantor, exception: aBond.exception, missing: aBond.exception ? dBond.missing : [], message: $('noteBond').value.trim() }, dBond.files, uBond);
     if (data) done(data, 'وصل تحديث السند', () => { fBond.reset(); aBond.reset(); dBond.reset(); uBond.say(''); uBond.bar(null); uBond.btn.disabled = false; });
   });
 
