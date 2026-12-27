@@ -107,6 +107,7 @@ h1{margin:6px 0 8px;font-size:30px;line-height:1.25;font-weight:800;background:l
 .exc .box{width:22px;height:22px;border-radius:7px;border:1.5px solid rgba(255,122,144,.7);display:grid;place-items:center;font-size:14px;flex:none}
 .exc small{display:block;font-weight:400;color:var(--mut);font-size:12px;margin-top:2px}
 .exc.on{border-style:solid;border-color:var(--coral);background:linear-gradient(135deg,rgba(255,122,144,.22),rgba(255,122,144,.06));box-shadow:0 0 0 3px rgba(255,122,144,.12)}
+form.is-exc [data-cnt]::after{content:' · اختيارية (عليه استثناء)';color:var(--coral)}
 .exc.on .box{background:var(--coral);border-color:var(--coral);color:#2a0610}
 .guar{margin-top:12px;padding:14px;border-radius:16px;background:linear-gradient(160deg,rgba(255,201,138,.12),rgba(0,0,0,.25));border:1px solid rgba(255,201,138,.4)}
 .guar .gh{display:flex;align-items:center;gap:8px;font-weight:800;color:#ffd9ad}
@@ -279,7 +280,7 @@ html{overflow-x:hidden}
     const ex = el('button', 'exc'); ex.type = 'button'; ex.setAttribute('aria-pressed', 'false');
     const exBox = el('span', 'box', ''); const exT = el('span'); exT.append('⚠️ عليه استثناء'); exT.append(el('small', '', 'اضغطه إذا الملف عليه استثناء، والشؤون القانونية تعتمده لما يوصلها التعميد.'));
     ex.append(exBox, exT);
-    const paintEx = () => { ex.classList.toggle('on', exc); ex.setAttribute('aria-pressed', String(exc)); exBox.textContent = exc ? '✓' : ''; gs.textContent = exc ? 'عليه استثناء: بيانات الكفيل اختيارية، واكتبها لو موجودة.' : 'المبلغ 150 ألف أو أكثر، فلازم بيانات الكفيل الضامن وصورة هويته في الأوراق.'; };
+    const paintEx = () => { ex.classList.toggle('on', exc); ex.setAttribute('aria-pressed', String(exc)); exBox.textContent = exc ? '✓' : ''; g.querySelectorAll('.req').forEach(x => x.hidden = exc); const fm = ex.closest('form'); if (fm) fm.classList.toggle('is-exc', exc); gs.textContent = exc ? 'عليه استثناء: بيانات الكفيل اختيارية، واكتبها لو موجودة.' : 'المبلغ 150 ألف أو أكثر، فلازم بيانات الكفيل الضامن وصورة هويته في الأوراق.'; };
     ex.addEventListener('click', () => { exc = !exc; paintEx(); });
     wrap.append(f, hint, g, ex); host.replaceWith(wrap);
     const val = () => Number(digits(inp.value).replace(/[^0-9.]/g, '')) || 0;
