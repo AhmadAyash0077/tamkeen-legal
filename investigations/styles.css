@@ -547,3 +547,13 @@ dialog.cmdk .db{padding:12px 14px}
  .top .iconbtn{width:40px;height:40px;min-width:40px;flex:0 0 auto}
  .toplogo{flex:0 0 auto}
 }
+
+/* ===== جاهز للمراجعة: المحضر والاستدعاء ===== */
+.card.prep{border:1px solid transparent;background:linear-gradient(var(--solid),var(--solid)) padding-box,linear-gradient(130deg,var(--cyan),var(--vio)) border-box;box-shadow:0 0 40px -22px var(--cyan);margin-bottom:16px}
+.prep-h{display:flex;gap:14px;align-items:flex-start;margin-bottom:12px}
+.prep-h h2{margin:0 0 4px}.prep-h p{margin:0}
+.prep-i{flex:0 0 auto;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--grad);color:#fff;box-shadow:0 0 22px -6px var(--vio)}
+.prep-r{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:14px;background:var(--panel2);border:1px solid var(--line);margin-top:8px}
+.prep-k{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--cyan);min-width:92px}
+.prep-k .ic{width:18px;height:18px}
+.prep-t{flex:1 1 200px;min-width:0}.prep-t b{display:block}.prep-t small{color:var(--mut)}

@@ -2860,7 +2860,7 @@ if (window.INV_HOSTED) (function () {
     if (ap === 'returned') return { t: 'عدّل التوصية وارفعها من جديد', d: 'أعادها صاحب الصلاحية' + (d.returnNote ? ': ' + d.returnNote : '.'), tab: 'decision', b: 'فتح التوصية', k: 'warn' };
     if (ap === 'approved' || ap === 'rejected') return { t: 'أغلق التحقيق', d: 'صدر القرار. غيّر حالة التحقيق إلى «مغلق».', act: 'setStatus', b: 'تغيير الحالة' };
     if (mins === null) return { t: 'جاري تحديد الخطوة التالية…', d: '' };
-    if (!hasMin) return { t: 'اكتب محضر التحقيق', d: 'افتح محضراً جديداً، واختر الأسئلة من القوالب، وسجّل الإجابات حضورياً أو أرسل للموظف رابط إجابة.', tab: 'minutes', b: 'فتح المحاضر' };
+    if (!hasMin) return { t: 'جهّز المحضر والاستدعاء', d: 'النظام يقرأ الطلب ويكتب مسودة المحضر بأسئلة عن الواقعة، ومسودة استدعاء للموظف، وأنت تراجعها.', act: 'prepCase', b: 'جهّزها الحين' };
     if (c.status === 'await_emp') return { t: 'بانتظار إفادة الموظف', d: c.statementDue ? 'المهلة تنتهي ' + fmtD(c.statementDue) + '. لما تصل الإجابات أدرجها في المحضر.' : 'لما تصل الإجابات أدرجها في المحضر.', tab: 'minutes', b: 'فتح المحاضر', k: c.statementDue && c.statementDue < today() ? 'bad' : '' };
     if (!finMin) return { t: 'أكمل المحضر واعتمده', d: 'أكمل الإجابات والتوقيعات، ثم اعتمد المحضر نهائياً.', tab: 'minutes', b: 'فتح المحاضر' };
     return { t: 'اكتب التوصية وارفعها', d: 'اختر النتيجة والجزاء المقترح حسب لائحة تمكين، ثم ارفعها لصاحب الصلاحية.', tab: 'decision', b: 'فتح التوصية' };
@@ -3087,7 +3087,7 @@ if (window.INV_HOSTED) (function () {
     return S.summons;
   }
   function sumWhere(s) { return s.mode === 'remote' ? 'عن بعد' + (s.platform ? ' — ' + s.platform : '') : (s.place || '—'); }
-  function sumTag(s) { var k = { planned: 's-progress', attended: 's-closed', absent: 's-late', cancelled: 's-draft' }[s.status] || 's-progress'; return '<span class="tag ' + k + '">' + esc(SUM_ST[s.status] || 'مجدول') + '</span>'; }
+  function sumTag(s) { var k = { planned: 's-progress', attended: 's-closed', absent: 's-late', cancelled: 's-draft', draft: 's-new' }[s.status] || 's-progress'; return '<span class="tag ' + k + '">' + esc(SUM_ST[s.status] || 'مجدول') + '</span>'; }
   VIEWS.summons = function () {
     setView(pageHead('الاستدعاءات', 'استدعاء أي موظف حضورياً أو عن بعد، مرتبط بتحقيق أو بدونه، مع خطاب PDF جاهز.', can('edit') ? '<button type="button" class="btn pri" data-act="sumNew">' + icon('plus') + 'استدعاء جديد</button>' : '') + '<div class="card" id="sumList"><div class="loading" style="min-height:120px"><div class="spin"></div></div></div>');
     loadSummons(true).then(drawSummons).catch(function (e) { logError('summons', e); var b = $('#sumList'); if (b) b.innerHTML = '<div class="alert bad">تعذر تحميل الاستدعاءات.</div>'; });
@@ -3145,6 +3145,7 @@ if (window.INV_HOSTED) (function () {
         var y = new Date().getFullYear(), n = (S.summons || []).filter(function (x) { return (x.no || '').indexOf('SUM-' + y + '-') === 0; }).length + 1;
         o.id = genId(); o.no = 'SUM-' + y + '-' + pad(n, 4); o.status = 'planned'; o.createdAt = Date.now(); o.by = S.me.id;
       }
+      if (o.status === 'draft') o.status = 'planned';
       o.updatedAt = Date.now();
       var data = clone(o); delete data.id;
       this.disabled = true;
@@ -3152,7 +3153,7 @@ if (window.INV_HOSTED) (function () {
         await dbTry('summons', function () { return S.db.doc('summons/' + o.id).set(data); });
         audit(isNew ? 'إنشاء استدعاء' : 'تعديل استدعاء', o.no, o.emp.name + ' — ' + sumWhere(o));
         if (o.caseId && S.cases.get(o.caseId)) { var c = clone(S.cases.get(o.caseId)); c.id = o.caseId; var sess = (c.sessions || []).filter(function (x) { return x.sumId !== o.id; }); sess.push({ id: genId(), sumId: o.id, date: o.date, time: o.time, place: sumWhere(o), mode: o.mode, link: o.link, who: o.emp.name, done: false }); c.sessions = sess; await saveCase(c, 'استدعاء ' + o.emp.name + ' (' + o.no + ')'); S.cases.set(c.id, c); }
-        d.close(); await loadSummons(true); drawSummons(); toast(isNew ? 'أُنشئ الاستدعاء ' + o.no : 'حُفظ الاستدعاء');
+        d.close(); await loadSummons(true); drawSummons(); if (S.route.name === 'case') renderTab(S.cases.get(S.route.arg)); toast(isNew ? 'أُنشئ الاستدعاء ' + o.no : 'حُفظ الاستدعاء');
         showSumLetter(o);
       } catch (e) { this.disabled = false; }
     };
@@ -3219,36 +3220,46 @@ if (window.INV_HOSTED) (function () {
   var AUTO_KEYS = [
     [/كامير|مراقب|تسجيل مرئي|فيديو/, 'هل تعلم بوجود تسجيل لكاميرات المراقبة يخص هذه الواقعة؟ وما تعليقك على ما يظهر فيه؟'],
     [/شريح|بطاق|كرت|بصم/, 'هل لديك شريحة أو بطاقة دخول مخصصة لك؟ وهل كانت تعمل يوم الواقعة؟ ولماذا لم تستخدمها؟'],
-    [/موقف|مواقف|مركب|سيار|بوابه|بوابة/, 'هل تعلم بإجراءات الدخول المعتمدة إلى مواقف الشركة؟ وهل المركبة التي دخلت بها مصرح لها بالدخول؟'],
+    [/موقف|مواقف|مركب|سيار|بوابه/, 'هل تعلم بإجراءات الدخول المعتمدة إلى مواقف الشركة؟ وهل المركبة التي دخلت بها مصرح لها بالدخول؟'],
     [/حضور|انصراف|دوام/, 'هل سجلت حضورك وانصرافك في النظام يوم الواقعة؟ وفي أي وقت؟'],
-    [/عميل|زبون|عملاء/, 'ما تفاصيل تعاملك مع العميل في هذه الواقعة؟ ومن كان حاضراً؟'],
+    [/(عميل|عملاء|زبون|زبائن)[\s\S]*(تسجيل|ارقام|رقم|بيانات)|(تسجيل|ارقام|بيانات)[\s\S]*(عميل|عملاء|زبون|زبائن)/, 'ما التعليمات المعتمدة لديك لتسجيل بيانات العملاء وأرقام تواصلهم؟ ومتى أُبلغت بها؟ وكيف كنت تسجلها خلال الفترة المذكورة؟', 'rec'],
+    [/مستهدف|تارجت|الهدف الشهري|مبيعات/, 'ما المستهدف المطلوب منك خلال الفترة المذكورة؟ وكم حققت منه بحسب علمك؟ وما الذي أثّر على ذلك من وجهة نظرك؟'],
     [/مبالغ|مبلغ مالي|عهده|نقد|كاش|ايداع|حواله|فاتور/, 'ما المبالغ أو العهد أو المستندات المالية المتعلقة بهذه الواقعة؟ وأين هي الآن؟'],
-    [/مشاجر|اعتداء|شتم|اهان|تهديد|صراخ/, 'صف ما دار بينك وبين الطرف الآخر بالتفصيل، ومن بدأ الخلاف؟'],
-    [/تعليمات|اجراء|إجراء|سياس|لائح|تعميم/, 'هل اطلعت على التعليمات أو الإجراءات المعتمدة ذات العلاقة بهذه الواقعة؟ ومتى أُبلغت بها؟'],
+    [/مشاجر|اعتداء|شتم|اهان|تهديد|صراخ/, 'صف ما دار بينك وبين الطرف الآخر بالتفصيل، ومن كان حاضراً؟'],
     [/اتلاف|تالف|كسر|ضرر|اضرار/, 'ما الضرر الذي حصل بحسب علمك؟ وكيف حدث؟'],
-    [/جهاز|اجهز|أجهز|بضاع|مخزون|مستودع/, 'ما الأجهزة أو البضائع المتعلقة بالواقعة؟ ومن المسؤول عن عهدتها؟'],
-    [/شاهد|شهود|زميل|زملاء/, 'من الأشخاص الذين كانوا حاضرين وقت الواقعة؟ وهل تطلب سماع أقوال أحد منهم؟']
+    [/جهاز|اجهز|بضاع|مخزون|مستودع/, 'ما الأجهزة أو البضائع المتعلقة بالواقعة؟ ومن المسؤول عن عهدتها؟'],
+    [/شاهد|شهود/, 'من الأشخاص الذين كانوا حاضرين وقت الواقعة؟ وهل تطلب سماع أقوال أحد منهم؟'],
+    [/تعليمات|اجراء|سياس|لائح|تعميم/, 'هل اطلعت على التعليمات أو الإجراءات المعتمدة ذات العلاقة بهذه الواقعة؟ ومتى أُبلغت بها؟', 'ins']
   ];
-  function firstSentence(t) { var s = String(t || '').replace(/\s+/g, ' ').trim(); var m = s.split(/[.!؟?](?:\s|$)|،\s*(?:وذلك|ذلك)/)[0] || s; return m.length > 220 ? m.slice(0, 217).replace(/\s+\S*$/, '') + '…' : m; }
+  function cutText(t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 3).replace(/\s+\S*$/, '') + '…' : t; }
+  /* يستخرج من نص الطلب موضوعه (بعد «عن/بشأن/بخصوص/حول») ويقسمه إلى نقاط */
+  function reqTopics(desc) {
+    var t = String(desc || '').replace(/\s+/g, ' ').trim(); if (!t) return [];
+    var m = t.match(/(?:إفاد[ةه]|افاد[ةه]|تحقيق|استجواب|مساءل[ةه])[^.؟?!]*?\s(?:عن|بشأن|بخصوص|حول)\s+(.+)/);
+    var body = m ? m[1] : t.replace(/^(?:السادة|السيد|الأستاذ|الاستاذ)[^،,]*[،,]?\s*/, '').replace(/^(?:الرجاء|نرجو|نأمل|نامل|يرجى|آمل)\s+/, '');
+    body = body.split(/[.؟?!](?:\s|$)/)[0].replace(/^(?:أ|ا)سباب\s+/, '').replace(/[،,]\s*(?:وذلك|ونأمل|نأمل|ونرجو|وشكر).*$/, '');
+    return body.split(/\s+و(?=عدم\s|تأخر\s|تاخر\s|إهمال\s|اهمال\s)/).map(function (x) { return cutText(x, 200); }).filter(Boolean).slice(0, 3);
+  }
   function autoQuestions(c, e) {
     var out = [], vs = e ? vFor(c, e) : (c.violations || []);
     var gq = setting('generalQuestions') || [];
     if (gq[0]) out.push(gq[0]);
-    if ((c.desc || '').trim()) out.push('ورد في الطلب' + (c.reportSource ? ' المقدم من ' + c.reportSource : '') + ': «' + firstSentence(c.desc) + '». ما ردك على ذلك؟');
+    var tops = reqTopics(c.desc);
+    tops.forEach(function (t) { out.push('ورد في الطلب' + (c.reportSource && c.reportSource !== 'أخرى' ? ' المقدم من ' + c.reportSource : '') + ': «' + t + '». ما ردك على ذلك؟ وإن كان صحيحاً فما أسبابه؟'); });
     vs.forEach(function (v) {
       var when = v.date ? 'يوم ' + dayName(v.date) + ' الموافق ' + fmtD(v.date) + (v.time ? ' الساعة ' + v.time : '') : '';
-      if (when) out.push('أين كنت ' + when + '؟' + (v.place ? ' وهل كنت في ' + v.place + '؟' : ''));
-      out.push('ما ردك على ما نُسب إليك من «' + (String(v.desc || '').trim() ? firstSentence(v.desc) : v.type) + '»' + (when ? ' ' + when : '') + (v.place ? ' في ' + v.place : '') + '؟');
+      if (when || v.place) out.push('أين كنت ' + (when || 'وقت الواقعة') + '؟' + (v.place ? ' وهل كنت في ' + v.place + '؟' : ''));
+      if (String(v.desc || '').trim()) out.push('ما ردك على ما نُسب إليك من «' + cutText(v.desc, 200) + '»' + (when ? ' ' + when : '') + (v.place ? ' في ' + v.place : '') + '؟');
+      else if (!tops.length) out.push('ما ردك على ما نُسب إليك من «' + v.type + '»' + (when ? ' ' + when : '') + (v.place ? ' في ' + v.place : '') + '؟');
     });
-    var hay = normAr([c.desc].concat(vs.map(function (v) { return [v.type, v.desc, v.place].join(' '); })).join(' '));
-    AUTO_KEYS.forEach(function (k) { if (k[0].test(hay)) out.push(k[1]); });
+    var hay = normAr([c.desc].concat(vs.map(function (v) { return [v.type, v.desc, v.place].join(' '); })).join(' ')), hit = {};
+    AUTO_KEYS.forEach(function (k) { if (k[2] === 'ins' && hit.rec) return; if (k[0].test(hay)) { out.push(k[1]); if (k[2]) hit[k[2]] = 1; } });
     var cats = Array.from(new Set((c.attachments || []).filter(function (a) { return !a.removed; }).map(function (a) { return a.cat; }).filter(Boolean)));
     if (cats.length) out.push('اطّلعت على ما في ملف التحقيق من (' + cats.join('، ') + ')، فما تعليقك عليه؟');
-    var tp = setting('templates') || {};
-    Array.from(new Set(vs.map(function (v) { return v.type; }))).forEach(function (t) { (tp[t] || DEFAULTS.templates[t] || []).forEach(function (q) { out.push(q); }); });
-    gq.slice(1).forEach(function (q) { out.push(q); });
+    var closing = gq.length >= 3 ? gq.slice(-2) : gq.slice(1);
+    var head = out.slice(0, 8 - closing.length).concat(closing);
     var seen = new Set();
-    return out.filter(function (q) { var k = normAr(q).replace(/[^ء-ي0-9]/g, ''); if (!k || seen.has(k)) return false; seen.add(k); return true; });
+    return head.filter(function (q) { var k = normAr(q).replace(/[^ء-ي0-9]/g, ''); if (!k || seen.has(k)) return false; seen.add(k); return true; });
   }
   var baseNewMin = ACT.newMin;
   ACT.newMin = function () {
@@ -3257,7 +3268,7 @@ if (window.INV_HOSTED) (function () {
     if (E && E.isNew) E.m.opening = '';
     if (E && E.isNew && c && !(E.m.qa || []).length) {
       E.m.qa = autoQuestions(c, E.m.emp).map(function (q) { return { q: q, a: '' }; }); E.m.autoQs = true;
-      renderTab(c); if (E.m.qa.length) toast('قرأت التحقيق وكتبت ' + E.m.qa.length + ' سؤالاً. راجعها وعدّل ما تحتاج.');
+      renderTab(c); if (E.m.qa.length) toast('قرأت الطلب وكتبت ' + E.m.qa.length + ' أسئلة عن الواقعة. راجعها وعدّل ما تحتاج.');
     }
     return r;
   };
@@ -3277,7 +3288,87 @@ if (window.INV_HOSTED) (function () {
     var op = $('#minEd textarea[name="opening"]');
     if (op && !op.value.trim()) { op.placeholder = setting('openingText'); if (!$('#openIns')) op.insertAdjacentHTML('afterend', '<div class="row" id="openIns" style="margin-top:6px"><button type="button" class="btn sm" data-act="openIns">إضافة نص الافتتاح عند بدء الجلسة</button><small class="note">أضفه بس لما تبدأ الجلسة فعلاً مع الموظف.</small></div>'); }
     var bar = $('#minEd [data-act="qaTpl"]'); if (bar && !$('#minEd [data-act="qaAuto"]')) bar.insertAdjacentHTML('beforebegin', '<button type="button" class="btn sm pri" data-act="qaAuto">' + icon('spark') + 'أسئلة من قراءة التحقيق</button>');
-    if (m.autoQs && !$('#autoNote')) { var q = $('#qaList'); if (q) q.insertAdjacentHTML('beforebegin', '<div class="alert info" id="autoNote">الأسئلة كتبها النظام من وصف الواقعة والمخالفات ومرفقات التحقيق، داخل البرنامج بدون إرسال. راجعها واحذف أو عدّل ما لا يناسب قبل الجلسة.</div>'); }
+    if (m.autoQs && !$('#autoNote')) { var q = $('#qaList'); if (q) q.insertAdjacentHTML('beforebegin', '<div class="alert info" id="autoNote">الأسئلة كتبها النظام من نص الطلب والمخالفة والمرفقات، داخل البرنامج بدون إرسال. راجعها قبل الجلسة، وأسئلة القوالب تقدر تضيفها من زر «إضافة من القوالب».</div>'); }
+  };
+
+  /* ================= تجهيز المحضر والاستدعاء تلقائياً من قراءة التحقيق ================= */
+  SUM_ST.draft = 'مسودة';
+  function nextWorkDay() { var d = addDays(today(), 1); for (var i = 0; i < 3; i++) { var w = new Date(d + 'T12:00:00').getDay(); if (w !== 5 && w !== 6) break; d = addDays(d, 1); } return d; }
+  function caseSums(c) { return (S.summons || []).filter(function (s) { return s.caseId === c.id && !s.deleted && s.status !== 'cancelled'; }); }
+  async function prepareCase(c) {
+    var mins = await loadMinutes(c.id, true); await loadSummons(true);
+    var made = { m: 0, s: 0 }, y = new Date().getFullYear();
+    for (var i = 0; i < (c.employees || []).length; i++) {
+      var e = c.employees[i]; if (!e || !e.name) continue;
+      if (!mins.some(function (m) { return m.emp && m.emp.name === e.name; })) {
+        var mid = genId(), md = { emp: clone(e), subject: 'التحقيق في ' + vNames(c, e), date: '', time: '', place: '', investigator: S.me.name || '', opening: '', qa: autoQuestions(c, e).map(function (q) { return { q: q, a: '' }; }), notes: '', ack: false, ackText: setting('ackText'), sigInv: '', sigEmp: '', refused: false, final: false, autoQs: true, autoMade: true, createdAt: Date.now() + i, by: S.me.id, updatedAt: Date.now(), updatedBy: S.me.id };
+        await dbTry('autoMin', function () { return caseRef(c.id).collection('minutes').doc(mid).set(md); }); made.m++;
+      }
+      if (!caseSums(c).some(function (s) { return s.emp && s.emp.name === e.name; })) {
+        var n = (S.summons || []).filter(function (x) { return (x.no || '').indexOf('SUM-' + y + '-') === 0; }).length + 1;
+        var so = { emp: { name: e.name, empNo: e.empNo || '', title: e.title || '', dept: e.dept || '' }, subject: 'التحقيق في ' + vNames(c, e), source: c.reportSource || '', requester: c.reporterName || '', date: nextWorkDay(), time: '10:00', mode: 'onsite', place: (setting('summonPlaces') || [])[0] || '', platform: '', link: '', caseId: c.id, notes: '', no: 'SUM-' + y + '-' + pad(n, 4), status: 'draft', autoMade: true, createdAt: Date.now(), by: S.me.id, updatedAt: Date.now() };
+        var sid = genId();
+        await dbTry('autoSum', function () { return S.db.doc('summons/' + sid).set(so); });
+        S.summons.push(Object.assign({ id: sid }, so)); made.s++;
+      }
+    }
+    if (made.m || made.s) {
+      var cc = clone(S.cases.get(c.id)); cc.id = c.id;
+      await saveCase(cc, 'تجهيز ' + [made.m ? 'مسودة المحضر' : '', made.s ? 'مسودة الاستدعاء' : ''].filter(Boolean).join(' و') + ' تلقائياً من بيانات الطلب', { noHistory: true });
+      S.cases.set(c.id, cc); await loadMinutes(c.id, true); await loadSummons(true);
+    }
+    return made;
+  }
+  function refreshCaseView() { if (S.route.name === 'case' && S.route.arg) { var c = S.cases.get(S.route.arg); if (c) renderTab(c); } }
+  ACT.prepCase = async function (el) {
+    var c = curCase(); if (!c || !can('edit')) return; if (el) el.disabled = true;
+    try {
+      var r = await prepareCase(c);
+      toast(r.m || r.s ? 'جهّزت ' + [r.m ? 'المحضر' : '', r.s ? 'الاستدعاء' : ''].filter(Boolean).join(' و') + ' من قراءة الطلب. راجعها قبل الجلسة.' : 'المحضر والاستدعاء موجودين لهذا التحقيق');
+      S.caseTab = 'overview'; route(true);
+    } catch (e) { logError('prep', e); } finally { if (el) el.disabled = false; }
+  };
+  ACT.prepOpenMin = async function (el) {
+    S.caseTab = 'minutes'; $$('.tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === 'minutes'); });
+    await ACT.editMin(el);
+  };
+  async function drawPrep(c) {
+    var box = $('#prepBox'); if (!box) return;
+    var mins, sums;
+    try { mins = await loadMinutes(c.id); if (!S.summons) await loadSummons(); sums = caseSums(c); } catch (e) { box.innerHTML = ''; return; }
+    if (!$('#prepBox') || S.route.arg !== c.id || S.caseTab !== 'overview') return;
+    var ed = can('edit'), emps = (c.employees || []).filter(function (e) { return e && e.name; });
+    var missing = emps.some(function (e) { return !mins.some(function (m) { return m.emp && m.emp.name === e.name; }) || !sums.some(function (s) { return s.emp && s.emp.name === e.name; }); });
+    var head = function (t, p) { return '<div class="prep-h"><span class="prep-i">' + icon('spark') + '</span><div><h2>' + t + '</h2><p class="note">' + p + '</p></div></div>'; };
+    if (!mins.length && !sums.length) {
+      $('#prepBox').innerHTML = '<div class="card prep">' + head('جهّز المحضر والاستدعاء', 'النظام يقرأ نص الطلب والمخالفة، ويكتب مسودة محضر بأسئلة عن الواقعة، ومسودة استدعاء للموظف. كله داخل البرنامج بدون إرسال، وأنت تراجعه وتعدله.') +
+        (ed ? '<div class="row"><button type="button" class="btn pri" data-act="prepCase">' + icon('spark') + 'جهّزها الحين</button></div>' : '') + '</div>';
+      return;
+    }
+    var rows = mins.map(function (m) {
+      return '<div class="prep-r"><span class="prep-k">' + icon('file') + 'المحضر</span><div class="prep-t"><b>' + esc((m.emp || {}).name || '') + '</b><small>' + (m.qa || []).length + ' أسئلة · ' + (m.final ? 'نهائي' : 'مسودة') + (m.date ? ' · ' + fmtD(m.date) : '') + '</small></div>' +
+        '<button type="button" class="btn sm' + (m.final ? '' : ' pri') + '" data-act="prepOpenMin" data-id="' + esc(m.id) + '">' + (m.final || !ed ? 'عرض' : 'راجع المحضر') + '</button></div>';
+    }).concat(sums.map(function (s) {
+      return '<div class="prep-r"><span class="prep-k">' + icon('call') + 'الاستدعاء</span><div class="prep-t"><b>' + esc((s.emp || {}).name || '') + ' · ' + esc(s.no || '') + '</b><small>' + esc(SUM_ST[s.status] || '') + (s.date ? ' · ' + dayName(s.date) + ' ' + fmtD(s.date) : '') + (s.time ? ' ' + esc(s.time) : '') + ' · ' + esc(sumWhere(s)) + (s.status === 'draft' ? ' · موعد مقترح، عدّله' : '') + '</small></div>' +
+        '<div class="row">' + (ed ? '<button type="button" class="btn sm' + (s.status === 'draft' ? ' pri' : '') + '" data-act="sumEdit" data-id="' + esc(s.id) + '">' + (s.status === 'draft' ? 'حدد الموعد' : 'تعديل') + '</button>' : '') + '<button type="button" class="btn sm" data-act="sumLetter" data-id="' + esc(s.id) + '">' + icon('file') + 'الخطاب</button></div></div>';
+    }));
+    $('#prepBox').innerHTML = '<div class="card prep">' + head('جاهز للمراجعة', 'جهّزها النظام من قراءة الطلب. راجع المحضر، وحدد موعد الاستدعاء، ثم اطبع الخطاب.') + rows.join('') +
+      (missing && ed ? '<div class="row" style="margin-top:10px"><button type="button" class="btn sm" data-act="prepCase">' + icon('spark') + 'جهّز الناقص</button></div>' : '') + '</div>';
+  }
+  var baseOverview = TAB.overview;
+  TAB.overview = function (c, b) {
+    baseOverview(c, b);
+    if (!$('#prepBox')) b.insertAdjacentHTML('afterbegin', '<div id="prepBox"></div>');
+    drawPrep(c);
+  };
+  var baseSaveCaseP = ACT.saveCase;
+  ACT.saveCase = async function (el) {
+    var wasNew = !!(formCase && formCase._new);
+    var r = await baseSaveCaseP.apply(this, arguments);
+    if (wasNew && formCase && formCase.id && !formCase._new && S.cases.get(formCase.id) && can('edit')) {
+      try { var m = await prepareCase(S.cases.get(formCase.id)); if (m.m || m.s) toast('فُتح التحقيق، وجهّزت مسودة المحضر والاستدعاء من قراءة الطلب'); refreshCaseView(); } catch (e) { logError('prep', e); }
+    }
+    return r;
   };
 
   /* شاشات المنع (مثل «ليس لديك دور») فيها زر خروج للدخول بحساب آخر */
