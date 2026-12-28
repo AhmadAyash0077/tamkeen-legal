@@ -2118,7 +2118,7 @@ async function uxBundleBuild(r,say){await libLoad(LIB.pdflib);await libLoad(LIB.
   return{blob:new Blob([await out.save()],{type:'application/pdf'}),info}}
 
 window.onerror=(m)=>{document.body.prepend(document.createTextNode('ERR '+m))};
-async function libLoad(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.append(s)})}
+async function libLoad(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error("load "+src));document.head.append(s)})}
 const LIB={pdf:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',pdfw:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',mammoth:'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js',xlsx:'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',h2c:'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',jspdf:'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',jszip:'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',docxp:'https://cdn.jsdelivr.net/npm/docx-preview@0.3.7/dist/docx-preview.min.js'};
 LIB.pdflib='https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js';
 const extOf=n=>(n.split('.').pop()||'').toLowerCase();
