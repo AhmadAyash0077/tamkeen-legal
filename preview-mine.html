@@ -253,7 +253,7 @@ const FAKE=[
  {ref:'j1k2l3',kind:'attest_doc',party:'متجر عينة',by:'موظف ثاني',at:'2026-12-25T08:00:00Z',files:['ورقة التصديق.pdf'],steps:[{t:'وصلت ورقة التصديق',ok:true},{t:'انسجّل تصديق الغرفة',ok:false}],cur:'التالي: انسجّل تصديق الغرفة',tone:'wait'}];
 window.supabase={createClient:()=>({rpc:async(n)=>({data:n==='wh_link_mine'?{status:'ok',items:FAKE}:n==='wh_link_att_list'?{status:'ok',items:[]}:{status:'ok'},error:null})})};
 if(!location.hash)location.hash='t='+'ab'.repeat(24);
-addEventListener('load',()=>setTimeout(()=>document.querySelector('[data-tab=mine]').click(),300));
+addEventListener('load',()=>setTimeout(()=>{document.querySelector('[data-tab=mine]').click();setTimeout(()=>document.querySelector('.mi details').open=true,400)},300));
 </script>
 <script>
 (() => {
@@ -545,7 +545,7 @@ addEventListener('load',()=>setTimeout(()=>document.querySelector('[data-tab=min
   let mineData = null, mineWho = 'me';
   const myRefs = () => { try { return JSON.parse(localStorage.getItem('tl_wh_refs') || '[]'); } catch (e) { return []; } };
   const norm = s => String(s || '').replace(/\s+/g, ' ').trim();
-  const fmtAt = v => { try { const d = new Date(v); return d.toLocaleDateString('en-GB', { timeZone: 'Asia/Riyadh' }).replace(/\//g, '-') + ' ' + d.toLocaleTimeString('ar-SA', { timeZone: 'Asia/Riyadh', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } };
+  const fmtAt = v => { try { const d = new Date(v); return d.toLocaleDateString('en-GB', { timeZone: 'Asia/Riyadh' }).replace(/\//g, '-') + ' ' + d.toLocaleTimeString('ar-SA-u-nu-latn', { timeZone: 'Asia/Riyadh', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } };
   function paintMine() {
     const list = $('mineList'); const all = (mineData || []);
     const refs = myRefs(), nm = norm($('sender').value);
