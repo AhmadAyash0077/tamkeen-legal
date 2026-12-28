@@ -6040,6 +6040,70 @@ function uxExcApprove(r,after){const fi=h('input',{type:'file',accept:'.pdf,.png
     S.readOnly?null:done?h('button',{class:'btn ghost sm',onclick:async()=>{if(!confirm('ترجع الملف لـ «بانتظار التعميد»؟'))return;const f=rec('contracts',r.id);const w=await writeDoc('contracts',r.id,{whException:{...f.whException,approvedAt:null,approvedBy:null,paper:null}},f.rev,{force:true});if(w&&w.ok){audit('إلغاء تسجيل التعميد','contracts',r.id,'');re()}}},'تراجع'):h('button',{class:'btn primary',onclick:()=>uxExcApprove(r,re)},'✓ وصل التعميد'));
   const ref=main.querySelector('#uxSgBox');if(ref)ref.after(box);else main.prepend(box)};const r0=v.refresh;v.refresh=f=>{r0(f);inject()};inject();return v}}
 
+/* ========== تنزيل ملف العميل كامل: كل أوراق الملف في PDF واحد بغلاف تمكين ========== */
+function uxBundleDocs(r){const bonds=contractBonds(r);const keys=new Set(['contracts:'+r.id,...bonds.map(b=>'bonds:'+b.id)]);
+  const latest=new Map();for(const d of recs('docs').filter(d=>(d.links||[]).some(k=>keys.has(k)))){const g=d.versionOf||d.id;const p=latest.get(g);if(!p||(d.versionNo||1)>(p.versionNo||1))latest.set(g,d)}
+  const papers=paperItems(r);let docs=[...latest.values()];
+  if(docs.some(d=>d.category===SIGNED_CAT||d.category===BOND_CAT||papers.includes(d.category)))docs=docs.filter(d=>d.category!==FULL_CAT);
+  const rank=d=>{const c=d.category||'';if(c===SIGNED_CAT)return 0;if(c===BOND_CAT)return 1;const i=papers.indexOf(c);if(i>=0)return 2+i;if(c===FULL_CAT)return 40;if(c===STMT_CAT)return 80;return 60};
+  docs.sort((a,b)=>rank(a)-rank(b)||(a.createdAt||'').localeCompare(b.createdAt||''));
+  const missing=[...(docs.some(d=>d.category===SIGNED_CAT||d.category===FULL_CAT)?[]:[SIGNED_CAT]),...papers.filter(p=>!docs.some(d=>d.category===p)&&!docs.some(d=>d.category===FULL_CAT)),...(needsBond(r)&&!bonds.length?['سند الأمر']:[])];
+  return{docs,bonds,missing}}
+const UXB_IMG=new Set(['png','jpg','jpeg','webp','gif']);
+async function uxBundleImg(bytes,ext){if(ext==='png')return{png:bytes};if(ext==='jpg'||ext==='jpeg')return{jpg:bytes};const bm=await createImageBitmap(new Blob([bytes]));const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);const b=await new Promise(res=>c.toBlob(res,'image/jpeg',.92));return{jpg:new Uint8Array(await b.arrayBuffer())}}
+function uxBundleCover(r,info){const NV='#1d2a5c',GD='#b8955a',LINE='#e4dccb',SOFT='#f7f3ea',GRN='#1f7a4a',RED='#b03a2e';const F='font-family:var(--sakkal)';
+  const box=(st,...k)=>h('div',{class:'abs',style:st},k);const S2=contractStage(r);const kind=uxCtKind(r);
+  const b=info.bonds[0];const bAmt=b&&b.amount!=null?b.amount:(r.bond_amount!=null?Number(r.bond_amount):null);
+  const chip=(l,v)=>v?h('div',{style:`display:flex;flex-direction:column;gap:2px;background:${SOFT};border:1px solid ${LINE};border-radius:12px;padding:8px 14px;min-width:120px`},h('span',{style:'font:700 11.5px var(--sakkal);color:#8a7a5a'},l),h('b',{style:`font:800 15px var(--sakkal);color:${NV}`},h('bdi',null,v))):null;
+  const kpi=(l,v,col)=>h('div',{style:`flex:1;background:#fff;border:1px solid ${LINE};border-top:4px solid ${col};border-radius:14px;padding:12px 10px;text-align:center`},h('div',{style:'font:700 12.5px var(--sakkal);color:#6b6b6b;margin-bottom:6px;white-space:nowrap'},l),h('div',{style:`font:800 22px/1.15 var(--sakkal);color:${col};white-space:nowrap`},v));
+  const parts=info.parts,many=parts.length>15,shown=many?parts.slice(0,14):parts;
+  const G='display:grid;grid-template-columns:34px 1fr 150px 70px;align-items:center';
+  const cell=(t,st='')=>h('div',{style:`padding:7px 10px;font:600 12.5px var(--sakkal);color:#222;${st}`},t);
+  const table=h('div',{style:`border:1px solid ${LINE};border-radius:10px;overflow:hidden`},h('div',{style:`${G};background:${NV}`},['#','الورقة','التصنيف','الصفحات'].map(t=>cell(t,'color:#fff;font-weight:700'))),
+    shown.map((p,i)=>h('div',{style:`${G};border-top:1px solid ${LINE};background:${i%2?SOFT:'#fff'}`},cell(h('bdi',{dir:'ltr'},String(i+1)),'color:'+GD+';font-weight:800'),cell(String(p.name||'').replace(/\.[a-z0-9]+$/i,'').slice(0,58),'white-space:nowrap;overflow:hidden;text-overflow:ellipsis'),cell(p.category||'أخرى','color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'),cell(h('bdi',{dir:'ltr'},p.from===p.to?String(p.from):`${p.from}–${p.to}`),'text-align:center'))),
+    many?h('div',{style:`border-top:1px solid ${LINE};padding:7px 10px;font:700 12px var(--sakkal);color:#777;text-align:center`},`و${parts.length-14} ورقة ثانية بعدها`):null);
+  const notes=[...info.missing.map(m=>['ناقص في الملف: '+m,RED]),...info.skipped.map(n=>['ما انضاف (صيغته Word أو Excel أو ما انفتح): '+n,'#a06a00'])].slice(0,6);
+  return h('div',{class:'a4',style:'background:#fff'},
+    box(`left:0;right:0;top:0;height:8px;background:linear-gradient(90deg,${GD},${NV})`),
+    box('left:-36px;top:735px;width:380px;height:255px;overflow:hidden;direction:ltr;opacity:.07',h('img',{src:LOGO,alt:'',style:'position:absolute;left:0;top:0;width:984px;max-width:none'})),
+    box(`left:60px;top:34px;${F}`,h('img',{src:LOGO,alt:'تمكين',style:'height:58px'})),
+    box(`right:60px;top:40px;text-align:right;${F}`,h('div',{style:`font:800 16px var(--sakkal);color:${NV}`},'إدارة الشؤون القانونية'),h('div',{style:'font:600 12.5px var(--sakkal);color:#777'},'شركة تمكين الدولية للأجهزة المنزلية')),
+    box(`left:60px;right:60px;top:112px;height:2px;background:${LINE}`),
+    box(`right:60px;left:60px;top:132px;${F}`,h('div',{style:`font:800 15px var(--sakkal);color:${GD}`},`ملف عميل ${kind} — النسخة الكاملة`),h('div',{style:`font:800 34px/1.25 var(--sakkal);color:${NV};margin-top:4px`},r.trade_name||'—'),
+      h('div',{style:'display:flex;gap:10px;flex-wrap:wrap;margin-top:14px'},chip('كود العميل',r.customer_code),chip('رقم العقد',r.ref_no),chip('تاريخ العقد',r.date?fmtG(r.date):''),chip('الفرع',r.branch),chip('السجل التجاري',r.cr_no))),
+    box(`right:60px;left:60px;top:318px;display:flex;gap:12px;${F}`,kpi('عدد الأوراق',h('bdi',{dir:'ltr'},String(parts.length)),NV),kpi('عدد الصفحات',h('bdi',{dir:'ltr'},String(info.total)),GD),kpi('مبلغ السند',bAmt!=null?[h('bdi',{dir:'ltr'},nf.format(bAmt)),h('span',{style:'font-size:12px;margin-inline-start:5px'},'ر.س')]:'—','#2d5bb3'),kpi('حالة الملف',S2.complete?'مكتمل':'ناقص',S2.complete?GRN:RED)),
+    box(`right:60px;left:60px;top:430px;${F}`,h('div',{style:`font:800 16px var(--sakkal);color:${NV};margin-bottom:8px`},'محتويات الملف'),table,
+      notes.length?h('div',{style:'margin-top:12px;display:flex;flex-direction:column;gap:5px'},notes.map(([t,c])=>h('div',{style:`font:700 12.5px var(--sakkal);color:${c};border-inline-start:3px solid ${c};padding:3px 10px;background:${SOFT};border-radius:6px`},t))):null),
+    box(`left:0;right:0;top:1063px;height:60px;background:${NV};color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 60px;${F};font:600 13px var(--sakkal)`,h('span',null,'تاريخ الإخراج: ',h('bdi',null,fmtG(todayISO()))),h('span',{style:`color:${GD}`},'المساعد القانوني — تمكين')))}
+async function uxBundleBuild(r,say){await libLoad(LIB.pdflib);await libLoad(LIB.h2c);const{PDFDocument}=window.PDFLib;const info=uxBundleDocs(r);
+  const out=await PDFDocument.create();const parts=[],skipped=[];let n=1;const A4=[595.28,841.89];
+  for(const [i,d] of info.docs.entries()){say(`جارٍ تجهيز الورقة ${i+1} من ${info.docs.length}…`);const ext=d.ext||extOf(d.name||'');
+    try{if(ext==='pdf'){const src=await PDFDocument.load(await assetBytes(d),{ignoreEncryption:true});const cp=await out.copyPages(src,src.getPageIndices());cp.forEach(p=>out.addPage(p));parts.push({name:d.name,category:d.category,from:n+1,to:n+cp.length});n+=cp.length}
+      else if(UXB_IMG.has(ext)){const im=await uxBundleImg(await assetBytes(d),ext);const e=im.png?await out.embedPng(im.png):await out.embedJpg(im.jpg);const pg=out.addPage(A4);const m=28,sc=Math.min((A4[0]-2*m)/e.width,(A4[1]-2*m)/e.height);const w=e.width*sc,hh=e.height*sc;pg.drawImage(e,{x:(A4[0]-w)/2,y:(A4[1]-hh)/2,width:w,height:hh});parts.push({name:d.name,category:d.category,from:n+1,to:n+1});n+=1}
+      else skipped.push(d.name)}catch(e){skipped.push(d.name)}}
+  info.parts=parts;info.skipped=skipped;info.total=n;say('جارٍ تجهيز الغلاف…');
+  const host=h('div',{class:'doc-host',style:'position:fixed;left:-30000px;top:0;zoom:1'},uxBundleCover(r,info));document.body.append(host);
+  try{try{await document.fonts.ready}catch(e){}await Promise.all([...host.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));const pg=host.querySelector('.a4');pg.style.boxShadow='none';
+    const c=await window.html2canvas(pg,{scale:2,backgroundColor:'#ffffff',useCORS:true});const jpg=await out.embedJpg(await (await fetch(c.toDataURL('image/jpeg',0.92))).arrayBuffer());const cv=out.insertPage(0,A4);cv.drawImage(jpg,{x:0,y:0,width:A4[0],height:A4[1]})}finally{host.remove()}
+  out.setTitle('ملف عميل — '+(r.trade_name||''));out.setCreator('المساعد القانوني — تمكين');
+  return{blob:new Blob([await out.save()],{type:'application/pdf'}),info}}
+function uxBundleOpen(id){const r=rec('contracts',id);if(!r)return;const info=uxBundleDocs(r);const msg=h('span',{class:'small',role:'status'});
+  const safe=s=>String(s||'').replace(/[\\/:*?"<>|]/g,' ').replace(/\s+/g,' ').trim();const fname=`ملف كامل - ${safe(r.trade_name)||'عميل'}${r.customer_code?' - '+safe(r.customer_code):''}.pdf`;
+  let P=null;const get=()=>P||(P=uxBundleBuild(r,t=>{msg.textContent=t}).then(x=>{msg.textContent=`جاهز: ${x.info.parts.length} ورقة، ${x.info.total} صفحة.`+(x.info.skipped.length?` ما انضاف ${x.info.skipped.length}.`:'');audit('تنزيل الملف كامل','contracts',r.id,r.trade_name||'');return x}).catch(e=>{P=null;msg.textContent='تعذر تجهيز الملف: '+(e.message||e.code||e);throw e}));
+  const run=(btn,fn)=>async()=>{btn.disabled=true;try{await fn((await get()).blob)}catch(e){if(e&&e.name==='AbortError')msg.textContent='';}finally{btn.disabled=false}};
+  const share=h('button',{class:'btn primary'},icon('upload'),'مشاركة PDF');share.onclick=run(share,async blob=>{const f=new File([blob],fname,{type:'application/pdf'});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else{await saveFile(fname,blob);msg.textContent='جهازك ما يدعم المشاركة المباشرة، فنزّلت الملف.'}});
+  const view=h('button',{class:'btn'},icon('eye'),'فتح الملف');view.onclick=run(view,async blob=>{const u=URL.createObjectURL(blob);const w=window.open(u,'_blank');if(!w)msg.textContent='المتصفح منع فتح نافذة جديدة. جرّب «مشاركة PDF».';setTimeout(()=>URL.revokeObjectURL(u),120000)});
+  const save=h('button',{class:'btn'},icon('download'),'حفظ PDF');save.onclick=run(save,blob=>saveFile(fname,blob));
+  const li=info.docs.map((d,i)=>h('div',{class:'ux-law-li'},h('b',null,`${i+1}. `,d.name),h('small',null,d.category||'أخرى')));
+  const body=h('div',null,h('p',{class:'small muted'},`يجمع كل أوراق «${r.trade_name||''}» في ملف PDF واحد، وأوله غلاف تمكين فيه محتويات الملف وأرقام الصفحات.`),
+    info.missing.length?h('div',{class:'banner warn'},'ناقص في الملف: '+info.missing.join('، ')):null,
+    info.docs.length?h('div',{class:'list',style:'max-height:38vh;overflow:auto;margin:8px 0'},li):h('div',{class:'empty'},'ما فيه أوراق مرفوعة في هذا الملف.'),
+    h('div',{class:'row',style:'margin-top:8px'},share,view,save,msg));
+  if(info.docs.length)setTimeout(()=>get().catch(()=>{}),200);else[share,view,save].forEach(b=>b.disabled=true);
+  uxModal('تنزيل الملف كامل',body,[])}
+{const _vdB=viewDetail;viewDetail=function(mod,id){const v=_vdB(mod,id);if(mod!=='contracts')return v;const inject=()=>{v.el.querySelector('#uxBundleBar')?.remove();const r=rec('contracts',id);if(!r)return;const main=v.el.querySelector('.mainc');if(!main)return;const n=uxBundleDocs(r).docs.length;
+  main.prepend(h('div',{id:'uxBundleBar',class:'panel',style:'display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap'},h('div',null,h('b',null,'📦 الملف كامل'),h('div',{class:'small muted'},n?`${n} ورقة في PDF واحد بغلاف تمكين`:'ما فيه أوراق مرفوعة بعد')),h('button',{class:'btn primary',disabled:n?null:true,onclick:()=>uxBundleOpen(id)},icon('download'),'تنزيل الملف كامل')))};const r0=v.refresh;v.refresh=f=>{r0(f);inject()};inject();return v}}
+
 /* ========== 8) موظف المطابقة: ملفات الجملة × طلبات التنفيذ ========== */
 const UXMT={TYPE:new Set('مؤسسه شركه محل مركز متجر فرع ورشه معرض مكتب'.split(' ')),
   GEN:new Set('للتجاره التجاريه تجاريه للاجهزه الاجهزه اجهزه المنزليه منزليه الالكترونيه الكترونيه الكهربائيه للالكترونيات للتكييف التكييف والتبريد للتبريد والتكييف المحدوده محدوده ذات مسؤوليه شخص واحد للمقاولات العامه للخدمات للادوات وشريكه وشركاه لتجاره الجمله والتجزئه'.split(' '))};
