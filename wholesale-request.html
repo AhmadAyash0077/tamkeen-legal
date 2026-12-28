@@ -133,6 +133,27 @@ form.is-exc [data-cnt]::after{content:' · اختيارية (عليه استثن
 .f input,.f textarea{min-width:0;max-width:100%}
 html{overflow-x:hidden}
 [hidden]{display:none!important}
+
+.tabs.t4{grid-template-columns:repeat(4,1fr)}.tabs.t4 .tab{font-size:13px}
+@media (max-width:430px){.tabs.t4{grid-template-columns:repeat(2,1fr)}}
+.mine{display:flex;flex-direction:column;gap:10px}
+.mi{padding:14px;border-radius:16px;background:rgba(0,0,0,.3);border:1px solid var(--line)}
+.mi .r1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mi .kd{font-size:11.5px;font-weight:700;color:var(--mut);border:1px solid var(--line);padding:3px 8px;border-radius:999px}
+.mi .meta{font-size:12px;color:var(--mut);margin-top:4px}
+.trk{display:flex;gap:4px;margin:12px 0 8px;direction:rtl}
+.trk i{flex:1;height:7px;border-radius:9px;background:rgba(230,235,242,.12)}
+.trk i.ok{background:linear-gradient(90deg,#b6f5df,var(--mint));box-shadow:0 0 10px rgba(124,230,192,.35)}
+.trk i.now{background:rgba(230,235,242,.38);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.45}}
+.stt{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:800;padding:6px 10px;border-radius:10px;background:rgba(230,235,242,.08)}
+.stt.ok{color:var(--mint);background:rgba(124,230,192,.1)}.stt.bad{color:var(--coral);background:rgba(255,122,144,.1)}
+.mi .note{font-size:12.5px;margin-top:8px;padding:7px 10px;border-radius:10px;background:rgba(255,200,120,.08);color:#ffd59a;border:1px solid rgba(255,200,120,.2)}
+.mi details{margin-top:8px}.mi summary{cursor:pointer;font-size:12.5px;color:var(--mut);list-style:none}.mi summary::-webkit-details-marker{display:none}
+.mi .fls{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.mi .fls span{font-size:12px;padding:5px 9px;border-radius:9px;background:rgba(255,255,255,.05);border:1px solid var(--line);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mi .sts{margin-top:8px;display:flex;flex-direction:column;gap:5px;font-size:12.5px}.mi .sts div{display:flex;gap:8px;align-items:center;color:var(--mut)}.mi .sts div.ok{color:var(--txt)}
+.mi .sts b{width:18px;height:18px;border-radius:50%;display:inline-grid;place-items:center;font-size:11px;background:rgba(230,235,242,.1)}.mi .sts div.ok b{background:var(--mint);color:#04130d}
+.mine-top{display:flex;gap:8px;align-items:center;margin-bottom:10px}.mine-top .seg{flex:1;margin:0}.mine-top .rl{border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--mut);font:inherit;font-weight:700;padding:12px 14px;border-radius:14px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -153,13 +174,14 @@ html{overflow-x:hidden}
   <div id="invalid" class="card state" hidden><div class="badge no">🔒</div><h2>الرابط غير صالح أو موقوف</h2><p>اطلب رابطًا جديدًا من الشؤون القانونية.</p></div>
 
   <div id="app" hidden>
-    <div class="tabs" role="tablist">
+    <div class="tabs t4" role="tablist">
       <button class="tab on" type="button" data-tab="new" role="tab">طلب جديد</button>
       <button class="tab" type="button" data-tab="bond" role="tab">تحديث سند</button>
       <button class="tab" type="button" data-tab="att" role="tab">بانتظار التصديق<span class="cnt" id="attCnt" hidden></span></button>
+      <button class="tab" type="button" data-tab="mine" role="tab">طلباتي<span class="cnt" id="mineCnt" hidden></span></button>
     </div>
 
-    <div class="card">
+    <div class="card" id="meCard">
       <div class="head"><span class="num">👤</span><h2>بياناتك</h2><small>تنحفظ على جهازك</small></div>
       <div class="row">
         <div class="f"><input type="text" id="sender" maxlength="100" autocomplete="name" placeholder=" "><label for="sender">اسمك <span class="req">*</span></label></div>
@@ -200,6 +222,15 @@ html{overflow-x:hidden}
       <div class="card" data-sendbox></div>
     </form>
 
+    <!-- طلباتي -->
+    <div id="fMine" hidden>
+      <div class="card">
+        <div class="head"><span class="num">📂</span><h2>طلباتي ووين وصلت</h2><small id="mineSub"></small></div>
+        <div class="mine-top"><div class="seg" id="mineWho"><button type="button" data-v="me" class="on">اللي أرسلتها</button><button type="button" data-v="all">كل طلبات القسم</button></div><button type="button" class="rl" id="mineRl" aria-label="تحديث">↻</button></div>
+        <div class="mine" id="mineList"><div class="empty">جارٍ التحميل…</div></div>
+      </div>
+    </div>
+
     <!-- بانتظار التصديق -->
     <div id="fAtt" hidden>
       <div class="card">
@@ -210,7 +241,7 @@ html{overflow-x:hidden}
     </div>
   </div>
 
-  <div id="ok" class="card state" hidden><div class="badge ok">✓</div><h2 id="okT">وصل الطلب</h2><p>استلمته الشؤون القانونية، وبيتواصلون معك إذا احتاجوا شي.</p><div class="ref">رقم الطلب <b id="ref"></b></div><br><button class="ghost" id="again" type="button">طلب جديد</button></div>
+  <div id="ok" class="card state" hidden><div class="badge ok">✓</div><h2 id="okT">وصل الطلب</h2><p>استلمته الشؤون القانونية، وبيتواصلون معك إذا احتاجوا شي.</p><div class="ref">رقم الطلب <b id="ref"></b></div><br><button class="ghost" id="again" type="button">طلب جديد</button> <button class="ghost" id="track" type="button">📂 تابعه في «طلباتي»</button></div>
   <div class="foot">شركة تمكين الدولية للأجهزة المنزلية — الشؤون القانونية</div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -366,7 +397,7 @@ html{overflow-x:hidden}
     const btn = el('button', 'send shine', label); btn.type = 'submit';
     const bar = el('div', 'bar'); const bi = el('i'); bar.append(bi);
     const msg = el('div', 'msg'); msg.setAttribute('role', 'status');
-    host.append(btn, bar, msg, el('div', 'note', 'الصفحة للإرسال فقط، وما تعرض أي بيانات.'));
+    host.append(btn, bar, msg, el('div', 'note', 'بعد الإرسال تقدر تتابع طلبك من «طلباتي».'));
     return { btn, say: (t, bad) => { msg.textContent = t || ''; msg.className = 'msg' + (bad ? ' bad' : ''); }, bar: p => { bar.style.display = p == null ? 'none' : 'block'; bi.style.width = (p || 0) + '%'; } };
   }
 
@@ -390,6 +421,8 @@ html{overflow-x:hidden}
     } catch (err) { ui.say('تعذر الإرسال. تأكد من الإنترنت وحاول مرة ثانية.', true); ui.btn.disabled = false; return null; }
   }
   function done(data, title, after) {
+    try { const rs = JSON.parse(localStorage.getItem('tl_wh_refs') || '[]'); if (data.ref && !rs.includes(data.ref)) { rs.unshift(data.ref); localStorage.setItem('tl_wh_refs', JSON.stringify(rs.slice(0, 200))); } } catch (e) {}
+    $('track').onclick = () => { after(); show('ok', false); show('app', true); openTab('mine'); window.scrollTo({ top: 0 }); };
     $('ref').textContent = data.ref || ''; $('okT').textContent = title;
     show('app', false); show('ok', true); window.scrollTo({ top: 0, behavior: 'smooth' });
     $('again').onclick = () => { after(); show('ok', false); show('app', true); window.scrollTo({ top: 0 }); };
@@ -497,13 +530,60 @@ html{overflow-x:hidden}
     } catch (e) { list.replaceChildren(el('div', 'empty', 'تعذر الاتصال. حدّث الصفحة.')); }
   }
 
+  // ===== طلباتي: كل طلب انرسل من الرابط، بأوراقه، ووين وصل =====
+  const KIND = { wholesale: 'طلب جديد', bond_update: 'تحديث سند', attest_doc: 'ورقة تصديق' };
+  let mineData = null, mineWho = 'me';
+  const myRefs = () => { try { return JSON.parse(localStorage.getItem('tl_wh_refs') || '[]'); } catch (e) { return []; } };
+  const norm = s => String(s || '').replace(/\s+/g, ' ').trim();
+  const fmtAt = v => { try { const d = new Date(v); return d.toLocaleDateString('en-GB', { timeZone: 'Asia/Riyadh' }).replace(/\//g, '-') + ' ' + d.toLocaleTimeString('ar-SA-u-nu-latn', { timeZone: 'Asia/Riyadh', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } };
+  function paintMine() {
+    const list = $('mineList'); const all = (mineData || []);
+    const refs = myRefs(), nm = norm($('sender').value);
+    const mine = all.filter(it => refs.includes(it.ref) || (nm && norm(it.by) === nm));
+    const items = mineWho === 'me' ? mine : all;
+    const open = mine.filter(it => it.tone === 'wait').length;
+    $('mineCnt').hidden = !open; $('mineCnt').textContent = open;
+    $('mineSub').textContent = items.length ? items.length + ' طلب' : '';
+    if (!items.length) { list.replaceChildren(el('div', 'empty', mineWho === 'me' ? (all.length ? 'ما لقيت طلبات باسمك. اكتب اسمك في «بياناتك» نفس ما أرسلت فيه، أو افتح «كل طلبات القسم».' : 'ما أرسلت طلبات من هذا الرابط بعد.') : 'ما فيه طلبات من هذا الرابط بعد.')); return; }
+    list.replaceChildren(...items.map(it => {
+      const box = el('div', 'mi'); const r1 = el('div', 'r1');
+      r1.append(el('span', 'nm', it.party || 'منشأة'), el('span', 'kd', KIND[it.kind] || 'طلب'), el('span', 'rf', it.ref || ''));
+      const meta = el('div', 'meta', [fmtAt(it.at), it.by ? 'أرسله ' + it.by : ''].filter(Boolean).join(' · '));
+      const steps = it.steps || []; const firstNo = steps.findIndex(s => !s.ok);
+      const trk = el('div', 'trk'); steps.forEach((s, i) => trk.append(el('i', s.ok ? 'ok' : (i === firstNo && it.tone === 'wait' ? 'now' : ''))));
+      const stt = el('span', 'stt ' + (it.tone || ''), it.cur || '');
+      box.append(r1, meta, trk, stt);
+      if (it.exc) box.append(el('div', 'note', '⚠️ ' + it.exc));
+      if (it.missing && it.missing.length) box.append(el('div', 'note', 'الناقص وقت الإرسال: ' + it.missing.join('، ')));
+      const det = el('details'); const fl = it.files || [];
+      det.append(el('summary', '', '▾ الأوراق (' + fl.length + ') والمراحل'));
+      const fls = el('div', 'fls'); fl.forEach(n => fls.append(el('span', '', '📄 ' + n)));
+      const sts = el('div', 'sts'); steps.forEach((s, i) => { const d = el('div', s.ok ? 'ok' : ''); d.append(el('b', '', s.ok ? '✓' : String(i + 1)), el('span', '', s.t)); sts.append(d); });
+      det.append(fl.length ? fls : el('div', 'fn', 'ما فيه أوراق مرفقة.'), sts); box.append(det);
+      return box;
+    }));
+  }
+  async function loadMine() {
+    const list = $('mineList');
+    try {
+      const { data, error } = await sb.rpc('wh_link_mine', { p_token: token });
+      if (error || !data || data.status !== 'ok') { if (!mineData) list.replaceChildren(el('div', 'empty', 'تعذر تحميل الطلبات.')); return; }
+      mineData = data.items || []; paintMine();
+    } catch (e) { if (!mineData) list.replaceChildren(el('div', 'empty', 'تعذر الاتصال. حدّث الصفحة.')); }
+  }
+  $('mineWho').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { mineWho = b.dataset.v; $('mineWho').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); paintMine(); }));
+  $('mineRl').addEventListener('click', () => { $('mineList').replaceChildren(el('div', 'empty', 'جارٍ التحديث…')); loadMine(); });
+
   // التبويبات
-  const panes = { new: 'fNew', bond: 'fBond', att: 'fAtt' };
-  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
-    Object.entries(panes).forEach(([k, id]) => { $(id).hidden = k !== t.dataset.tab; });
-    if (t.dataset.tab === 'att') loadAtt();
-  }));
+  const panes = { new: 'fNew', bond: 'fBond', att: 'fAtt', mine: 'fMine' };
+  function openTab(k) {
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x.dataset.tab === k));
+    Object.entries(panes).forEach(([p, id]) => { $(id).hidden = p !== k; });
+    $('meCard').hidden = k === 'mine';
+    if (k === 'att') loadAtt();
+    if (k === 'mine') loadMine();
+  }
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => openTab(t.dataset.tab)));
 
   async function check() {
     if (!/^[0-9a-f]{48}$/.test(token) || !sb) { show('checking', false); show('invalid', true); return; }
@@ -511,7 +591,7 @@ html{overflow-x:hidden}
       const { data, error } = await sb.rpc('wh_link_get', { p_token: token });
       show('checking', false);
       if (error || !data || data.status !== 'ok') { show('invalid', true); return; }
-      show('app', true); loadAtt();
+      show('app', true); loadAtt(); loadMine();
     } catch (e) { $('checking').querySelector('.loading').textContent = 'تعذر الاتصال. تأكد من الإنترنت وحدّث الصفحة.'; }
   }
   check();
