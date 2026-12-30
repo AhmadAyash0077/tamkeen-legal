@@ -3,7 +3,7 @@
 (function(root){
 'use strict';
 const ORGS=[['gov','مجلس الوزراء','scale','#e6c174'],['saso','الجودة والمواصفات','check','#64d2ff'],['misa','الاستثمار والإقامة المميزة','layers','#30d158'],['sama','البنك المركزي (مؤسسة النقد)','coins','#ffc46b'],['sdaia','سدايا وحماية البيانات','shield','#a78bfa'],['hrsd','مكتب العمل','briefcase','#5ac8fa'],['mc','وزارة التجارة','book','#ff9f6b'],['moj','القضاء والتنفيذ','scale','#8eb9ef'],['gen','ضرائب وبلديات وأنظمة عامة','list','#9aa3b2']];
-const SRC={hrsd:['وزارة الموارد البشرية والتنمية الاجتماعية','الملف الرسمي'],moj:['البوابة القانونية — وزارة العدل','البوابة القانونية'],mc:['وزارة التجارة','وزارة التجارة'],uqn:['جريدة أم القرى','أم القرى'],misa:['وزارة الاستثمار','وزارة الاستثمار']};
+const SRC={hrsd:['وزارة الموارد البشرية والتنمية الاجتماعية','الملف الرسمي'],moj:['البوابة القانونية — وزارة العدل','البوابة القانونية'],mc:['وزارة التجارة','وزارة التجارة'],uqn:['جريدة أم القرى','أم القرى'],misa:['وزارة الاستثمار','وزارة الاستثمار'],ncar:['المركز الوطني للوثائق والمحفوظات','المركز الوطني للوثائق'],pr:['مركز الإقامة المميزة','موقع المركز'],sdaia:['الهيئة السعودية للبيانات والذكاء الاصطناعي','موقع سدايا']};
 const srcOf=L=>SRC[L.src]||(L.custom?['مصدر مضاف','المصدر']:['هيئة الخبراء بمجلس الوزراء','هيئة الخبراء']);
 const PENDING='لم يُعمل به بعد';
 /* حالة النظام في يوم معيّن: يبدأ في تاريخ نفاذه ويُلغى في تاريخ إلغائه بدون تدخل */
@@ -19,7 +19,7 @@ if(typeof module==='object'&&module.exports){module.exports=api;return}
 
 let B=null,busy=null;
 const today=()=>todayISO();
-async function ready(){if(B&&UXL.data)return B;if(!busy)busy=(async()=>{await uxLawsLoad();const m=await fetch('laws/basis.json?v=20261230').then(r=>{if(!r.ok)throw new Error('تعذر تحميل الأساس النظامي');return r.json()});B=m.types;return B})();try{return await busy}catch(e){busy=null;throw e}}
+async function ready(){if(B&&UXL.data)return B;if(!busy)busy=(async()=>{await uxLawsLoad();const m=await fetch('laws/basis.json?v=20261230b').then(r=>{if(!r.ok)throw new Error('تعذر تحميل الأساس النظامي');return r.json()});B=m.types;return B})();try{return await busy}catch(e){busy=null;throw e}}
 {const _load=uxLawsLoad;uxLawsLoad=async function(p){const d=await _load(p);applyDates(d.laws,today(),UXLX.cfg?.st);return d}}
 const copyText=async t=>{try{await navigator.clipboard.writeText(t);toast('نُسخت المواد مع مصادرها')}catch(e){toast('تعذر النسخ')}};
 const loadErr=e=>h('div',{class:'banner bad'},'تعذر تحميل المكتبة: '+(e.message||e));
