@@ -141,11 +141,21 @@
     try { await Promise.all(['400 16px Tajawal', '700 16px Tajawal', '800 16px Tajawal'].map(f => document.fonts.load(f, 'طلب التنفيذ'))); await document.fonts.ready; } catch (e) {}
   }
 
+  // الشعار كبيانات داخل الصفحة، عشان اللوحة ما تنقفل لو الصورة جت من عنوان ثاني
+  let logoP = null;
+  const logoData = () => logoP || (logoP = fetch('icons/tamkeen-logo.png').then(r => r.ok ? r.blob() : Promise.reject(new Error('logo')))
+    .then(b => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result)); fr.onerror = rej; fr.readAsDataURL(b); }))
+    .catch(() => { logoP = null; return ''; }));
   async function pdfBlob(a4) {
     await load(CDN.h2c); await load(CDN.jspdf); await fonts();
     await Promise.all([...a4.querySelectorAll('img')].map(i => i.decode ? i.decode().catch(() => {}) : 0));
     const host = el('div'); host.style.cssText = 'position:fixed;left:-30000px;top:0';
-    const cp = a4.cloneNode(true); cp.style.transform = 'none'; host.append(cp); document.body.append(host);
+    const cp = a4.cloneNode(true); cp.style.transform = 'none';
+    const lg = await logoData();
+    cp.querySelectorAll('img').forEach(i => { if (lg) i.src = lg; else i.remove(); });
+    cp.querySelectorAll('.xf-wm').forEach(w => { if (lg) w.style.backgroundImage = 'url("' + lg + '")'; else w.remove(); });
+    host.append(cp); document.body.append(host);
+    await Promise.all([...cp.querySelectorAll('img')].map(i => i.decode ? i.decode().catch(() => {}) : 0));
     try {
       const c = await window.html2canvas(cp, { scale: 2, backgroundColor: '#ffffff', useCORS: true, windowWidth: 840, windowHeight: 1180 });
       const { jsPDF } = window.jspdf; const pdf = new jsPDF({ orientation: 'p', unit: 'pt', format: 'a4', compress: true });
