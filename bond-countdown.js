@@ -6,12 +6,15 @@
   const safe=(f,d)=>{try{return f()}catch(e){console.warn('bond-countdown',e);return d}};
   const addDays=(iso,n)=>{const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
   const bondWord=n=>n===1?'سند واحد':n===2?'سندين':n<=10?n+' سندات':n+' سند';
+  /* التوقيع يُحسب للسند الحالي بس (بعد التجديد يرجع ينتظر توقيع) */
+  const signed=c=>typeof uxBondSigned==='function'?uxBondSigned(c):!!(c.stages&&c.stages.bondSignedAt);
   const dayWord=n=>n===1?'يوم':n===2?'يومين':n<=10?n+' أيام':n+' يوم';
 
   function items(){
     return recs('contracts').filter(c=>{
-      if(!c||c.deleted||!uxIsWhole(c)||c.status==='ساري')return false;
-      if(c.stages&&c.stages.bondSignedAt)return false;
+      if(!c||c.deleted||!uxIsWhole(c))return false;
+      if(c.status==='ساري'&&!(c.bondLog||[]).length)return false;/* ساري بدون تجديد: سنده القديم موقّع */
+      if(signed(c))return false;
       const t=String(c.bond_type||'');if(!/إلكتروني|نافذ/.test(t))return false;
       const g=dateG(c.bond_date);if(!g)return false;
       const left=daysUntil(addDays(g,DAYS));return left>=-KEEP&&left<=DAYS;
@@ -67,6 +70,27 @@
 @keyframes bcdIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes bcdPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,107,129,.45)}50%{box-shadow:0 0 0 8px rgba(255,107,129,0)}}
 @media print{.bcd{display:none}}`))}
+
+  /* داخل ملف العميل: كم باقي على السند */
+  function fileBox(c){
+    if(!c||c.deleted||!uxIsWhole(c))return null;const g=dateG(c.bond_date);if(!g)return null;
+    const nafith=/إلكتروني|نافذ/.test(String(c.bond_type||''));
+    if(nafith&&!signed(c)){const exp=addDays(g,DAYS),left=daysUntil(exp);const gone=left<0;const lv=gone?'gone':left<=1?'hot':left<=3?'warn':'ok';
+      const used=gone?DAYS:Math.min(DAYS,Math.max(0,DAYS-left));
+      return h('div',{id:'bcdFile',class:'panel bcd-card bcd-'+lv,style:'cursor:default;--i:0'},
+        h('span',{class:'bcd-ring',style:'--p:'+Math.round(used/DAYS*100)},h('b',null,gone?'⛔':String(left)),h('small',null,gone?'انتهى':left===0?'آخر يوم':left===1?'يوم باقي':left===2?'يومين باقية':'أيام باقية')),
+        h('span',{class:'bcd-txt'},h('b',null,'⏳ سند نافذ بانتظار التوقيع'),h('small',null,'بتاريخ '+safe(()=>fmtG(g),g)+' · ينتهي '+safe(()=>fmtG(exp),exp)),
+          h('em',null,gone?'انتهى من '+dayWord(-left)+' — يلزم سند جديد':left===0?'ينتهي اليوم — وقّعه الحين':'باقي '+dayWord(left)+' عشان يتوقّع')))}
+    const R=safe(()=>bondRule(),null);if(!R||!R.enabled)return null;const exp=safe(()=>addYearsISO(g,R.years),null);if(!exp)return null;const left=daysUntil(exp);
+    const lv=left<0?'gone':left<=60?'hot':left<=180?'warn':'ok';const span=n=>n>=365?(Math.round(n/36.5)/10)+' سنة':n>=60?Math.round(n/30.4)+' شهر':dayWord(n);
+    return h('div',{id:'bcdFile',class:'panel bcd-card bcd-'+lv,style:'cursor:default;--i:0'},
+      h('span',{class:'bcd-ring',style:'--p:'+Math.max(0,Math.min(100,Math.round((1-left/(R.years*365))*100)))},h('b',{style:'font-size:15px'},left<0?'⛔':span(left).split(' ')[0]),h('small',null,left<0?'انتهى':span(left).split(' ').slice(1).join(' ')||'باقي')),
+      h('span',{class:'bcd-txt'},h('b',null,'🗓️ مدة السند'),h('small',null,'بتاريخ '+safe(()=>fmtG(g),g)+' · ينتهي '+safe(()=>fmtG(exp),exp)),
+        h('em',null,left<0?'انتهت مدته من '+span(-left):'باقي '+span(left))))}
+  /* الملف يُحمّل قبل البرنامج، فالربط بصفحة الملف يصير بعد ما يكتمل تحميل الصفحة */
+  addEventListener('DOMContentLoaded',()=>{if(typeof viewDetail==='function'){const _vdBc=viewDetail;viewDetail=function(mod,id){const v=_vdBc(mod,id);if(mod!=='contracts')return v;
+    const inject=()=>{safe(()=>{v.el.querySelector('#bcdFile')?.remove();const c=rec('contracts',id);const main=v.el.querySelector('.mainc');if(!c||!main)return;css();const b=fileBox(c);if(!b)return;const ref=main.querySelector('#uxBundleBar');if(ref)ref.after(b);else main.prepend(b)},null)};
+    const r0=v.refresh;v.refresh=f=>{r0(f);inject()};inject();return v}}});
 
   let busy=false;
   function mount(){if(busy)return;busy=true;try{

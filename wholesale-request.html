@@ -285,12 +285,44 @@ html{overflow-x:hidden}
     if (!blob) throw new Error('img');
     return new File([blob], 'img.jpg', { type: 'image/jpeg' });
   }
+  // تصغير ملف PDF كبير داخل الجهاز: كل صفحة تتحول صورة أخف، بنفس مقاس الصفحة
+  const LIBS = { pdf: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', pdfw: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js', lib: 'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js' };
+  const loadJs = src => new Promise((res, rej) => { if (document.querySelector('script[data-src="' + src + '"]')) return res(); const sc = document.createElement('script'); sc.src = src; sc.dataset.src = src; sc.onload = res; sc.onerror = () => rej(new Error('lib')); document.head.append(sc); });
+  async function squeezePdf(file, target, say) {
+    await loadJs(LIBS.pdf); await loadJs(LIBS.lib); window.pdfjsLib.GlobalWorkerOptions.workerSrc = LIBS.pdfw;
+    const buf = new Uint8Array(await file.arrayBuffer());
+    const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+    const tries = [[1600, 0.72], [1300, 0.62], [1100, 0.5], [900, 0.42]];
+    let best = file;
+    for (const [W, q] of tries) {
+      const out = await window.PDFLib.PDFDocument.create();
+      for (let i = 1; i <= pdf.numPages; i++) {
+        if (say) say('جارٍ تصغير الملف… صفحة ' + i + ' من ' + pdf.numPages);
+        const pg = await pdf.getPage(i); const v0 = pg.getViewport({ scale: 1 }); const vp = pg.getViewport({ scale: Math.min(3, W / v0.width) });
+        const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+        const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+        await pg.render({ canvasContext: x, viewport: vp }).promise;
+        const b = await new Promise(r => c.toBlob(r, 'image/jpeg', q)); c.width = c.height = 0;
+        const img = await out.embedJpg(new Uint8Array(await b.arrayBuffer()));
+        out.addPage([v0.width, v0.height]).drawImage(img, { x: 0, y: 0, width: v0.width, height: v0.height });
+      }
+      const f = new File([await out.save()], file.name, { type: 'application/pdf' });
+      if (f.size < best.size) best = f;
+      if (best.size <= target) break;
+    }
+    try { pdf.destroy(); } catch (e) {}
+    if (say) say('');
+    return best;
+  }
   async function prep(raw, say) {
     let f;
     try { f = await shrink(raw); } catch (e) { say('ما قدرت أقرأ الصورة. صوّرها مرة ثانية أو أرسلها PDF.', true); return null; }
     const type = f.type === 'application/pdf' || /\.pdf$/i.test(f.name) ? 'application/pdf' : f.type;
     if (!['application/pdf', 'image/jpeg', 'image/png', 'image/webp'].includes(type)) { say('نوع الملف غير مدعوم. أرسل PDF أو صورة.', true); return null; }
-    if (f.size > MAX_ONE) { say('الملف أكبر من 5 ميجا. صغّره أو قسّمه.', true); return null; }
+    if (type === 'application/pdf' && f.size > 3.5 * 1024 * 1024) {
+      try { f = await squeezePdf(f, 3.5 * 1024 * 1024, say); } catch (e) { /* يبقى الأصل */ }
+    }
+    if (f.size > MAX_ONE) { say('الملف كبير حتى بعد التصغير (' + kb(f.size) + '). قسّمه لملفين أو صوّره.', true); return null; }
     return new File([f], 'x', { type });
   }
 
@@ -403,8 +435,18 @@ html{overflow-x:hidden}
 
   async function submit(payload, files, ui) {
     if (!files.length && !payload.exception) { ui.say('ارفع الأوراق.', true); return null; }
-    const total = files.reduce((a, f) => a + f.size, 0);
-    if (total > MAX_ALL) { ui.say('مجموع الأوراق أكبر من 15 ميجا. احذف بعضها أو أرسلها في طلبين.', true); return null; }
+    let total = files.reduce((a, f) => a + f.size, 0);
+    if (total > MAX_ALL) {
+      // يصغّر أكبر ملفات PDF لين يدخل المجموع في الحد
+      files = files.slice(); ui.btn.disabled = true;
+      for (const i of files.map((f, i) => i).sort((a, b) => files[b].size - files[a].size)) {
+        if (total <= MAX_ALL) break;
+        const f = files[i]; if (f.type !== 'application/pdf' || f.size < 600 * 1024) continue;
+        try { const sq = await squeezePdf(f, Math.max(400 * 1024, f.size - (total - MAX_ALL) - 200 * 1024), ui.say); if (sq.size < f.size) { total -= f.size - sq.size; files[i] = new File([sq], f.name, { type: 'application/pdf' }); } } catch (e) { /* يبقى */ }
+      }
+      ui.btn.disabled = false;
+      if (total > MAX_ALL) { ui.say('مجموع الأوراق أكبر من 15 ميجا حتى بعد التصغير. أرسلها في طلبين.', true); return null; }
+    }
     ui.btn.disabled = true; ui.say('جارٍ تجهيز الأوراق…'); ui.bar(8);
     try {
       const out = [];

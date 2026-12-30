@@ -19,7 +19,7 @@
       if(!m.length&&safe(()=>uxNeedsGuarantor(c),false))m.push('كفيل ضامن (المبلغ 150 ألف فأكثر)');
     }else if(n===2){
       if(!safe(()=>uxIsBondUpdate(c),false)&&!st.chamberAt)m.push('تصديق الغرفة');
-      if(!st.bondSignedAt)m.push('توقيع السند');
+      if(!(typeof uxBondSigned==='function'?uxBondSigned(c):st.bondSignedAt))m.push('توقيع السند');
     }else if(n===3){
       const sg=safe(()=>uxStages(c),{});
       if(!sg.hasSigned)m.push('رفع العقد الموقّع');

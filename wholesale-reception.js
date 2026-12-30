@@ -126,11 +126,15 @@
     if (!res || !res.ok) return { ok: false };
     try { if (typeof uxRefRemember === 'function') await uxRefRemember(rec1); } catch (e) { /* رقم الملف التالي اختياري */ }
     audit('استقبال طلب جملة', 'contracts', id, fields.trade_name || '');
-    const byCat = new Map();
-    for (const d of docs) { if (!byCat.has(d.cat)) byCat.set(d.cat, []); byCat.get(d.cat).push(d.file); }
-    for (const [cat, files] of byCat) await uploadFiles(files, ['contracts:' + id], report || (() => {}), cat === 'أخرى' ? '' : cat);
-    // نسخة واحدة كاملة من الأوراق فوق الأوراق المنفصلة
-    try { if (typeof root.__whMergePdf === 'function') { const m = await root.__whMergePdf(docs.map(d => d.file), fields.trade_name || ''); if (m) await uploadFiles([m], ['contracts:' + id], report || (() => {}), root.__whMergedCat || 'أوراق العميل مجمّعة'); } } catch (e) { /* الجمع اختياري */ }
+    if (typeof root.__paperUpload === 'function') {
+      // نفس النوع في ملف واحد، وفوقها نسخة مكتملة بنفس الترتيب اللي رتبته
+      await root.__paperUpload(docs.map(d => ({ file: d.file, cat: d.cat })), ['contracts:' + id], report || (() => {}), fields.trade_name || '');
+    } else {
+      const byCat = new Map();
+      for (const d of docs) { if (!byCat.has(d.cat)) byCat.set(d.cat, []); byCat.get(d.cat).push(d.file); }
+      for (const [cat, files] of byCat) await uploadFiles(files, ['contracts:' + id], report || (() => {}), cat === 'أخرى' ? '' : cat);
+      try { if (typeof root.__whMergePdf === 'function') { const m = await root.__whMergePdf(docs.map(d => d.file), fields.trade_name || ''); if (m) await uploadFiles([m], ['contracts:' + id], report || (() => {}), root.__whMergedCat || 'أوراق العميل مجمّعة'); } } catch (e) { /* الجمع اختياري */ }
+    }
     return { ok: true, id };
   }
 
@@ -172,7 +176,7 @@
         const r = await create(msg.value, fields, d.docs, m => { if (typeof m === 'string') status.textContent = m; }, pre && pre.exception ? { exception: true, inboxId: pre.inboxId, missing: pre.missing } : null);
         if (r.ok) { if (pre && pre.inboxId && typeof root.__inboxLink === 'function') { try { await root.__inboxLink(pre.inboxId, 'contracts/' + r.id); } catch (e) { /* الربط يعاد من «مهامي» */ } } toast('انفتح ملف الجملة في المرحلة ١'); dlg.close(); location.hash = '#contracts-' + r.id; } else { go.disabled = false; status.textContent = 'تعذر إنشاء الملف، حاول مرة ثانية.'; }
       } }, icon('check'), 'افتح الملف');
-      review.replaceChildren(h('h3', { style: 'margin:10px 0 4px' }, 'البيانات المستخرجة (راجعها وعدّلها)'), grid, h('h3', { style: 'margin:10px 0 4px' }, 'الأوراق'), h('div', { class: 'tw', style: 'overflow-x:auto' }, h('table', null, h('thead', null, h('tr', null, h('th', null, 'الملف'), h('th', null, 'نوع الورقة'))), h('tbody', null, typeSel))), miss, dupBox, h('div', { class: 'row', style: 'margin-top:8px' }, go));
+      review.replaceChildren(h('h3', { style: 'margin:10px 0 4px' }, 'البيانات المستخرجة (راجعها وعدّلها)'), grid, h('h3', { style: 'margin:10px 0 4px' }, 'الأوراق (رتّبها وغيّر نوعها)'), typeof root.__paperList === 'function' ? root.__paperList(d.docs, [...REQUIRED, 'هوية المفوض الأول', 'هوية المفوض الثاني', 'هوية الكفيل الضامن', 'عقد التأسيس', 'سند لأمر أو ضمان', 'نموذج الاعتماد الداخلي'], refreshMissing) : h('div', { class: 'tw', style: 'overflow-x:auto' }, h('table', null, h('thead', null, h('tr', null, h('th', null, 'الملف'), h('th', null, 'نوع الورقة'))), h('tbody', null, typeSel))), miss, dupBox, h('div', { class: 'row', style: 'margin-top:8px' }, go));
     };
     const readBtn = h('button', { class: 'btn primary', onclick: async () => {
       if (state.busy) return; if (!state.files.length && !msg.value.trim()) { status.textContent = 'ألصق الرسالة أو اختر الملفات.'; return; }
