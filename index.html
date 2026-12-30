@@ -5744,7 +5744,7 @@ function uxLibrarianPanel(){const box=h('section',{class:'ux-panel',style:'--pc:
   const canW=!S.readOnly&&S.me?.canEdit!==false;
   (async()=>{body.replaceChildren(h('div',{class:'ux-loading'},h('i'),'جارٍ تجهيز المكتبة…'));let d;try{d=await uxLawsLoad()}catch(e){body.replaceChildren(h('div',{class:'banner bad'},'تعذر تحميل المكتبة'));return}const ch=await uxLxChanges();paint(ch)})();
   function paint(ch){const d=UXL.data;const off=d.laws.filter(L=>!L.custom&&!L.extra);const ext=d.laws.filter(L=>L.extra);const st=k=>off.filter(L=>L.st===k).length;const cust=d.laws.filter(L=>L.custom);const hid=d.laws.filter(L=>L.hidden);
-    const kpi=h('div',{class:'ux-bk-stat'},[['book','أنظمة هيئة الخبراء',uxN(off.length)],['briefcase','لوائح مكتب العمل (الموارد البشرية)',uxN(ext.filter(L=>L.src==='hrsd').length)],['scale','لوائح وزارة العدل',uxN(ext.filter(L=>L.src==='moj').length)],['coins','لوائح وزارة التجارة',uxN(ext.filter(L=>L.src==='mc').length)],['layers','أم القرى ووزارة الاستثمار',uxN(ext.filter(L=>['uqn','misa'].includes(L.src)).length)],['check','سارية',uxN(st('ساري'))],['history','ملغاة',uxN(st('لاغي'))],['plus','لوائح أضفتها',uxN(cust.length)],['calendar','آخر مزامنة مع هيئة الخبراء',(ch?.at||d.at||'').slice(0,10)||'—']].map(([ic,t,v])=>h('div',null,icon(ic),h('small',null,t),h('b',null,v))));
+    const kpi=h('div',{class:'ux-bk-stat'},[['book','أنظمة هيئة الخبراء',uxN(off.length)],['briefcase','لوائح مكتب العمل (الموارد البشرية)',uxN(ext.filter(L=>L.src==='hrsd').length)],['scale','لوائح وزارة العدل',uxN(ext.filter(L=>L.src==='moj').length)],['coins','لوائح وزارة التجارة',uxN(ext.filter(L=>L.src==='mc').length)],['layers','أم القرى وجهات رسمية أخرى',uxN(ext.filter(L=>['uqn','misa','ncar','pr','sdaia'].includes(L.src)).length)],['check','سارية',uxN(st('ساري'))],['history','ملغاة',uxN(st('لاغي'))],['plus','لوائح أضفتها',uxN(cust.length)],['calendar','آخر مزامنة مع هيئة الخبراء',(ch?.at||d.at||'').slice(0,10)||'—']].map(([ic,t,v])=>h('div',null,icon(ic),h('small',null,t),h('b',null,v))));
     const chBox=h('div',{class:'ux-lx-ch'},h('h3',{class:'ux-subh'},icon('refresh'),'آخر التغييرات من هيئة الخبراء'),ch&&(ch.added?.length||ch.repealed?.length||ch.amended?.length)?h('div',null,
       ...[['added','أنظمة ولوائح جديدة','ok'],['amended','أنظمة تعدّلت','warn'],['repealed','أنظمة أُلغيت','bad']].filter(([k])=>ch[k]?.length).map(([k,t,c])=>h('details',{class:'ux-det',open:k!=='amended'},h('summary',null,h('span',{class:'pill '+c},String(ch[k].length)),' ',t),h('div',{class:'ux-laws-list'},ch[k].map(x=>h('a',{class:'ux-law-li',href:'#law~'+x.id},h('b',null,x.t),x.note?h('small',null,x.note):null)))))):h('p',{class:'small muted'},ch?.note||'لا تغييرات مسجلة بعد. يقارن أمين المكتبة الأنظمة مع موقع هيئة الخبراء عند كل مزامنة، ويسجل هنا الجديد والمعدّل والملغى.'));
     const custList=h('div',{class:'ux-laws-list'},cust.length?cust.map(L=>h('div',{class:'ux-law-li ux-lx-row'},h('a',{href:'#law~'+L.id},h('b',null,L.t),h('small',null,[L.k,L.st,L.a.length+' مادة'].join(' · '))),canW?h('button',{class:'ux-icon-btn danger','aria-label':'حذف اللائحة',onclick:()=>delCustom(L)},icon('trash')):null)):[h('p',{class:'small muted'},'ما أضفت لوائح بعد.')]);
@@ -7260,7 +7260,7 @@ boot().then(()=>{if(db)try{sessionStorage.removeItem('tl_boot_retry')}catch(e){}
 
 </script>
 
-<script src="legal-basis.js?v=1"></script>
+<script src="legal-basis.js?v=2"></script>
 <script src="legal-memory-core.js?v=1"></script>
 <script src="legal-memory.js?v=1"></script>
 <script src="eissar.js?v=1"></script>
