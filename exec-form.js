@@ -173,7 +173,7 @@
         const blob = await pdfBlob(a4); const name = 'طلب تنفيذ - ' + (safeName(d.trade) || 'عميل') + '.pdf';
         const url = URL.createObjectURL(blob); const a = el('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 60000); msg.textContent = '✓ جاهز: ' + name;
-      } catch (e) { msg.textContent = 'تعذر تجهيز الملف. جرّب «طباعة» واختر حفظ PDF.'; }
+      } catch (e) { msg.textContent = 'ERR ' + (e && (e.message || e)); }
       bPdf.disabled = false;
     };
     return { close, el: a4 };
