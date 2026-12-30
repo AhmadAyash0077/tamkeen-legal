@@ -64,11 +64,11 @@
 .xf-sig{grid-template-columns:repeat(4,1fr)}
 .xf-sig .xf-l{justify-content:center;text-align:center}
 .xf-sig .nm{justify-content:center;color:#8a85a8;font-size:12.5px;min-height:34px}
-.xf-sig .sp{min-height:104px}
+.xf-sig .sp{min-height:150px}
 .xf-end{grid-template-columns:150px 1fr 150px 1fr}
 .xf-why{align-items:flex-start;line-height:1.7;white-space:pre-wrap;font-size:13.5px}
-.xf-notes{margin:14px 6px 0;padding:0 18px 0 0;font-size:13.5px;font-weight:700;color:#2a1f6b;line-height:1.9}
-.xf-notes li::marker{color:#8f7cf5}
+.xf-notes{margin:16px 6px 0;font-size:13.5px;font-weight:700;color:#2a1f6b;line-height:1.9}
+.xf-notes div{display:flex;gap:8px}.xf-notes b{color:#8f7cf5}
 .xf-ft{position:absolute;left:38px;right:38px;bottom:26px;border-top:2px solid #e3defb;padding-top:12px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#5b5680;direction:ltr}
 .xf-ft b{font-size:13.5px;color:#2a1f6b}
 .xf-ft .r{text-align:right}.xf-ft .l{text-align:left}
@@ -105,8 +105,8 @@
 
     const amt = el('div', 'xf-g xf-amt');
     const col = (head, body) => { const w = el('div'); w.style.cssText = 'display:grid;grid-template-rows:40px 1fr'; const hh = L(head); hh.style.justifyContent = 'center'; w.append(hh, body); return w; };
-    const why = V(d.reason, 'xf-why'); why.style.minHeight = '120px';
-    const sp = el('div', 'xf-c'); sp.style.minHeight = '80px';
+    const why = V(d.reason, 'xf-why'); why.style.minHeight = '150px';
+    const sp = el('div', 'xf-c'); sp.style.minHeight = '110px';
     amt.append(L('المبلغ المطلوب لم يتم السداد'), V(money(d.unpaid)), col('اسم مقدم الطلب', V(d.requester)),
       L('سبب رفع الطلب'), why, col('توقيع مقدم الطلب', sp));
     a4.append(amt);
@@ -126,7 +126,7 @@
     end.append(L('تم رفع الطلب بتاريخ'), V(day(d.filed)), L('رقم طلب التنفيذ'), V(d.req_no));
     a4.append(end);
 
-    const ul = el('ul', 'xf-notes'); ul.append(el('li', '', 'قرار 34 مدته 5 ايام بعد ذلك يصدر قرار 46'), el('li', '', 'قرار 46 يتم إيقاف خدمات المنفذ ضده الى ان يتم السداد'));
+    const ul = el('div', 'xf-notes'); ['قرار 34 مدته 5 ايام بعد ذلك يصدر قرار 46', 'قرار 46 يتم إيقاف خدمات المنفذ ضده الى ان يتم السداد'].forEach(t => { const r = el('div'); r.append(el('b', '', '•'), el('span', '', t)); ul.append(r); });
     a4.append(ul);
 
     const ft = el('div', 'xf-ft');
@@ -159,7 +159,6 @@
     try {
       const c = await window.html2canvas(cp, { scale: 2, backgroundColor: '#ffffff', useCORS: true, windowWidth: 840, windowHeight: 1180 });
       const { jsPDF } = window.jspdf; const pdf = new jsPDF({ orientation: 'p', unit: 'pt', format: 'a4', compress: true });
-      { const im = document.createElement('img'); im.src = c.toDataURL('image/jpeg', 0.8); im.id = 'dbgimg'; im.style.cssText = 'width:100%;border:3px solid red'; document.querySelector('.xf-ov').prepend(im); }
       pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pdf.internal.pageSize.getWidth(), pdf.internal.pageSize.getHeight());
       return pdf.output('blob');
     } finally { host.remove(); }
@@ -184,7 +183,7 @@
         const blob = await pdfBlob(a4); const name = 'طلب تنفيذ - ' + (safeName(d.trade) || 'عميل') + '.pdf';
         const url = URL.createObjectURL(blob); const a = el('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 60000); msg.textContent = '✓ جاهز: ' + name;
-      } catch (e) { msg.textContent = 'ERR ' + (e && (e.message || e)); }
+      } catch (e) { msg.textContent = 'تعذر تجهيز الملف. جرّب «طباعة» واختر حفظ PDF.'; }
       bPdf.disabled = false;
     };
     return { close, el: a4 };
