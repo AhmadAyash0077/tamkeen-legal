@@ -1,0 +1,230 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>
+body{background:#11141b;color:#eef;font-family:system-ui,"Noto Sans Arabic",sans-serif;padding:16px}
+.btn{border:1px solid #556;background:#222838;color:#fff;border-radius:10px;padding:8px 12px;font:inherit;cursor:pointer}.btn.primary{background:#3a6df0;border:0}.btn.ghost{background:transparent}.btn.sm{padding:5px 10px;font-size:13px}
+.small{font-size:13px}.muted{opacity:.7}dialog{background:#1a1f2b;color:#eef;border:1px solid #445;border-radius:16px;max-width:620px;width:94vw}
+.ux-modal{width:min(760px,94vw);max-height:90vh;padding:0;border:1px solid var(--line);border-radius:22px;background:var(--surface);color:var(--ink);box-shadow:0 40px 90px -30px rgb(0 0 0 / .6);overflow:hidden;display:flex;flex-direction:column}
+.ux-modal[open]{display:flex;animation:uxPop .25s var(--ux-ease)}
+.ux-modal::backdrop{background:rgb(5 8 20 / .55);backdrop-filter:blur(3px)}
+.ux-modal-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.ux-modal-h h2{font-size:1.08rem}
+.ux-modal-b{padding:18px 20px;overflow-y:auto;flex:1}
+.ux-modal-f{display:flex;gap:8px;padding:14px 20px;border-top:1px solid var(--line);background:var(--surface-2)}
+.ux-modal-f').prepend(h('button',{class:'btn primary',onclick:async e=>{e.currentTarget.disabled=true;const patch={}
+.ux-modal')].pop();if(!dlg)return;const body=dlg.querySelector('.ux-cb-ed');if(!body)return;
+  const saveBtn=[...dlg.querySelectorAll('.ux-modal-f .btn.primary')].pop();const st={f:b0?.action?.f||'',v:b0?.action?.v||'',mode:b0?.action?.mode||'ask'}
+
+</style></head><body><h3>تجربة ترتيب الأوراق والتصغير</h3><div id="st" style="direction:rtl;line-height:1.8"></div><pre id="out" style="direction:ltr;white-space:pre-wrap"></pre>
+<script>
+function h(tag,props,...kids){
+  const el=document.createElement(tag);let val;
+  if(props)for(const[k,v]of Object.entries(props)){
+    if(v==null||v===false)continue;
+    if(k==='class')el.className=v;
+    else if(k==='value')val=v;
+    else if(k==='checked')el.checked=!!v;
+    else if(k==='style')el.style.cssText=v;
+    else if(k.startsWith('on')&&typeof v==='function')el.addEventListener(k.slice(2),v);
+    else el.setAttribute(k,v===true?'':String(v));
+  }
+  for(const c of kids.flat(Infinity)){if(c==null||c===false)continue;el.append(c.nodeType?c:document.createTextNode(String(c)));}
+  if(val!==undefined)el.value=val;
+  return el;
+}
+function uxModal(title,body,actions){const dlg=h('dialog',{class:'ux-modal',dir:'rtl'},h('div',{class:'ux-modal-h'},h('h2',null,title),h('button',{type:'button',class:'ux-icon-btn','aria-label':'إغلاق',onclick:()=>dlg.close()},icon('x'))),h('div',{class:'ux-modal-b'},body),actions?h('div',{class:'ux-modal-f'},actions):null);dlg.addEventListener('close',()=>dlg.remove());document.body.append(dlg);dlg.showModal();return dlg}
+function libLoad(src){return new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`)){const s=document.querySelector(`script[src="${src}"]`);if(s.dataset.ok)return res();s.addEventListener('load',()=>res());s.addEventListener('error',rej);return}const s=h('script',{src});s.onload=()=>{s.dataset.ok=1;res()};s.onerror=()=>rej(new Error('تعذر تحميل المكتبة'));document.head.append(s)})}
+const LIB={pdf:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',pdfw:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',pdflib:'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js'};
+async function pdfLib(){await libLoad(LIB.pdf);await libLoad(LIB.pdfw);window.pdfjsLib.GlobalWorkerOptions.workerSrc=LIB.pdfw;return window.pdfjsLib}
+function icon(){return document.createTextNode('')}
+const UP=[];async function uploadFiles(files,links,report,cat){for(const f of files)UP.push({f,cat})}
+(()=>{
+  window.__whMergePdf = async function (files, title, fname) {
+    const ok = files.filter(f => /pdf$/i.test(f.type || '') || /\.pdf$/i.test(f.name) || /^image\//.test(f.type || ''));
+    if (ok.length < 2 || typeof libLoad !== 'function' || typeof LIB === 'undefined' || !LIB.pdflib) return null;
+    await libLoad(LIB.pdflib);
+    const { PDFDocument } = window.PDFLib; const out = await PDFDocument.create();
+    const toJpeg = async f => { const bmp = await createImageBitmap(f); const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0); const b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.88)); return new Uint8Array(await b.arrayBuffer()); };
+    let pages = 0;
+    for (const f of ok) {
+      try {
+        const buf = new Uint8Array(await f.arrayBuffer());
+        if (/pdf$/i.test(f.type || '') || /\.pdf$/i.test(f.name)) {
+          const src = await PDFDocument.load(buf, { ignoreEncryption: true });
+          const cp = await out.copyPages(src, src.getPageIndices()); cp.forEach(pg => out.addPage(pg)); pages += cp.length;
+        } else {
+          const img = /png$/i.test(f.type) ? await out.embedPng(buf) : /jpe?g$/i.test(f.type) ? await out.embedJpg(buf) : await out.embedJpg(await toJpeg(f));
+          const W = 595, H = 842, m = 28, k = Math.min((W - 2 * m) / img.width, (H - 2 * m) / img.height, 1.5);
+          const w = img.width * k, hh = img.height * k; const pg = out.addPage([W, H]); pg.drawImage(img, { x: (W - w) / 2, y: (H - hh) / 2, width: w, height: hh }); pages++;
+        }
+      } catch (e) { /* ورقة ما انقرأت تبقى منفصلة فقط */ }
+    }
+    if (!pages) return null;
+    const bytes = await out.save();
+    const name = fname || ('أوراق العميل كاملة' + (title ? ' — ' + String(title).replace(/[\\/:*?"<>|]/g, ' ').slice(0, 60) : '') + '.pdf');
+    return new File([bytes], name, { type: 'application/pdf' });
+  };
+
+  window.__whMergedCat='أوراق العميل مجمّعة';
+})();
+</script>
+<script>/* ترتيب الأوراق قبل ما تنحفظ في ملف العميل: كل ورقة بصورتها ونوعها، وأنت ترتبها وتغيّر نوعها.
+   الأوراق المتشابهة (نفس النوع) تنجمع في ملف PDF واحد، وفوقها نسخة واحدة مكتملة بنفس ترتيبك. */
+(function (root) {
+  'use strict';
+  const OTHER = 'أخرى';
+  const isPdf = f => /pdf$/i.test(f.type || '') || /\.pdf$/i.test(f.name || '');
+  const isImg = f => /^image\//.test(f.type || '') || /\.(png|jpe?g|webp|gif)$/i.test(f.name || '');
+  const mergeable = f => isPdf(f) || isImg(f);
+  const safe = s => String(s || '').replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  const KEYS = [[/سجل|cr\b/i, 'السجل التجاري'], [/كفيل|ضامن/, 'هوية الكفيل الضامن'], [/مفوض\s*(ال)?ثاني/, 'هوية المفوض الثاني'], [/مفوض/, 'هوية المفوض الأول'],
+    [/هوي|إقامة|اقامة|id\b/i, 'الهوية الوطنية للشخص المسؤول'], [/رخص|بلدي/, 'رخصة النشاط التجاري (بلدي)'], [/ضريب|vat/i, 'شهادة ضريبة القيمة المضافة'],
+    [/عنوان/, 'إثبات العنوان الوطني'], [/محل|واجهة|shop/i, 'صورة المحل'], [/تأسيس|تاسيس/, 'عقد التأسيس'], [/سند|نافذ/, 'سند لأمر أو ضمان'],
+    [/اعتماد/, 'نموذج الاعتماد الداخلي'], [/زكا/, 'شهادة الزكاة'], [/عقد/, 'العقد الموقّع']];
+  root.__paperGuess = (name, cats) => { const n = String(name || ''); for (const [re, c] of KEYS) if (re.test(n) && (!cats || cats.includes(c))) return c; return ''; };
+
+  async function thumb(f) {
+    try {
+      if (isImg(f)) return URL.createObjectURL(f);
+      if (isPdf(f) && typeof pdfLib === 'function') {
+        const pdfjs = await pdfLib(); const pdf = await pdfjs.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+        const pg = await pdf.getPage(1); const v0 = pg.getViewport({ scale: 1 }); const vp = pg.getViewport({ scale: 140 / v0.width });
+        const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+        const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+        await pg.render({ canvasContext: x, viewport: vp }).promise; const n = pdf.numPages; try { pdf.destroy(); } catch (e) {}
+        return { src: c.toDataURL('image/jpeg', 0.8), pages: n };
+      }
+    } catch (e) { /* بدون صورة */ }
+    return null;
+  }
+  function css() {
+    if (document.getElementById('psCss')) return;
+    document.head.append(h('style', { id: 'psCss' }, `
+.ps{display:flex;flex-direction:column;gap:8px}
+.ps-row{display:grid;grid-template-columns:62px 1fr auto;gap:10px;align-items:center;padding:8px;border-radius:14px;border:1px solid rgba(130,140,180,.32);background:rgba(127,127,127,.05)}
+.ps-th{width:62px;height:78px;border-radius:8px;background:#fff center/cover no-repeat;border:1px solid rgba(130,140,180,.35);position:relative;overflow:hidden;display:grid;place-items:center;font-size:22px}
+.ps-th small{position:absolute;bottom:2px;inset-inline-end:3px;font-size:10px;background:rgba(0,0,0,.65);color:#fff;border-radius:6px;padding:0 4px}
+.ps-mid{min-width:0;display:flex;flex-direction:column;gap:5px}
+.ps-mid b{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
+.ps-mid select{font:inherit;padding:6px 8px;border-radius:9px;border:1px solid rgba(130,140,180,.45);background:transparent;color:inherit;max-width:100%}
+.ps-mid select.unk{border-color:#ff9f0a}
+.ps-btns{display:flex;flex-direction:column;gap:4px}
+.ps-btns button{width:32px;height:26px;border-radius:8px;border:1px solid rgba(130,140,180,.4);background:transparent;color:inherit;cursor:pointer;font-size:13px;line-height:1}
+.ps-btns button:disabled{opacity:.3;cursor:default}
+.ps-sum{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.ps-sum span{font-size:12px;padding:4px 9px;border-radius:999px;border:1px solid rgba(130,140,180,.35)}
+.ps-sum span.m{border-color:#30d158;color:#30d158}
+.ps-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px}`));
+  }
+
+  /* القائمة: [{file, cat}] تتعدل مكانها. cats: الأنواع المتاحة بالترتيب. */
+  root.__paperList = function (list, cats, onChange) {
+    css();
+    const all = [...new Set([...(cats || []), OTHER])];
+    const box = h('div', { class: 'ps' }); const sum = h('div', { class: 'ps-sum' });
+    const thumbs = new Map();
+    const paintSum = () => {
+      const g = new Map(); for (const it of list) g.set(it.cat || OTHER, (g.get(it.cat || OTHER) || 0) + 1);
+      sum.replaceChildren(...[...g].map(([c, n]) => h('span', { class: n > 1 ? 'm' : '' }, n > 1 ? `${c}: ${n} ← ملف واحد` : c)));
+    };
+    const paint = () => {
+      box.replaceChildren(...list.map((it, i) => {
+        const th = h('div', { class: 'ps-th' }, isPdf(it.file) ? '📄' : '🖼️');
+        const t = thumbs.get(it.file);
+        const put = v => { if (!v) return; const src = typeof v === 'string' ? v : v.src; th.style.backgroundImage = `url("${src}")`; th.textContent = ''; if (v.pages > 1) th.append(h('small', null, v.pages + ' ص')); };
+        if (t) t.then(put); else { const p = thumb(it.file); thumbs.set(it.file, p); p.then(put); }
+        const sel = h('select', { 'aria-label': 'نوع الورقة', class: it.cat ? '' : 'unk' }, [h('option', { value: '' }, 'اختر النوع…'), ...all.map(c => h('option', { value: c, selected: it.cat === c }, c))]);
+        sel.onchange = () => { it.cat = sel.value; sel.classList.toggle('unk', !sel.value); paintSum(); onChange && onChange(); };
+        const mv = d => () => { const j = i + d; if (j < 0 || j >= list.length) return; [list[i], list[j]] = [list[j], list[i]]; paint(); onChange && onChange(); };
+        const del = () => { list.splice(i, 1); paint(); onChange && onChange(); };
+        return h('div', { class: 'ps-row' }, th, h('div', { class: 'ps-mid' }, h('b', { title: it.file.name }, it.file.name), sel),
+          h('div', { class: 'ps-btns' }, h('button', { type: 'button', title: 'فوق', disabled: i === 0 || null, onclick: mv(-1) }, '▲'), h('button', { type: 'button', title: 'تحت', disabled: i === list.length - 1 || null, onclick: mv(1) }, '▼'), h('button', { type: 'button', title: 'شيلها', onclick: del }, '✕')));
+      }));
+      paintSum();
+    };
+    const sortBtn = h('button', { type: 'button', class: 'btn sm', onclick: () => { const ord = c => { const k = all.indexOf(c || OTHER); return k < 0 ? 999 : k; }; list.sort((a, b) => ord(a.cat) - ord(b.cat)); paint(); onChange && onChange(); } }, '↕ رتّبها حسب النوع');
+    paint();
+    return h('div', null, h('div', { class: 'ps-top' }, sortBtn, h('span', { class: 'small muted' }, 'غيّر نوع أي ورقة، ورتّبها بالأسهم. نفس النوع ينجمع في ملف واحد.')), box, sum);
+  };
+
+  /* نافذة الترتيب: ترجع القائمة المرتبة أو null إذا ألغيت */
+  root.__paperSort = function (files, opts) {
+    opts = opts || {};
+    const cats = opts.cats || [];
+    const list = files.map(f => ({ file: f, cat: (opts.guess && opts.guess(f.name)) || root.__paperGuess(f.name, [...cats, OTHER]) || '' }));
+    return new Promise(res => {
+      let done = false; const msg = h('p', { class: 'small', role: 'status' });
+      const ok = h('button', { class: 'btn primary', onclick: () => { if (!list.length) { msg.textContent = 'ما فيه أوراق.'; return; } if (list.some(x => !x.cat)) { msg.textContent = 'اختر نوع كل ورقة (المعلّم بالبرتقالي).'; return; } done = true; dlg.close(); res(list); } }, '✓ احفظها بهذا الترتيب');
+      const body = h('div', null, opts.intro ? h('p', { class: 'small muted' }, opts.intro) : null, root.__paperList(list, cats, () => { msg.textContent = ''; }), msg);
+      const dlg = uxModal(opts.title || 'رتّب الأوراق', body, [h('button', { class: 'btn ghost', onclick: () => dlg.close() }, 'إلغاء'), ok]);
+      dlg.addEventListener('close', () => { if (!done) res(null); });
+    });
+  };
+
+  /* يحفظ الأوراق في الملف: نفس النوع في PDF واحد، وفوقها نسخة مكتملة بنفس الترتيب */
+  root.__paperUpload = async function (list, links, report, title, opts) {
+    opts = opts || {}; const say = report || (() => {}); let bad = false;
+    const rep = (m, c) => { if (c === 'bad') bad = true; say(m, c); };
+    const groups = new Map();
+    for (const it of list) { const c = it.cat || OTHER; if (!groups.has(c)) groups.set(c, []); groups.get(c).push(it.file); }
+    for (const [cat, fs] of groups) {
+      const mg = fs.filter(mergeable), rest = fs.filter(f => !mergeable(f));
+      let one = null;
+      if (mg.length > 1 && typeof root.__whMergePdf === 'function') { try { say(`جارٍ جمع «${cat}» في ملف واحد…`); one = await root.__whMergePdf(mg, title, `${safe(cat)}${title ? ' - ' + safe(title) : ''}.pdf`); } catch (e) { one = null; } }
+      const up = one ? [one, ...rest] : fs;
+      await uploadFiles(up, links, rep, cat === OTHER ? '' : cat);
+    }
+    if (opts.full !== false && typeof root.__whMergePdf === 'function') {
+      const mg = list.map(x => x.file).filter(mergeable);
+      if (mg.length > 1) { try { say('جارٍ تجهيز النسخة المكتملة…'); const m = await root.__whMergePdf(mg, title); if (m) await uploadFiles([m], links, rep, root.__whMergedCat || 'أوراق العميل مجمّعة'); } catch (e) { /* النسخة المكتملة اختيارية */ } }
+    }
+    return !bad;
+  };
+})(window);
+</script>
+<script>
+(()=>{
+  const LIBS = { pdf: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', pdfw: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js', lib: 'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js' };
+  const loadJs = src => new Promise((res, rej) => { if (document.querySelector('script[data-src="' + src + '"]')) return res(); const sc = document.createElement('script'); sc.src = src; sc.dataset.src = src; sc.onload = res; sc.onerror = () => rej(new Error('lib')); document.head.append(sc); });
+  async function squeezePdf(file, target, say) {
+    await loadJs(LIBS.pdf); await loadJs(LIBS.lib); window.pdfjsLib.GlobalWorkerOptions.workerSrc = LIBS.pdfw;
+    const buf = new Uint8Array(await file.arrayBuffer());
+    const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+    const tries = [[1600, 0.72], [1300, 0.62], [1100, 0.5], [900, 0.42]];
+    let best = file;
+    for (const [W, q] of tries) {
+      const out = await window.PDFLib.PDFDocument.create();
+      for (let i = 1; i <= pdf.numPages; i++) {
+        if (say) say('جارٍ تصغير الملف… صفحة ' + i + ' من ' + pdf.numPages);
+        const pg = await pdf.getPage(i); const v0 = pg.getViewport({ scale: 1 }); const vp = pg.getViewport({ scale: Math.min(3, W / v0.width) });
+        const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+        const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+        await pg.render({ canvasContext: x, viewport: vp }).promise;
+        const b = await new Promise(r => c.toBlob(r, 'image/jpeg', q)); c.width = c.height = 0;
+        const img = await out.embedJpg(new Uint8Array(await b.arrayBuffer()));
+        out.addPage([v0.width, v0.height]).drawImage(img, { x: 0, y: 0, width: v0.width, height: v0.height });
+      }
+      const f = new File([await out.save()], file.name, { type: 'application/pdf' });
+      if (f.size < best.size) best = f;
+      if (best.size <= target) break;
+    }
+    try { pdf.destroy(); } catch (e) {}
+    if (say) say('');
+    return best;
+  }
+
+window.__sq=squeezePdf;
+})();
+const $=id=>document.getElementById(id);const log=t=>$('out').textContent+=t+'\n';
+async function mkPdf(n,label,noise){await libLoad(LIB.pdflib);const d=await PDFLib.PDFDocument.create();for(let i=0;i<n;i++){const p=d.addPage([595,842]);p.drawRectangle({x:30,y:30,width:535,height:782,borderColor:PDFLib.rgb(.2,.3,.7),borderWidth:4});p.drawText(label+' p'+(i+1),{x:180,y:420,size:30});
+ if(noise){const c=document.createElement('canvas');c.width=2400;c.height=3200;const x=c.getContext('2d');const im=x.createImageData(2400,3200);for(let k=0;k<im.data.length;k++)im.data[k]=(Math.random()*255)|0;x.putImageData(im,0,0);x.fillStyle='#000';x.font='120px sans-serif';x.fillText('PAGE '+(i+1),400,800);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',0.95));const j=await d.embedJpg(new Uint8Array(await b.arrayBuffer()));p.drawImage(j,{x:40,y:300,width:515,height:500})}}
+ return new Uint8Array(await d.save())}
+async function mkImg(label,type){const c=document.createElement('canvas');c.width=800;c.height=500;const x=c.getContext('2d');x.fillStyle='#cfe0ff';x.fillRect(0,0,800,500);x.fillStyle='#123';x.font='48px sans-serif';x.fillText(label,120,260);const b=await new Promise(r=>c.toBlob(r,type,.9));return b}
+(async()=>{try{
+ const fs=[new File([await mkPdf(2,'CR-A')],'السجل التجاري 1.pdf',{type:'application/pdf'}),new File([await mkImg('ID','image/jpeg')],'هوية المالك.jpg',{type:'image/jpeg'}),new File([await mkPdf(1,'CR-B')],'سجل صفحة ثانية.pdf',{type:'application/pdf'}),new File([await mkImg('SHOP','image/png')],'صورة المحل.png',{type:'image/png'}),new File([await mkPdf(1,'VAT')],'ورقة.pdf',{type:'application/pdf'})];
+ window.__done=window.__paperSort(fs,{title:'رتّب أوراق «مؤسسة تجربة»',cats:['السجل التجاري','الهوية الوطنية للشخص المسؤول','رخصة النشاط التجاري (بلدي)','شهادة ضريبة القيمة المضافة','إثبات العنوان الوطني','صورة المحل'],intro:'تجربة ببيانات وهمية'});
+ const list=await window.__done; if(!list){log('cancelled');return}
+ await window.__paperUpload(list,['contracts:x'],m=>{},'مؤسسة تجربة');
+ for(const u of UP){let pages='-';if(/pdf/.test(u.f.type)){const d=await PDFLib.PDFDocument.load(await u.f.arrayBuffer());pages=d.getPageCount()}log(u.cat+' | '+u.f.name+' | pages='+pages)}
+ log('--- squeeze test');const big=new File([await mkPdf(3,'BIG',true)],'big.pdf',{type:'application/pdf'});log('before '+(big.size/1048576).toFixed(2)+'MB');
+ const sq=await window.__sq(big,3.5*1024*1024,t=>{$('st').textContent=t});const d=await PDFLib.PDFDocument.load(await sq.arrayBuffer());log('after '+(sq.size/1048576).toFixed(2)+'MB pages='+d.getPageCount());log('DONE');
+}catch(e){log('FAIL '+(e.stack||e))}})();
+</script></body></html>
