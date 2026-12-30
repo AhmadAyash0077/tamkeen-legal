@@ -47,7 +47,7 @@
   const bondCat = name => { const m = DOC_CATS.find(([p]) => String(name).startsWith(p)); if (!m) return ''; return m[1] === null ? (typeof BOND_CAT !== 'undefined' ? BOND_CAT : 'سند لأمر أو ضمان') : m[1]; };
   const toFiles = fs => fs.filter(f => f.b64).map(f => { const bin = atob(f.b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new File([u], f.name, { type: f.mime || '' }); });
   const money = n => Number(n || 0).toLocaleString('en-US') + ' ر.س';
-  const metaLines = r => { const m = r.meta || {}; const g = m.guarantor; return [m.entity ? 'نوع المنشأة: ' + m.entity : '', m.amount ? 'مبلغ السند: ' + money(m.amount) : '', g ? 'الكفيل الضامن: ' + [g.name, g.nat, g.id, g.mobile].filter(Boolean).join(' / ') : '', m.exception ? '⚠️ عليه استثناء — بانتظار التعميد' : '', m.exception && Array.isArray(m.missing) && m.missing.length ? 'أوراق ناقصة تحت الاستثناء: ' + m.missing.join('، ') : ''].filter(Boolean); };
+  const metaLines = r => { const m = r.meta || {}; const g = m.guarantor; const x = m.exec; if (x) return [r.ref_no ? 'كود العميل: ' + r.ref_no : '', x.unpaid ? 'ما انسدد: ' + money(x.unpaid) : '', x.bond_value ? 'قيمة السند: ' + money(x.bond_value) : '', x.reason ? 'السبب: ' + x.reason : '', x.rep ? 'المندوب: ' + x.rep + (x.rep_mobile ? ' — ' + x.rep_mobile : '') : '', x.last ? 'آخر حركة: ' + x.last : '', Array.isArray(m.missing) && m.missing.length ? 'ناقص وقت الإرسال: ' + m.missing.join('، ') : ''].filter(Boolean); return [m.entity ? 'نوع المنشأة: ' + m.entity : '', m.amount ? 'مبلغ السند: ' + money(m.amount) : '', g ? 'الكفيل الضامن: ' + [g.name, g.nat, g.id, g.mobile].filter(Boolean).join(' / ') : '', m.exception ? '⚠️ عليه استثناء — بانتظار التعميد' : '', m.exception && Array.isArray(m.missing) && m.missing.length ? 'أوراق ناقصة تحت الاستثناء: ' + m.missing.join('، ') : ''].filter(Boolean); };
   // يسجّل على ملف العميل إنه عليه استثناء بانتظار التعميد
   async function markException(r, cid) {
     if (!(r.meta || {}).exception || !cid || typeof rec !== 'function') return;
@@ -97,6 +97,10 @@
       await window.__CLOUD.inboxSet(id, 'converted', ref);
       const u = getUnlinked(); delete u[id]; setUnlinked(u);
       const row = cache.find(x => x.id === id); if (row) row.converted_to = ref;
+      // طلب تنفيذ من الرابط: أوراقه تنحفظ في السجل مباشرة، بدون تحميل على الجهاز
+      if (row && row.kind === 'execution' && row.source === 'link' && /^executions\/[\w-]+$/.test(ref) && typeof uploadFiles === 'function') {
+        try { const fs = filesCache[id] || (filesCache[id] = await window.__CLOUD.inboxFiles(id) || []); const files = toFiles(fs); if (files.length) await uploadFiles(files, [ref.replace('/', ':')], () => {}, 'أوراق طلب التنفيذ من قسم الجملة'); } catch (x) { /* الأوراق تبقى في المهمة */ }
+      }
       try { const q = typeof rec === 'function' ? rec('requests', id) : null; if (q && q.whInbox && /^contracts\//.test(ref)) { await writeDoc('requests', id, { whInbox: { ...q.whInbox, linked: ref } }, null, { force: true }); try { audit('ربط طلب قسم الجملة بملف العميل', 'requests', id, ref); } catch (x) {} } } catch (x) { /* الربط في الطلب اختياري */ }
       return true;
     } catch (e) {
@@ -156,6 +160,19 @@
   };
 
   function convertPrefill(r) {
+    if (r.kind === 'execution' && r.source === 'link' && (r.meta || {}).exec) {
+      const x = r.meta.exec;
+      return {
+        mod: 'executions', inboxId: r.id,
+        data: {
+          respondent: (r.party || '').trim(), applicant: 'شركة تمكين', branch: x.branch ? 'جملة ' + x.branch : 'مبيعات الجملة',
+          claimAmount: x.unpaid || '', remaining: x.unpaid || '', currency: 'ريال سعودي', startDate: x.start || '', rep: x.rep || '',
+          notes: ['طلب تنفيذ من رابط قسم الجملة — ' + String(r.sender || '').split(' — ')[0] + ' — ' + fmt(r.received_at), 'كود العميل: ' + (r.ref_no || ''),
+            x.reason ? 'سبب رفع الطلب: ' + x.reason : '', x.last ? 'تاريخ آخر حركة: ' + x.last : '', x.bond_value ? 'قيمة السند التنفيذي: ' + money(x.bond_value) : '',
+            x.rep_mobile ? 'جوال المندوب: ' + x.rep_mobile : '', 'الأوراق المرفوعة تنحفظ مع السجل تلقائيًا بعد الحفظ.'].filter(Boolean).join('\n'),
+        },
+      };
+    }
     if (r.kind === 'execution') {
       const branch = r.branch ? `جملة ${r.branch} - ${r.branch}` : '';
       return {
@@ -255,15 +272,22 @@
     if (r.folder_id && /^\d+$/.test(String(r.folder_id)) && /^\d+$/.test(String(r.id))) {
       act.unshift(h('a', { class: 'btn sm', target: '_blank', rel: 'noopener noreferrer', href: 'https://mail.zoho.com/zm/#mail/folder/' + r.folder_id + '/' + r.id }, '📧 فتح الإيميل (تحميل الملفات)'));
     }
+    if (r.kind === 'execution' && (r.meta || {}).exec && window.__execForm) {
+      act.push(h('button', { class: 'btn sm', onclick: () => {
+        const conv = String(r.converted_to || ''); const e = /^executions\//.test(conv) && typeof rec === 'function' ? rec('executions', conv.split('/')[1]) : null;
+        window.__execForm.open({ ...r.meta.exec, trade: r.party, code: r.ref_no, requester: String(r.sender || '').split(' — ')[0], created: r.received_at, ref: String(r.id).slice(-6),
+          req_no: e && e.reqNo || '', filed: e && e.filed || '' });
+      } }, '🖨️ نموذج الطلب'));
+    }
     if (r.source !== 'link') act.push(h('button', { class: 'btn sm ghost', title: 'ينسخ عنوان الرسالة لتبحث عنه في بريدك', onclick: async () => { try { await navigator.clipboard.writeText(r.subject); msg.textContent = 'نُسخ عنوان الإيميل، الصقه في بحث بريدك'; } catch (e) { msg.textContent = r.subject; } } }, 'نسخ عنوان الإيميل'));
     const filesBox = h('div', { class: 'small' });
     if ((r.kind === 'execution' || WH_KINDS.includes(r.kind)) && window.__CLOUD && window.__CLOUD.inboxFiles) {
       const paint = fs => {
         if (!fs || !fs.length) return;
         const wh = WH_KINDS.includes(r.kind);
-        filesBox.replaceChildren(h('b', null, wh ? 'الأوراق المرفوعة: ' : 'المرفقات في الإيميل: '),
+        filesBox.replaceChildren(h('b', null, wh || r.source === 'link' ? 'الأوراق المرفوعة: ' : 'المرفقات في الإيميل: '),
           ...fs.map(f => h('div', { class: 'muted' }, '📎 ' + f.name + (f.size_bytes ? ' — ' + kb(f.size_bytes) : ''))),
-          h('div', { class: 'muted' }, wh ? (r.kind === 'wholesale' ? 'اضغط «افتح ملف جملة» والبرنامج يقرأها ويعبي البيانات.' : r.kind === 'attest_doc' ? 'اضغط «أضف للملف واقفل التصديق» وتنحفظ في ملف العميل.' : 'اضغط «أضف الأوراق للملف وافتحه»، وبعدها أضف السند من «تحديث سند فقط».') : 'اضغط «فتح الإيميل» لتحميلها، وارفعها مع السجل بعد الحفظ.'));
+          h('div', { class: 'muted' }, r.kind === 'execution' && r.source === 'link' ? 'اضغط «حوّل لطلب تنفيذ»، وبعد الحفظ تنحفظ الأوراق في السجل تلقائيًا.' : wh ? (r.kind === 'wholesale' ? 'اضغط «افتح ملف جملة» والبرنامج يقرأها ويعبي البيانات.' : r.kind === 'attest_doc' ? 'اضغط «أضف للملف واقفل التصديق» وتنحفظ في ملف العميل.' : 'اضغط «أضف الأوراق للملف وافتحه»، وبعدها أضف السند من «تحديث سند فقط».') : 'اضغط «فتح الإيميل» لتحميلها، وارفعها مع السجل بعد الحفظ.'));
       };
       if (filesCache[r.id]) paint(filesCache[r.id]);
       else window.__CLOUD.inboxFiles(r.id).then(fs => { filesCache[r.id] = fs || []; paint(filesCache[r.id]); }).catch(() => {});
