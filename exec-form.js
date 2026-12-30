@@ -45,7 +45,7 @@
 .xf-in{position:absolute;top:150px;left:44px;right:44px;bottom:118px}
 .xf-tt{text-align:center;margin-bottom:12px}
 .xf-tt .k{font-size:13.5px;font-weight:500;color:#555}
-.xf-tt h1{margin:0;font-size:30px;font-weight:800;color:#1c2272;line-height:1.25}
+.xf-tt .h{margin:0;background:none;-webkit-text-fill-color:currentColor;font-size:30px;font-weight:800;color:#1c2272;line-height:1.25}
 .xf-g{display:grid;border-top:2px solid #1c2272;margin-top:12px}
 .xf-c{border:1px solid #c4c4c4;margin:-1px 0 0 -1px;min-height:36px;padding:5px 10px;font-size:14px;display:flex;align-items:center}
 .xf-l{background:#f1f1f1;color:#1a1a1a;font-weight:700;font-size:13.5px}
@@ -84,7 +84,7 @@
     const V = (t, cls) => el('div', 'xf-c xf-v' + (cls ? ' ' + cls : ''), t || '');
     const span = (e, c, r) => { if (c) e.style.gridColumn = 'span ' + c; if (r) e.style.gridRow = 'span ' + r; return e; };
 
-    const tt = el('div', 'xf-tt'); tt.append(el('div', 'k', 'نموذج داخلي'), el('h1', '', 'طلب التنفيذ')); box.append(tt);
+    const tt = el('div', 'xf-tt'); tt.append(el('div', 'k', 'نموذج داخلي'), el('div', 'h', 'طلب التنفيذ')); box.append(tt);
 
     const g1 = el('div', 'xf-g xf-g4');
     const code = V(d.code); code.style.direction = 'ltr'; code.style.justifyContent = 'flex-end';
