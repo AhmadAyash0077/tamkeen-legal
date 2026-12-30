@@ -14,7 +14,7 @@
   const WH_KINDS = ['wholesale', 'bond_update', 'attest_doc'];
   // يجمع الأوراق (PDF وصور) في ملف PDF واحد بنفس الترتيب
   const MERGED_CAT = 'أوراق العميل مجمّعة';
-  window.__whMergePdf = async function (files, title) {
+  window.__whMergePdf = async function (files, title, fname) {
     const ok = files.filter(f => /pdf$/i.test(f.type || '') || /\.pdf$/i.test(f.name) || /^image\//.test(f.type || ''));
     if (ok.length < 2 || typeof libLoad !== 'function' || typeof LIB === 'undefined' || !LIB.pdflib) return null;
     await libLoad(LIB.pdflib);
@@ -36,7 +36,7 @@
     }
     if (!pages) return null;
     const bytes = await out.save();
-    const name = ('أوراق العميل كاملة' + (title ? ' — ' + String(title).replace(/[\\/:*?"<>|]/g, ' ').slice(0, 60) : '') + '.pdf');
+    const name = fname || ('أوراق العميل كاملة' + (title ? ' — ' + String(title).replace(/[\\/:*?"<>|]/g, ' ').slice(0, 60) : '') + '.pdf');
     return new File([bytes], name, { type: 'application/pdf' });
   };
   window.__whMergedCat = MERGED_CAT;
@@ -61,11 +61,22 @@
     if (typeof uploadFiles !== 'function' || typeof rec !== 'function' || !rec('contracts', cid)) { msg.textContent = 'الملف غير موجود في البرنامج'; return false; }
     const fs = filesCache[r.id] || (filesCache[r.id] = await cloud().inboxFiles(r.id) || []);
     const files = toFiles(fs); if (!files.length) { msg.textContent = 'ما فيه أوراق'; return false; }
-    let bad = false; const groups = new Map();
-    for (const f of files) { const c = typeof category === 'function' ? category(f.name) : category; if (!groups.has(c)) groups.set(c, []); groups.get(c).push(f); }
-    for (const [c, fl] of groups) await uploadFiles(fl, ['contracts:' + cid], (t, k) => { msg.textContent = t; if (k === 'bad') bad = true; }, c);
-    if (bad) return false;
-    if (typeof category === 'function') { try { const m = await window.__whMergePdf(files, r.party); if (m) await uploadFiles([m], ['contracts:' + cid], t => { msg.textContent = t; }, MERGED_CAT); } catch (e) { /* الجمع اختياري */ } }
+    let bad = false;
+    if (typeof category === 'function' && typeof window.__paperSort === 'function') {
+      // ترتيب الأوراق قبل الحفظ: نوع كل ورقة وترتيبها، ونفس النوع ينجمع في ملف واحد
+      const c0 = rec('contracts', cid); const cats = [...new Set([...(typeof paperItems === 'function' && c0 ? paperItems(c0) : []), typeof BOND_CAT !== 'undefined' ? BOND_CAT : 'سند لأمر أو ضمان', 'هوية الكفيل الضامن', 'عقد التأسيس'])];
+      msg.textContent = 'رتّب الأوراق في النافذة…';
+      const list = await window.__paperSort(files, { title: 'رتّب أوراق «' + (r.party || '') + '»', cats, guess: n => category(n) || '', intro: 'هذي الأوراق اللي وصلت من قسم الجملة. غيّر نوع أي ورقة ورتّبها، وبعدها تنحفظ في ملف العميل.' });
+      if (!list) { msg.textContent = 'ما انحفظ شي.'; return false; }
+      const ok = await window.__paperUpload(list, ['contracts:' + cid], (t, k) => { msg.textContent = typeof t === 'string' ? t : msg.textContent; if (k === 'bad') bad = true; }, r.party);
+      if (!ok || bad) return false;
+    } else {
+      const groups = new Map();
+      for (const f of files) { const c = typeof category === 'function' ? category(f.name) : category; if (!groups.has(c)) groups.set(c, []); groups.get(c).push(f); }
+      for (const [c, fl] of groups) await uploadFiles(fl, ['contracts:' + cid], (t, k) => { msg.textContent = t; if (k === 'bad') bad = true; }, c);
+      if (bad) return false;
+      if (typeof category === 'function') { try { const m = await window.__whMergePdf(files, r.party); if (m) await uploadFiles([m], ['contracts:' + cid], t => { msg.textContent = t; }, MERGED_CAT); } catch (e) { /* الجمع اختياري */ } }
+    }
     if (after) { const ok = await after(cid); if (!ok) { msg.textContent = 'انرفعت الأوراق لكن تعذر تحديث الملف'; return false; } }
     await window.__inboxLink(r.id, 'contracts/' + cid);
     return cid;
