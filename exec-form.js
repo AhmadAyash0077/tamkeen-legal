@@ -9,6 +9,8 @@
   };
   const LH = 'icons/letterhead-a4.jpg';
   const SIGNS = ['نائب الرئيس التنفيذي', 'مدير العلاقات الحكومية', 'مدير مبيعات الجملة', 'تدقيق البيانات'];
+  // أسامي الموقّعين تحت كل خانة، بنفس ترتيب SIGNS (الفاضي يطلع «الاسم: ……» للكتابة باليد)
+  const SIGN_NAMES = ['', '', '', ''];
   const loaded = {};
   const load = src => loaded[src] || (loaded[src] = new Promise((res, rej) => {
     const s = document.createElement('script'); s.src = src; s.async = true; s.crossOrigin = 'anonymous';
@@ -47,17 +49,21 @@
 .xf-tt .k{font-size:13.5px;font-weight:500;color:#555}
 .xf-tt .h{margin:0;background:none;-webkit-text-fill-color:currentColor;font-size:30px;font-weight:800;color:#1c2272;line-height:1.25}
 .xf-g{display:grid;border-top:2px solid #1c2272;margin-top:12px}
-.xf-c{border:1px solid #c4c4c4;margin:-1px 0 0 -1px;min-height:36px;padding:5px 10px;font-size:14px;display:flex;align-items:center}
+.xf-c{border:1px solid #c4c4c4;margin:-1px 0 0 -1px;min-height:36px;padding:5px 10px;font-size:14px;display:flex;align-items:center;justify-content:center;text-align:center}
 .xf-l{background:#f1f1f1;color:#1a1a1a;font-weight:700;font-size:13.5px}
 .xf-v{font-weight:500;color:#111}
 .xf-h{font-weight:800;font-size:16px;color:#1c2272}
 .xf-g4{grid-template-columns:150px 1fr 150px 1fr}
 .xf-g2{grid-template-columns:150px 1fr}
-.xf-sig{grid-template-columns:repeat(4,1fr)}
+.xf-sig{grid-template-columns:repeat(5,1fr)}
 .xf-sig .xf-l{justify-content:center;text-align:center}
 .xf-sig .nm{justify-content:center;color:#9a9a9a;font-size:12.5px}
+.xf-sig .nm.ok{color:#1a1a1a;font-weight:600;font-size:13px}
 .xf-sig .sp{min-height:118px}
-.xf-why{align-items:flex-start;line-height:1.7;white-space:pre-wrap;font-size:13.5px;min-height:118px}
+.xf-why{align-items:center;justify-content:center;text-align:center;line-height:1.65;white-space:pre-wrap;font-size:13.5px;height:130px;min-height:130px;max-height:130px;overflow:hidden;padding:6px 10px}
+.xf-why>span{display:block;width:100%;text-align:center}
+.xf-rsig{min-height:56px}
+.xf-bot{position:absolute;left:0;right:0;bottom:0}
 .xf-sub{display:block;font-size:11.5px;font-weight:500;color:#666}
 .xf-notes{margin:14px 4px 0;font-size:13.5px;font-weight:700;color:#1a1a1a;line-height:1.9}
 .xf-notes div{display:flex;gap:8px}
@@ -81,13 +87,13 @@
     if (d.ref) a4.append(el('div', 'xf-ref', 'Ref ' + d.ref));
     const box = el('div', 'xf-in'); a4.append(box);
     const L = (t, sub) => { const c = el('div', 'xf-c xf-l'); if (sub) { const w = el('div'); w.append(el('span', '', t), el('span', 'xf-sub', sub)); c.append(w); } else c.textContent = t; return c; };
-    const V = (t, cls) => el('div', 'xf-c xf-v' + (cls ? ' ' + cls : ''), t || '');
+    const V = (t, cls) => { const c = el('div', 'xf-c xf-v' + (cls ? ' ' + cls : '')); if (cls === 'xf-why') c.append(el('span', '', t || '')); else c.textContent = t || ''; return c; };
     const span = (e, c, r) => { if (c) e.style.gridColumn = 'span ' + c; if (r) e.style.gridRow = 'span ' + r; return e; };
 
     const tt = el('div', 'xf-tt'); tt.append(el('div', 'k', 'نموذج داخلي'), el('div', 'h', 'طلب التنفيذ')); box.append(tt);
 
     const g1 = el('div', 'xf-g xf-g4');
-    const code = V(d.code); code.style.direction = 'ltr'; code.style.justifyContent = 'flex-end';
+    const code = V(d.code); code.style.direction = 'ltr';
     g1.append(span(el('div', 'xf-c xf-h', 'مبيعات الجملة'), 2), L('تاريخ انشاء الطلب'), V(day(d.created)),
       L('تاريخ بداية التعامل'), V(day(d.start)), L('تاريخ اخر حركة'), V(day(d.last)),
       L('اسم العميل'), span(V(d.trade), 3),
@@ -96,22 +102,34 @@
 
     const g2 = el('div', 'xf-g xf-g4');
     g2.append(L('المبلغ المطلوب لم يتم السداد'), V(money(d.unpaid)), L('اسم مقدم الطلب'), V(d.requester),
-      L('سبب رفع الطلب'), V(d.reason, 'xf-why'), L('توقيع مقدم الطلب'), V(''));
+      L('سبب رفع الطلب'), span(V(d.reason, 'xf-why'), 3));
     box.append(g2);
 
     const g3 = el('div', 'xf-g xf-g2'); g3.append(L('قيمة السند التنفيذي', 'رقماً'), V(money(d.bond_value))); box.append(g3);
 
+    const bot = el('div', 'xf-bot');
     const g4 = el('div', 'xf-g xf-sig');
-    SIGNS.forEach(t => g4.append(L(t)));
-    SIGNS.forEach(() => g4.append(el('div', 'xf-c nm', 'الاسم: ..........................')));
-    SIGNS.forEach(() => g4.append(el('div', 'xf-c sp')));
-    box.append(g4);
+    // مقدم الطلب أول خانة، واسمه من اللي دخل الرابط؛ بعده الأربعة
+    const who = [String(d.requester || '').trim(), ...SIGN_NAMES.map(n => String(n || '').trim())];
+    ['مقدم الطلب', ...SIGNS].forEach(t => g4.append(L(t)));
+    who.forEach(n => g4.append(el('div', 'xf-c nm' + (n ? ' ok' : ''), n || 'الاسم: ....................')));
+    who.forEach(() => g4.append(el('div', 'xf-c sp')));
+    bot.append(g4);
 
-    const g5 = el('div', 'xf-g xf-g4'); g5.append(L('تم رفع الطلب بتاريخ'), V(day(d.filed)), L('رقم طلب التنفيذ'), V(d.req_no)); box.append(g5);
+    const g5 = el('div', 'xf-g xf-g4'); g5.append(L('تم رفع الطلب بتاريخ'), V(day(d.filed)), L('رقم طلب التنفيذ'), V(d.req_no)); bot.append(g5);
 
     const ul = el('div', 'xf-notes'); ['قرار 34 مدته 5 ايام بعد ذلك يصدر قرار 46', 'قرار 46 يتم إيقاف خدمات المنفذ ضده الى ان يتم السداد'].forEach(t => { const r = el('div'); r.append(el('b', '', '•'), el('span', '', t)); ul.append(r); });
-    box.append(ul);
+    bot.append(ul); box.append(bot);
     return a4;
+  }
+
+  // سبب الطلب: خانة ثابتة الحجم والنص بالنص؛ لو طال النص يصغر الخط لين يسع، والأسامي والتواقيع تحت ما تتحرك
+  function fitWhy(root) {
+    (root || document).querySelectorAll('.xf-why').forEach(c => {
+      const sp = c.firstElementChild; if (!sp) return;
+      let f = 13.5; sp.style.fontSize = f + 'px';
+      while (f > 7.5 && sp.scrollHeight > c.clientHeight - 12) { f -= 0.5; sp.style.fontSize = f + 'px'; }
+    });
   }
 
   async function fonts() {
@@ -130,7 +148,7 @@
     const cp = a4.cloneNode(true); cp.style.transform = 'none';
     const lg = await logoData();
     cp.querySelectorAll('img').forEach(i => { if (lg) i.src = lg; else i.remove(); });
-    host.append(cp); document.body.append(host);
+    host.append(cp); document.body.append(host); fitWhy(cp);
     await Promise.all([...cp.querySelectorAll('img')].map(i => i.decode ? i.decode().catch(() => {}) : 0));
     try {
       const c = await window.html2canvas(cp, { scale: 3, backgroundColor: '#ffffff', useCORS: true, windowWidth: 840, windowHeight: 1180 });
@@ -141,13 +159,13 @@
   }
 
   function open(d) {
-    css(); fonts();
+    css();
     const ov = el('div', 'xf-ov'); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'نموذج طلب التنفيذ');
     const bar = el('div', 'xf-bar'); const msg = el('div', 'm', 'يطبع ويوقّعه الأربعة. وصول الطلب ما يعني إنه معتمد.');
     const bPdf = el('button', 'p', '⬇️ PDF'); const bPrint = el('button', '', '🖨️ طباعة'); const bX = el('button', '', '✕ إغلاق');
     [bPdf, bPrint, bX].forEach(b => { b.type = 'button'; });
     bar.append(bPdf, bPrint, bX, msg);
-    const fit = el('div', 'xf-fit'); const a4 = sheet(d); fit.append(a4); ov.append(bar, fit); document.body.append(ov);
+    const fit = el('div', 'xf-fit'); const a4 = sheet(d); fit.append(a4); ov.append(bar, fit); document.body.append(ov); fitWhy(a4); fonts().then(() => fitWhy(a4));
     const scale = () => { const w = Math.min(fit.clientWidth || 794, 794); const k = w / 794; a4.style.transform = k < 1 ? 'scale(' + k + ')' : 'none'; fit.style.height = Math.ceil(1123 * k) + 'px'; };
     scale(); window.addEventListener('resize', scale);
     const close = () => { window.removeEventListener('resize', scale); document.body.classList.remove('xf-printing'); ov.remove(); };
