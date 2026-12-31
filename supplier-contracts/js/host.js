@@ -16,5 +16,5 @@ const db = {
   } })
 };
 window.claude = { use: async n => n === 'db' ? db : n === 'downloads' ? { save: o => P.save(o.filename, o.data) } : null };
-window.CR_HOST = { mail: P.mail || null };
+window.CR_HOST = {};
 })();

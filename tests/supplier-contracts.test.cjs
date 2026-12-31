@@ -30,3 +30,6 @@ test('supplier contracts: engine finds the one-sided clauses in a made-up contra
 test('supplier contracts: scanned-page reader gets the language by its code',()=>{
   const w=read('supplier-contracts/lib/tesseract-worker.min.js');assert.ok(w.includes('"string"==typeof t?t:t.code})).join("+")'));assert.ok(!w.includes('"string"==typeof t?t:t.data})).join("+")'));
 });
+test('supplier contracts: section never touches email',()=>{
+  for(const f of ['supplier-contracts.js','supplier-contracts/js/host.js','supplier-contracts/js/app.js'])assert.ok(!/__WHOLESALE_MAIL|mailBox|من الإيميل|\.mail\b/.test(read(f)),f);
+});
