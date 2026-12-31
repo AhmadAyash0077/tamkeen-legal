@@ -21,7 +21,7 @@ function h(t,a){const e=document.createElement(t);Object.assign(e,a||{});return 
   const want={customerCode:'CW-100999',execReqNo:'4612345678',unpaidAmount:48750,bondValue:50000,filedDate:'G:2026-12-14'};
   const res=Object.entries(want).map(([k,v])=>(String(x[k])===String(v)?'✓ ':'✗ ')+k+': '+x[k]+' (المتوقع '+v+')');
   const pass=res.every(r=>r.startsWith('✓'));
-  st.className=pass?'ok':'bad';st.textContent=(pass?'نجح الفحص':'فيه حقول ما انقرت')+' — '+Math.round((performance.now()-t0)/1000)+' ثانية';
+  st.className=pass?'ok':'bad';st.textContent=(pass?'نجح الفحص':'فيه حقول ما اتقرت')+' — '+Math.round((performance.now()-t0)/1000)+' ثانية';
   out.textContent=res.join('\n')+'\n\nالمندوب: '+x.rep+'\nالجوال: '+x.repPhone;
   window.__done=pass?'PASS':'FAIL';
 }catch(err){st.className='bad';st.textContent='خطأ: '+(err.message||err);window.__done='ERR'}})();

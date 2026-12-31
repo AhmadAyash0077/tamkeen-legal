@@ -376,7 +376,7 @@
     const commit = async () => { if (done) return; const x = readEditor(f, ed); if (!x.ok){ ed.classList.add('bad-in'); toast('رقم غير صالح'); return; }
       done = true; td.classList.remove('ee-editing'); ed.disabled = true;
       const ok = await saveField(mod, id, f, x.v);
-      if (!ok){ toast('ما انحفظ التعديل — جرّب من صفحة السجل'); td.replaceChildren(...old); }
+      if (!ok){ toast('ما اتحفظ التعديل — جرّب من صفحة السجل'); td.replaceChildren(...old); }
       else { toast('تم الحفظ ✓', 1500); if (td.isConnected && td.contains(ed)) td.replaceChildren(...old); } };
     ed.addEventListener('click', e => e.stopPropagation());
     ed.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter'){ e.preventDefault(); commit(); } else if (e.key === 'Escape'){ e.preventDefault(); cancel(); } });
@@ -427,7 +427,7 @@
       if (!B.confirm){ B.confirm = true; go.textContent = 'تأكيد: تغيير «' + f.l + '» في ' + n + ' سجل'; go.classList.add('ee-confirm'); setTimeout(() => { if (go.isConnected){ B.confirm = false; go.textContent = 'طبّق'; go.classList.remove('ee-confirm'); } }, 6000); return; }
       B.confirm = false; go.disabled = true; let ok = 0, bad = 0;
       for (const id of [...B.ids]){ go.textContent = 'جارٍ الحفظ ' + (ok + bad + 1) + '/' + n; (await saveField(mod, id, f, x.v)) ? ok++ : bad++; }
-      toast('تم تعديل ' + ok + ' سجل' + (bad ? ' — ' + bad + ' ما انحفظ (جرّبه من صفحته)' : ''), 5000);
+      toast('تم تعديل ' + ok + ' سجل' + (bad ? ' — ' + bad + ' ما اتحفظ (جرّبه من صفحته)' : ''), 5000);
       B.ids.clear(); paintBulk(); decorateTable();
     }}, 'طبّق');
     B.bar.replaceChildren(h('b', null, 'محدد: ' + n), h('span', {class:'small'}, 'غيّر'), fs, h('span', {class:'small'}, 'إلى'), ed, go,

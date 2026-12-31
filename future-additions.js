@@ -50,7 +50,7 @@
       {k:'claim',e:'📄',t:'المطالبة',sub:'اللي طالبت فيه الشركة في القضايا',rows:own.filter(r=>num(r.claimAmount)>0),f:'claimAmount',mod:'cases',src:'من حقل «قيمة المطالبة» في القضايا اللي الشركة مدعية فيها'},
       {k:'judg',e:'⚖️',t:'الحكم',sub:'اللي حكمت به المحكمة',rows:own.filter(r=>num(r.awarded)>0),f:'awarded',mod:'cases',src:'من حقل «المبلغ المحكوم به» في القضايا'},
       {k:'exec',e:'🏛️',t:'التنفيذ',sub:'المرفوع في طلبات التنفيذ',rows:ex.filter(r=>num(r.claimAmount)>0),f:'claimAmount',mod:'executions',src:'من حقل «مبلغ المطالبة» في طلبات التنفيذ'},
-      {k:'coll',e:'💰',t:'التحصيل',sub:'اللي انسدد فعلًا',rows:ex.filter(r=>num(r.paid)>0),f:'paid',mod:'executions',src:'من حقل «المسدد» في طلبات التنفيذ'}];
+      {k:'coll',e:'💰',t:'التحصيل',sub:'اللي اتسدد فعلًا',rows:ex.filter(r=>num(r.paid)>0),f:'paid',mod:'executions',src:'من حقل «المسدد» في طلبات التنفيذ'}];
     const against=cs.filter(r=>r.side==='مدعى عليها'&&num(r.claimAmount)>0);
     const remain=sum(ex,'remaining');
     return el('section',{class:'fx-money fx-panel','aria-label':'مسار الفلوس'},
@@ -77,7 +77,7 @@
     const SP=[
       {k:'full',e:'✅',t:'مدفوعة كامل',rows:fullR,v:sum(fullR,'paid'),vl:'المدفوع'},
       {k:'part',e:'🟡',t:'مدفوع جزء منها',rows:partR,v:sum(partR,'remaining'),vl:'المتبقي',x:'المدفوع '+uxMoney(sum(partR,'paid'))},
-      {k:'none',e:'🔴',t:'ما اندفع منها شي',rows:noneR,v:sum(noneR,'remaining'),vl:'المتبقي'}];
+      {k:'none',e:'🔴',t:'ما اتدفع منها شي',rows:noneR,v:sum(noneR,'remaining'),vl:'المتبقي'}];
     const vu=safe(()=>mrecs('v_unpaid'),[]);
     const vDue=vu.filter(r=>safe(()=>{const n=violNext(r);return!!n&&daysUntil(n.g)<=7},false));
     const ag=statRecs('cases').filter(r=>r.side==='مدعى عليها'&&isOpen('cases',r));
@@ -85,7 +85,7 @@
     const T=[
       {k:'exec',e:'🏛️',t:'المديونية',v:filed,n:exR.length+' طلب',go:()=>uxOpenMod('executions',exR,'المديونية')},
       {k:'coll',e:'💰',t:'المدفوع',v:paid,n:PV?uxMoney(sum(fullR,'paid'))+' كامل + '+uxMoney(sum(partR,'paid'))+' جزء · '+pct+'% من المديونية':paidR.length+' طلب ('+fullR.length+' كامل + '+partR.length+' جزء) · '+pct+'% من المديونية',ring:pct,go:()=>uxOpenMod('executions',paidR,'المدفوع')},
-      {k:'rem',e:'⏳',t:'المتبقي',v:remain,n:PV?uxMoney(sum(noneR,'remaining'))+' ما اندفع شي + '+uxMoney(sum(partR,'remaining'))+' باقي الجزء':remR.length+' طلب ('+partR.length+' جزء + '+noneR.length+' ما اندفع شي)',go:()=>uxOpenMod('executions',remR,'المتبقي')},
+      {k:'rem',e:'⏳',t:'المتبقي',v:remain,n:PV?uxMoney(sum(noneR,'remaining'))+' ما اتدفع شي + '+uxMoney(sum(partR,'remaining'))+' باقي الجزء':remR.length+' طلب ('+partR.length+' جزء + '+noneR.length+' ما اتدفع شي)',go:()=>uxOpenMod('executions',remR,'المتبقي')},
       {k:'viol',e:'🚨',t:'مخالفات غير مسددة',v:sum(vu,'amount'),n:vu.length+' مخالفة'+(vDue.length?' · '+vDue.length+' مهلتها قريبة أو فاتت':''),hot:vDue.length>0,go:()=>uxOpenMod('violations',vu,'مخالفات غير مسددة')},
       {k:'ag',e:'🛡️',t:'مطالبات ضد الشركة',v:agAmt,n:ag.length+' قضية مفتوحة',go:()=>uxOpenMod('cases',ag,'مطالبات ضد الشركة — المفتوحة')}];
     return el('section',{class:'fx-fin fx-panel','aria-label':'الفلوس باختصار'},
@@ -96,7 +96,7 @@
       PV?el('div',{class:'fx-fin3'},[
         {k:'exec',e:'🏛️',t:'المديونية',v:filed,rows:exR,sub:[]},
         {k:'coll',e:'💰',t:'المدفوع',v:paid,rows:paidR,ring:pct,sub:[['✅','مدفوعة كامل',sum(fullR,'paid'),fullR],['🟡','مدفوع جزء منها',sum(partR,'paid'),partR]]},
-        {k:'rem',e:'⏳',t:'المتبقي',v:remain,rows:remR,sub:[['🔴','ما اندفع منها شي',sum(noneR,'remaining'),noneR],['🟡','باقي المدفوع جزء منها',sum(partR,'remaining'),partR]]}
+        {k:'rem',e:'⏳',t:'المتبقي',v:remain,rows:remR,sub:[['🔴','ما اتدفع منها شي',sum(noneR,'remaining'),noneR],['🟡','باقي المدفوع جزء منها',sum(partR,'remaining'),partR]]}
       ].map((c,i)=>el('div',{class:'fx-big fx-big-'+c.k,style:'--i:'+i},
         el('button',{type:'button',class:'fx-big-head',onclick:()=>uxOpenMod('executions',c.rows,c.t)},
           el('span',{class:'fx-big-e'},c.e),el('b',{class:'fx-big-t'},c.t),c.ring!=null?el('span',{class:'fx-ring',style:'--p:'+c.ring},el('i',null,c.ring+'%')):null,

@@ -258,7 +258,7 @@ html{overflow-x:hidden}
       <div class="card">
         <div class="head"><span class="num">2</span><h2>المبلغ والسبب</h2></div>
         <div class="row">
-          <div class="f"><input type="tel" id="xUnpaid" class="ltr" inputmode="decimal" maxlength="16" placeholder=" "><label for="xUnpaid">المبلغ اللي ما انسدد (ر.س) <span class="req">*</span></label></div>
+          <div class="f"><input type="tel" id="xUnpaid" class="ltr" inputmode="decimal" maxlength="16" placeholder=" "><label for="xUnpaid">المبلغ اللي ما اتسدد (ر.س) <span class="req">*</span></label></div>
           <div class="f"><input type="tel" id="xBond" class="ltr" inputmode="decimal" maxlength="16" placeholder=" "><label for="xBond">قيمة السند التنفيذي (رقمًا)</label></div>
         </div>
         <div class="amt-hint" id="xHint"></div>
@@ -312,7 +312,7 @@ html{overflow-x:hidden}
   const show = (id, on) => { $(id).hidden = !on; };
   const ext = f => f.type === 'application/pdf' ? 'pdf' : f.type === 'image/png' ? 'png' : f.type === 'image/webp' ? 'webp' : 'jpg';
   const b64 = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(f); });
-  const errText = m => /bad_amount/.test(m) && $('fExec') && !$('fExec').hidden ? 'اكتب المبلغ اللي ما انسدد.' : /bad_guarantor/.test(m) ? 'بيانات الكفيل الضامن ناقصة: الاسم ورقم الهوية (10 أرقام).' : /bad_amount/.test(m) ? 'اكتب المبلغ.' : /too_big/.test(m) ? 'الأوراق أكبر من الحد المسموح.' : /bad_file/.test(m) ? 'فيه ملف نوعه غير مدعوم.' : /bad_input/.test(m) ? 'راجع البيانات المكتوبة.' : 'تعذر الإرسال. حاول مرة ثانية.';
+  const errText = m => /bad_amount/.test(m) && $('fExec') && !$('fExec').hidden ? 'اكتب المبلغ اللي ما اتسدد.' : /bad_guarantor/.test(m) ? 'بيانات الكفيل الضامن ناقصة: الاسم ورقم الهوية (10 أرقام).' : /bad_amount/.test(m) ? 'اكتب المبلغ.' : /too_big/.test(m) ? 'الأوراق أكبر من الحد المسموح.' : /bad_file/.test(m) ? 'فيه ملف نوعه غير مدعوم.' : /bad_input/.test(m) ? 'راجع البيانات المكتوبة.' : 'تعذر الإرسال. حاول مرة ثانية.';
 
   // بياناتك: تنحفظ على الجهاز
   try { const me = JSON.parse(localStorage.getItem('tl_wh_me') || '{}'); $('sender').value = me.n || ''; $('phone').value = me.p || ''; } catch (e) {}
@@ -595,7 +595,7 @@ html{overflow-x:hidden}
     else { dExec.info('bondauto', 'تنضم من ملف العميل لما تكتب الكود', ''); dExec.show('bondauto', true); dExec.show('bondimg', false); }
   };
   const xNum = id => Number(digits($(id).value).replace(/[^0-9.]/g, '')) || 0;
-  const xPaint = () => { const a = xNum('xUnpaid'), b = xNum('xBond'); $('xHint').textContent = [a ? 'ما انسدد: ' + a.toLocaleString('en-US') + ' ر.س' : '', b ? 'السند: ' + b.toLocaleString('en-US') + ' ر.س' : ''].filter(Boolean).join('  ·  '); };
+  const xPaint = () => { const a = xNum('xUnpaid'), b = xNum('xBond'); $('xHint').textContent = [a ? 'ما اتسدد: ' + a.toLocaleString('en-US') + ' ر.س' : '', b ? 'السند: ' + b.toLocaleString('en-US') + ' ر.س' : ''].filter(Boolean).join('  ·  '); };
   ['xUnpaid', 'xBond'].forEach(id => $(id).addEventListener('input', xPaint));
   const xData = () => ({ trade: $('xTrade').value.trim(), code: $('xCode').value.trim().toUpperCase(), branch: $('xBranch').value.trim(), start: $('xStart').value, last: $('xLast').value,
     rep: $('xRep').value.trim(), rep_mobile: digits($('xRepM').value).replace(/[^0-9+]/g, ''), unpaid: xNum('xUnpaid') || '', bond_value: xNum('xBond') || '', reason: $('xReason').value.trim(),
@@ -628,7 +628,7 @@ html{overflow-x:hidden}
       const filled = [];
       Object.entries(AUTO).forEach(([id, k]) => { const v = data[k]; if (v == null || v === '') return; $(id).value = String(v); $(id).closest('.f').classList.add('auto'); filled.push(id); });
       xPaint();
-      const missing = ['تاريخ آخر حركة', 'المندوب وجواله', 'المبلغ اللي ما انسدد', 'السبب'].concat(filled.includes('xBond') ? [] : ['قيمة السند']).concat(filled.includes('xStart') ? [] : ['بداية التعامل']);
+      const missing = ['تاريخ آخر حركة', 'المندوب وجواله', 'المبلغ اللي ما اتسدد', 'السبب'].concat(filled.includes('xBond') ? [] : ['قيمة السند']).concat(filled.includes('xStart') ? [] : ['بداية التعامل']);
       if (data.open) lkSay('⚠️ ' + data.open + '. تأكد قبل ما ترسل طلب ثاني.', 'warn');
       else lkSay('✓ تعبّت بيانات العميل من البرنامج. اكتب: ' + missing.join('، ') + '.', 'ok');
     } catch (e) { if (my === lkSeq) lkSay('تعذر الاتصال. اكتب البيانات بنفسك.', 'bad'); }
@@ -646,7 +646,7 @@ html{overflow-x:hidden}
     const d = xData();
     if (d.trade.length < 2) { uExec.say('اكتب اسم العميل.', true); $('xTrade').focus(); return; }
     if (!d.code) { uExec.say('اكتب كود العميل.', true); $('xCode').focus(); return; }
-    if (!d.unpaid) { uExec.say('اكتب المبلغ اللي ما انسدد.', true); $('xUnpaid').focus(); return; }
+    if (!d.unpaid) { uExec.say('اكتب المبلغ اللي ما اتسدد.', true); $('xUnpaid').focus(); return; }
     if (d.reason.length < 3) { uExec.say('اكتب سبب رفع الطلب.', true); $('xReason').focus(); return; }
     if (!dExec.missingOk(uExec.say)) return;
     const data = await submit({ kind: 'exec', trade_name: d.trade, customer_code: d.code, branch: d.branch, start: d.start, last: d.last, rep: d.rep, rep_mobile: d.rep_mobile,
@@ -694,7 +694,7 @@ html{overflow-x:hidden}
               const res = await fetch(SB_URL + '/functions/v1/wh-file', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: token, id: it.id }) });
               const j = await res.json().catch(() => ({}));
               if (j.status === 'ok' && /^https:\/\/qimtlfvgpvpualtqimam\.supabase\.co\//.test(j.url || '')) { location.href = j.url; dl.textContent = '✓ حمّلته، أرسله للعميل'; }
-              else { attSay(j.status === 'no_file' ? 'الملف انسحب أو تصدّق. حدّث الصفحة.' : 'تعذر تحميل الملف. جرّب مرة ثانية.', true); dl.textContent = '⬇️ تحميل الملف'; }
+              else { attSay(j.status === 'no_file' ? 'الملف اتسحب أو تصدّق. حدّث الصفحة.' : 'تعذر تحميل الملف. جرّب مرة ثانية.', true); dl.textContent = '⬇️ تحميل الملف'; }
             } catch (e) { attSay('تعذر الاتصال. جرّب مرة ثانية.', true); dl.textContent = '⬇️ تحميل الملف'; }
             dl.disabled = false;
           });
@@ -705,7 +705,7 @@ html{overflow-x:hidden}
     } catch (e) { list.replaceChildren(el('div', 'empty', 'تعذر الاتصال. حدّث الصفحة.')); }
   }
 
-  // ===== طلباتي: كل طلب انرسل من الرابط، بأوراقه، ووين وصل =====
+  // ===== طلباتي: كل طلب اترسل من الرابط، بأوراقه، ووين وصل =====
   const KIND = { wholesale: 'طلب جديد', bond_update: 'تحديث سند', attest_doc: 'ورقة تصديق', execution: 'طلب تنفيذ' };
   let mineData = null, mineWho = 'me';
   const myRefs = () => { try { return JSON.parse(localStorage.getItem('tl_wh_refs') || '[]'); } catch (e) { return []; } };

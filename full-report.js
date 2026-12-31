@@ -47,7 +47,7 @@
     const unpaid=groups[0];
     const notes=[];
     if(unpaid.n)notes.push(`غير المسدد ${fmt(unpaid.n)} ${vW(unpaid.n)} بقيمة ${shortTxt(unpaid.v)} ريال.`);
-    if(late.length)notes.push(`${fmt(late.length)} ${word(late.length,'مهلة','مهلتين','مهل','مهلة')} فاتت وما انقفلت.`);
+    if(late.length)notes.push(`${fmt(late.length)} ${word(late.length,'مهلة','مهلتين','مهل','مهلة')} فاتت وما اتقفلت.`);
     if(soon.length)notes.push(`${fmt(soon.length)} ${word(soon.length,'مهلة','مهلتين','مهل','مهلة')} تنتهي خلال 7 أيام.`);
     const ta=topN(am,5);if(ta[0]&&unpaid.v>0)notes.push(`أكبر جهة: ${cut(ta[0].k,30)} بـ ${Math.round(ta[0].v/unpaid.v*100)}% من غير المسدد.`);
     if(groups[1].n)notes.push(`${fmt(groups[1].n)} ${vW(groups[1].n)} قيد الاعتراض بانتظار القرار.`);
@@ -82,7 +82,7 @@
     if(side.them.v)notes.push(`مطالبات علينا في القضايا المفتوحة ${shortTxt(side.them.v)} ريال.`);
     if(side.us.v)notes.push(`مطالباتنا على الغير ${shortTxt(side.us.v)} ريال.`);
     if(in7.length)notes.push(`${fmt(in7.length)} ${hW(in7.length)} خلال 7 أيام.`);
-    if(lateDl)notes.push(`${fmt(lateDl)} ${word(lateDl,'موعد نظامي','موعدين نظاميين','مواعيد نظامية','موعد نظامي')} فات وما انقفل.`);
+    if(lateDl)notes.push(`${fmt(lateDl)} ${word(lateDl,'موعد نظامي','موعدين نظاميين','مواعيد نظامية','موعد نظامي')} فات وما اتقفل.`);
     return{total:all.length,open:open.length,pipe,side,next,in30:in30.length,in7:in7.length,big,awarded,judged:judged.length,lateDl,notes:notes.slice(0,3)};
   }
 
@@ -204,12 +204,12 @@
     if(v.soon)att.push({c:'#f59e0b',n:v.soon,t:'مهل مخالفات خلال 7 أيام',s:'اعتراض أو سداد'});
     if(c.in7)att.push({c:'#38bdf8',n:c.in7,t:'جلسات خلال 7 أيام',s:c.next[0]?`أقربها ${fmtD(c.next[0].g)} — ${cut(c.next[0].title,40)}`:''});
     if(c.lateDl)att.push({c:'#f43f5e',n:c.lateDl,t:'مواعيد نظامية فاتت في القضايا',s:'اعتراض أو استئناف'});
-    if(x&&x.split[2].n)att.push({c:'#fb7185',n:x.split[2].n,t:'طلبات تنفيذ ما اندفع منها شي',s:`عليها ${shortTxt(x.split[2].v)} ريال`});
+    if(x&&x.split[2].n)att.push({c:'#fb7185',n:x.split[2].n,t:'طلبات تنفيذ ما اتدفع منها شي',s:`عليها ${shortTxt(x.split[2].v)} ريال`});
     const body=`
 <div class="hero" style="--n:3"><div class="glow"></div><div class="glow b"></div>
 ${big('المخالفات غير المسددة','#f43f5e',v.unpaid.v,`${fmt(v.unpaid.n)} ${vW(v.unpaid.n)} · ${fmt(v.unpaid.v)} ريال`)}
 ${cnt('القضايا المفتوحة','#38bdf8',c.open,cW(c.open),`${fmt(c.pipe[1].n)} قيد النظر · ${fmt(c.in30)} ${hW(c.in30)} خلال 30 يوم`)}
-${x?big('المتبقي في التنفيذ','#f59e0b',x.remain,`اندفع ${x.pct}% من ${shortTxt(x.debt)} ريال`):'<div class="kp"></div>'}
+${x?big('المتبقي في التنفيذ','#f59e0b',x.remain,`اتدفع ${x.pct}% من ${shortTxt(x.debt)} ريال`):'<div class="kp"></div>'}
 </div>
 <div class="sec">
 <div class="sc" style="--c1:#f43f5e;--c2:#f59e0b"><h3>المخالفات<span>صفحة 2</span></h3><ul>
@@ -233,7 +233,7 @@ ${x?`<li>المديونية<b>${shortTxt(x.debt)}</b></li><li>المدفوع<b>$
 ${big('غير مسدد','#f43f5e',v.unpaid.v,`${fmt(v.unpaid.n)} ${vW(v.unpaid.n)}`)}
 ${cnt('قيد الاعتراض','#f59e0b',v.groups[1].n,vW(v.groups[1].n),`بقيمة ${shortTxt(v.groups[1].v)} ريال`)}
 ${big('مسدد','#10b981',v.groups[2].v,`${fmt(v.groups[2].n)} ${vW(v.groups[2].n)}`)}
-${cnt('مهل جاية خلال 7 أيام','#fb7185',v.soon,v.soon===1?'مهلة':'مهل',v.late?`و${fmt(v.late)} فاتت وما انقفلت`:'ما فيه مهل فاتت')}
+${cnt('مهل جاية خلال 7 أيام','#fb7185',v.soon,v.soon===1?'مهلة':'مهل',v.late?`و${fmt(v.late)} فاتت وما اتقفلت`:'ما فيه مهل فاتت')}
 </div>
 <div class="grid">
 <div class="card"><h2>توزيع السجلات<span>${fmt(v.total)} سجل${v.review?' · '+fmt(v.review)+' تحتاج مطابقة (خارج الأرقام)':''}</span></h2>
