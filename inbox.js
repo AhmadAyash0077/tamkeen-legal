@@ -47,7 +47,7 @@
   const bondCat = name => { const m = DOC_CATS.find(([p]) => String(name).startsWith(p)); if (!m) return ''; return m[1] === null ? (typeof BOND_CAT !== 'undefined' ? BOND_CAT : 'سند لأمر أو ضمان') : m[1]; };
   const toFiles = fs => fs.filter(f => f.b64).map(f => { const bin = atob(f.b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new File([u], f.name, { type: f.mime || '' }); });
   const money = n => Number(n || 0).toLocaleString('en-US') + ' ر.س';
-  const metaLines = r => { const m = r.meta || {}; const g = m.guarantor; const x = m.exec; if (x) return [r.ref_no ? 'كود العميل: ' + r.ref_no : '', x.unpaid ? 'ما انسدد: ' + money(x.unpaid) : '', x.bond_value ? 'قيمة السند: ' + money(x.bond_value) : '', x.reason ? 'السبب: ' + x.reason : '', x.rep ? 'المندوب: ' + x.rep + (x.rep_mobile ? ' — ' + x.rep_mobile : '') : '', x.last ? 'آخر حركة: ' + x.last : '', Array.isArray(m.missing) && m.missing.length ? 'ناقص وقت الإرسال: ' + m.missing.join('، ') : ''].filter(Boolean); return [m.entity ? 'نوع المنشأة: ' + m.entity : '', m.amount ? 'مبلغ السند: ' + money(m.amount) : '', g ? 'الكفيل الضامن: ' + [g.name, g.nat, g.id, g.mobile].filter(Boolean).join(' / ') : '', m.exception ? '⚠️ عليه استثناء — بانتظار التعميد' : '', m.exception && Array.isArray(m.missing) && m.missing.length ? 'أوراق ناقصة تحت الاستثناء: ' + m.missing.join('، ') : ''].filter(Boolean); };
+  const metaLines = r => { const m = r.meta || {}; const g = m.guarantor; const x = m.exec; if (x) return [r.ref_no ? 'كود العميل: ' + r.ref_no : '', x.unpaid ? 'ما انسدد: ' + money(x.unpaid) : '', x.bond_value ? 'قيمة السند: ' + money(x.bond_value) : '', x.reason ? 'السبب: ' + x.reason : '', x.rep ? 'المندوب: ' + x.rep + (x.rep_mobile ? ' — ' + x.rep_mobile : '') : '', x.last ? 'آخر حركة: ' + x.last : '', m.bond_kind && BOND_TXT[m.bond_kind] ? BOND_TXT[m.bond_kind].replace(/^🧾 /, '') : '', Array.isArray(m.missing) && m.missing.length ? 'ناقص وقت الإرسال: ' + m.missing.join('، ') : ''].filter(Boolean); return [m.entity ? 'نوع المنشأة: ' + m.entity : '', m.amount ? 'مبلغ السند: ' + money(m.amount) : '', g ? 'الكفيل الضامن: ' + [g.name, g.nat, g.id, g.mobile].filter(Boolean).join(' / ') : '', m.exception ? '⚠️ عليه استثناء — بانتظار التعميد' : '', m.exception && Array.isArray(m.missing) && m.missing.length ? 'أوراق ناقصة تحت الاستثناء: ' + m.missing.join('، ') : ''].filter(Boolean); };
   // يسجّل على ملف العميل إنه عليه استثناء بانتظار التعميد
   async function markException(r, cid) {
     if (!(r.meta || {}).exception || !cid || typeof rec !== 'function') return;
@@ -91,6 +91,18 @@
   const setUnlinked = o => { try { localStorage.setItem(LK, JSON.stringify(o)); } catch (e) {} };
   const kb = n => n ? (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB') : '';
 
+  // سند العميل اللي حدده الخادم من ملفه (بالكود) ينربط بسجل التنفيذ
+  async function linkBond(row, ref) {
+    const m = (row && row.meta) || {}; const did = m.bond_doc; const key = String(ref || '').replace('/', ':');
+    if (!did || !/^[\w-]+$/.test(did) || !/^executions:[\w-]+$/.test(key) || typeof rec !== 'function' || typeof writeDoc !== 'function') return false;
+    const d = rec('docs', did); if (!d || d.deleted) return false;
+    if ((d.links || []).includes(key)) return true;
+    const res = await writeDoc('docs', did, { links: [...new Set([...(d.links || []), key])] }, d.rev, { force: true });
+    if (res && res.ok) { try { audit('ربط سند العميل بطلب التنفيذ', 'executions', key.split(':')[1], d.name); } catch (x) {} return true; }
+    return false;
+  }
+  const BOND_TXT = { image: '🧾 صورة السند: تنضم من ملف العميل', file: '🧾 السند: ما فيه صورة لحالها، فينضم ملف العميل الموقّع', none: '🧾 السند: ما لقيناه في ملف العميل' };
+  const SIGNED_CAT = 'نموذج طلب التنفيذ الموقّع';
   // يربط المهمة بالسجل الذي أُنشئ منها؛ عند الفشل يحتفظ بالمرجع ليعيد المحاولة دون إنشاء سجل مكرر
   window.__inboxLink = async function (id, ref) {
     try {
@@ -100,6 +112,8 @@
       // طلب تنفيذ من الرابط: أوراقه تنحفظ في السجل مباشرة، بدون تحميل على الجهاز
       if (row && row.kind === 'execution' && row.source === 'link' && /^executions\/[\w-]+$/.test(ref) && typeof uploadFiles === 'function') {
         try { const fs = filesCache[id] || (filesCache[id] = await window.__CLOUD.inboxFiles(id) || []); const files = toFiles(fs); if (files.length) await uploadFiles(files, [ref.replace('/', ':')], () => {}, 'أوراق طلب التنفيذ من قسم الجملة'); } catch (x) { /* الأوراق تبقى في المهمة */ }
+        // صورة السند من ملف العميل نفسه: تنربط بطلب التنفيذ بدون نسخة ثانية
+        try { await linkBond(row, ref); } catch (x) { /* يقدر يعيدها من زر «اربط السند» */ }
       }
       try { const q = typeof rec === 'function' ? rec('requests', id) : null; if (q && q.whInbox && /^contracts\//.test(ref)) { await writeDoc('requests', id, { whInbox: { ...q.whInbox, linked: ref } }, null, { force: true }); try { audit('ربط طلب قسم الجملة بملف العميل', 'requests', id, ref); } catch (x) {} } } catch (x) { /* الربط في الطلب اختياري */ }
       return true;
@@ -278,6 +292,27 @@
         window.__execForm.open({ ...r.meta.exec, trade: r.party, code: r.ref_no, requester: String(r.sender || '').split(' — ')[0], created: r.received_at, ref: String(r.id).slice(-6),
           req_no: e && e.reqNo || '', filed: e && e.filed || '' });
       } }, '🖨️ نموذج الطلب'));
+      // النموذج بعد التوقيع يرفعه القانوني هنا، وينحفظ في سجل طلب التنفيذ
+      const conv = String(r.converted_to || '');
+      if (/^executions\/[\w-]+$/.test(conv) && typeof uploadFiles === 'function' && !(typeof S !== 'undefined' && S.readOnly)) {
+        const key = conv.replace('/', ':');
+        const has = () => typeof recs === 'function' && recs('docs').some(d => !d.deleted && d.category === SIGNED_CAT && (d.links || []).includes(key));
+        const inp = h('input', { type: 'file', accept: 'application/pdf,image/*', multiple: true, hidden: true });
+        const up = h('button', { class: 'btn sm' + (has() ? ' ghost' : ' primary'), onclick: () => inp.click() }, has() ? '✓ النموذج الموقّع مرفوع (أضف نسخة)' : '✍️ ارفع النموذج الموقّع');
+        inp.addEventListener('change', async () => {
+          const fs = [...inp.files]; inp.value = ''; if (!fs.length) return;
+          up.disabled = true; msg.textContent = 'أرفع النموذج الموقّع…';
+          try { await uploadFiles(fs, [key], () => {}, SIGNED_CAT); msg.textContent = '✓ انحفظ النموذج الموقّع في سجل طلب التنفيذ'; up.textContent = '✓ النموذج الموقّع مرفوع (أضف نسخة)'; up.className = 'btn sm ghost'; }
+          catch (e) { msg.textContent = 'تعذر رفع النموذج، جرّب مرة ثانية'; }
+          up.disabled = false;
+        });
+        act.push(up, inp);
+        const m = r.meta || {};
+        if (m.bond_doc && typeof rec === 'function') {
+          const d = rec('docs', m.bond_doc);
+          if (d && !d.deleted && !(d.links || []).includes(key)) act.push(h('button', { class: 'btn sm', onclick: async ev => { ev.target.disabled = true; const ok = await linkBond(r, conv); msg.textContent = ok ? '✓ انربط السند بطلب التنفيذ' : 'تعذر ربط السند'; if (!ok) ev.target.disabled = false; else ev.target.remove(); } }, '🧾 اربط السند'));
+        }
+      }
     }
     if (r.source !== 'link') act.push(h('button', { class: 'btn sm ghost', title: 'ينسخ عنوان الرسالة لتبحث عنه في بريدك', onclick: async () => { try { await navigator.clipboard.writeText(r.subject); msg.textContent = 'نُسخ عنوان الإيميل، الصقه في بحث بريدك'; } catch (e) { msg.textContent = r.subject; } } }, 'نسخ عنوان الإيميل'));
     const filesBox = h('div', { class: 'small' });
