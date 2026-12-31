@@ -143,6 +143,9 @@ html{overflow-x:hidden}
 .xpv{width:100%;margin-top:10px;border:1px dashed var(--line2);background:rgba(143,124,245,.08);color:var(--txt);font:inherit;font-weight:700;padding:13px;border-radius:14px;cursor:pointer}
 .mi .xb{margin-top:10px;border:1px solid rgba(143,124,245,.45);background:rgba(143,124,245,.12);color:#e6e1ff;font:inherit;font-weight:700;font-size:13px;padding:9px 12px;border-radius:12px;cursor:pointer}
 .okx{margin-top:4px}
+.f.auto input{border-color:rgba(124,230,192,.45);background:rgba(124,230,192,.06)}
+.f.auto label:after{content:' · من البرنامج';color:var(--mint);font-weight:700}
+.lk{font-size:12.5px;margin:8px 2px 0;min-height:18px;color:var(--mut)}.lk.ok{color:var(--mint)}.lk.bad{color:var(--coral)}.lk.warn{color:#ffd59a;background:rgba(255,200,120,.08);border:1px solid rgba(255,200,120,.25);padding:8px 10px;border-radius:10px}
 .mine{display:flex;flex-direction:column;gap:10px}
 .mi{padding:14px;border-radius:16px;background:rgba(0,0,0,.3);border:1px solid var(--line)}
 .mi .r1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -234,11 +237,10 @@ html{overflow-x:hidden}
     <form id="fExec" novalidate data-kind="exec" hidden>
       <div class="card">
         <div class="head"><span class="num">1</span><h2>بيانات العميل</h2></div>
+        <div class="f"><input type="text" id="xCode" class="ltr" maxlength="40" autocapitalize="characters" autocomplete="off" placeholder=" "><label for="xCode">كود العميل <span class="req">*</span></label></div>
+        <div class="lk" id="xLk" role="status">اكتب الكود كامل، وبيانات العميل تتعبّى من البرنامج.</div>
         <div class="f"><input type="text" id="xTrade" maxlength="200" placeholder=" "><label for="xTrade">اسم العميل <span class="req">*</span></label></div>
-        <div class="row">
-          <div class="f"><input type="text" id="xCode" class="ltr" maxlength="40" autocapitalize="characters" placeholder=" "><label for="xCode">كود العميل <span class="req">*</span></label></div>
-          <div class="f"><input type="text" id="xBranch" maxlength="60" placeholder=" "><label for="xBranch">الفرع</label></div>
-        </div>
+        <div class="f"><input type="text" id="xBranch" maxlength="60" placeholder=" "><label for="xBranch">الفرع</label></div>
         <div class="row">
           <div class="f dt"><input type="date" id="xStart" placeholder=" "><label for="xStart">تاريخ بداية التعامل</label></div>
           <div class="f dt"><input type="date" id="xLast" placeholder=" "><label for="xLast">تاريخ آخر حركة</label></div>
@@ -581,6 +583,42 @@ html{overflow-x:hidden}
   const xData = () => ({ trade: $('xTrade').value.trim(), code: $('xCode').value.trim().toUpperCase(), branch: $('xBranch').value.trim(), start: $('xStart').value, last: $('xLast').value,
     rep: $('xRep').value.trim(), rep_mobile: digits($('xRepM').value).replace(/[^0-9+]/g, ''), unpaid: xNum('xUnpaid') || '', bond_value: xNum('xBond') || '', reason: $('xReason').value.trim(),
     requester: me().sender, created: new Date().toISOString() });
+  // كود العميل: البرنامج يعبّي اللي عنده، والموظف يقدر يعدّل
+  const AUTO = { xTrade: 'trade', xStart: 'start', xBond: 'bond_value', xBranch: 'branch' };
+  const lkSay = (t, cls) => { $('xLk').textContent = t; $('xLk').className = 'lk' + (cls ? ' ' + cls : ''); };
+  const clearAuto = () => Object.keys(AUTO).forEach(id => { const f = $(id).closest('.f'); if (f.classList.contains('auto')) { f.classList.remove('auto'); $(id).value = ''; } });
+  Object.keys(AUTO).forEach(id => $(id).addEventListener('input', () => $(id).closest('.f').classList.remove('auto')));
+  let lkSeq = 0, lkLast = '';
+  const normCode = v => digits(v).trim().toUpperCase().replace(/^CW\s*-?\s*/, '').replace(/\s+/g, '');
+  async function lookup() {
+    const raw = $('xCode').value, c = normCode(raw);
+    if (c === lkLast) return; lkLast = c;
+    const my = ++lkSeq;
+    if (!/^[0-9]{5,10}$/.test(c)) { clearAuto(); lkSay(c ? 'اكتب الكود كامل.' : 'اكتب الكود كامل، وبيانات العميل تتعبّى من البرنامج.'); return; }
+    lkSay('جارٍ البحث…');
+    try {
+      const { data, error } = await sb.rpc('wh_link_lookup', { p_token: token, p_code: c });
+      if (my !== lkSeq) return;
+      if (error || !data) { lkSay('تعذر البحث. اكتب البيانات بنفسك.', 'bad'); return; }
+      if (data.status === 'invalid') { show('app', false); show('invalid', true); return; }
+      clearAuto();
+      if (data.status === 'busy') { lkSay('بحثت كثير من هالرابط. اكتب البيانات بنفسك، أو جرّب بعد ساعة.', 'bad'); return; }
+      if (data.status === 'not_found') { lkSay('الكود ما لقيته في البرنامج. تأكد منه، أو اكتب البيانات بنفسك.', 'bad'); return; }
+      if (data.status === 'many') { lkSay('للكود هذا أكثر من ملف في البرنامج، فما عبّيته. اكتب البيانات، والشؤون القانونية بتتأكد.', 'warn'); return; }
+      if (data.status !== 'ok') { lkSay('اكتب الكود كامل.'); return; }
+      $('xCode').value = data.code || raw;
+      const filled = [];
+      Object.entries(AUTO).forEach(([id, k]) => { const v = data[k]; if (v == null || v === '') return; $(id).value = String(v); $(id).closest('.f').classList.add('auto'); filled.push(id); });
+      xPaint();
+      const missing = ['تاريخ آخر حركة', 'المندوب وجواله', 'المبلغ اللي ما انسدد', 'السبب'].concat(filled.includes('xBond') ? [] : ['قيمة السند']).concat(filled.includes('xStart') ? [] : ['بداية التعامل']);
+      if (data.open) lkSay('⚠️ ' + data.open + '. تأكد قبل ما ترسل طلب ثاني.', 'warn');
+      else lkSay('✓ تعبّت بيانات العميل من البرنامج. اكتب: ' + missing.join('، ') + '.', 'ok');
+    } catch (e) { if (my === lkSeq) lkSay('تعذر الاتصال. اكتب البيانات بنفسك.', 'bad'); }
+  }
+  let lkT = null;
+  $('xCode').addEventListener('input', () => { clearTimeout(lkT); lkT = setTimeout(lookup, 600); });
+  $('xCode').addEventListener('change', () => { clearTimeout(lkT); lookup(); });
+
   $('xPrev').addEventListener('click', () => { if (window.__execForm) window.__execForm.open(xData()); else uExec.say('تعذر فتح النموذج. حدّث الصفحة.', true); });
   fExec.addEventListener('submit', async e => {
     e.preventDefault(); uExec.say('');
@@ -593,7 +631,7 @@ html{overflow-x:hidden}
     if (!dExec.missingOk(uExec.say)) return;
     const data = await submit({ kind: 'exec', trade_name: d.trade, customer_code: d.code, branch: d.branch, start: d.start, last: d.last, rep: d.rep, rep_mobile: d.rep_mobile,
       unpaid: String(d.unpaid), bond_value: d.bond_value ? String(d.bond_value) : '', reason: d.reason, missing: dExec.missing }, dExec.files, uExec);
-    if (data) done(data, 'وصل طلب التنفيذ', () => { fExec.reset(); dExec.reset(); xPaint(); uExec.say(''); uExec.bar(null); uExec.btn.disabled = false; }, { ...d, ref: data.ref });
+    if (data) done(data, 'وصل طلب التنفيذ', () => { fExec.reset(); dExec.reset(); clearAuto(); lkLast = ''; lkSay('اكتب الكود كامل، وبيانات العميل تتعبّى من البرنامج.'); xPaint(); uExec.say(''); uExec.bar(null); uExec.btn.disabled = false; }, { ...d, ref: data.ref });
   });
 
   // ===== بانتظار التصديق =====

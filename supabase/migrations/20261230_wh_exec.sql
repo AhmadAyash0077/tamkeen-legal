@@ -213,3 +213,76 @@ begin
 end $$;
 revoke all on function public.wh_link_mine(text) from public;
 grant execute on function public.wh_link_mine(text) to anon, authenticated;
+
+-- بحث كود العميل في خانة «طلب تنفيذ»: الكود الكامل بالضبط فقط، بدون بحث أو قائمة، وبس الخانات اللي يحتاجها النموذج.
+-- كل بحث ينسجّل، وفيه حد للمحاولات لكل رابط.
+create table if not exists public.wh_lookup_log (
+  id bigint generated always as identity primary key,
+  link_id uuid not null,
+  code text not null,
+  found boolean not null,
+  at timestamptz not null default now()
+);
+create index if not exists wh_lookup_log_link_at on public.wh_lookup_log (link_id, at);
+alter table public.wh_lookup_log enable row level security;
+revoke all on public.wh_lookup_log from public, anon, authenticated;
+
+create or replace function public.wh_link_lookup(p_token text, p_code text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  l public.wh_intake_links; v_code text; n_live int; n_cur int; c jsonb; cpath text; moved boolean := false;
+  v_amt numeric; v_start text; v_branch text; v_open text := null; v_name text;
+begin
+  if coalesce(p_token, '') !~ '^[0-9a-f]{48}$' then return jsonb_build_object('status', 'invalid'); end if;
+  select * into l from public.wh_intake_links where token_hash = public.wh_link_hash(p_token) and active;
+  if not found then return jsonb_build_object('status', 'invalid'); end if;
+  if (select count(*) from public.wh_lookup_log g where g.link_id = l.id and g.at > now() - interval '1 hour') >= 40
+     or (select count(*) from public.wh_lookup_log g where g.link_id = l.id and g.at > now() - interval '1 day') >= 200
+  then return jsonb_build_object('status', 'busy'); end if;
+  -- الكود يقبل CW- أو بدونها، والأرقام العربية، ولازم يكون كامل
+  v_code := regexp_replace(upper(translate(trim(coalesce(p_code, '')), '٠١٢٣٤٥٦٧٨٩', '0123456789')), '^CW\s*-?\s*', '');
+  if v_code !~ '^[0-9]{5,10}$' then return jsonb_build_object('status', 'bad_code'); end if;
+
+  select count(*), count(*) filter (where r.data->>'status' = 'ساري') into n_live, n_cur
+    from public.records r where r.path like 'contracts/%' and r.data->>'fileKind' = 'جملة' and coalesce(r.data->>'deleted', '') <> 'true'
+     and regexp_replace(upper(trim(coalesce(r.data->>'customer_code', ''))), '^CW\s*-?\s*', '') = v_code;
+  if n_live = 1 or n_cur = 1 then
+    select r.path, r.data into cpath, c from public.records r where r.path like 'contracts/%' and r.data->>'fileKind' = 'جملة' and coalesce(r.data->>'deleted', '') <> 'true'
+       and regexp_replace(upper(trim(coalesce(r.data->>'customer_code', ''))), '^CW\s*-?\s*', '') = v_code
+       and (n_live = 1 or r.data->>'status' = 'ساري') limit 1;
+  elsif n_live > 1 then
+    insert into public.wh_lookup_log (link_id, code, found) values (l.id, v_code, true);
+    return jsonb_build_object('status', 'many');
+  else
+    -- ملف انتقل للتنفيذ (محذوف من العقود ومعلّم أنه انتقل)
+    select r.path, r.data into cpath, c from public.records r where r.path like 'contracts/%' and r.data->>'fileKind' = 'جملة'
+       and coalesce(r.data->>'movedToExec', '') <> ''
+       and regexp_replace(upper(trim(coalesce(r.data->>'customer_code', ''))), '^CW\s*-?\s*', '') = v_code
+     order by r.data->>'updatedAt' desc nulls last limit 1;
+    moved := c is not null;
+  end if;
+  insert into public.wh_lookup_log (link_id, code, found) values (l.id, v_code, c is not null);
+  if c is null then return jsonb_build_object('status', 'not_found'); end if;
+
+  begin v_amt := nullif(regexp_replace(coalesce(c->>'bond_amount', ''), '[^0-9.]', '', 'g'), '')::numeric; exception when others then v_amt := null; end;
+  v_start := case when coalesce(c#>>'{date,g}', '') ~ '^\d{4}-\d{2}-\d{2}' then left(c#>>'{date,g}', 10)
+                  when jsonb_typeof(c->'date') = 'string' and c->>'date' ~ '^\d{4}-\d{2}-\d{2}' then left(c->>'date', 10) end;
+  v_branch := nullif(trim(coalesce(nullif(c->>'branch', ''), c->>'region', '')), '');
+  v_name := coalesce(nullif(trim(c->>'trade_name'), ''), '');
+
+  -- طلب تنفيذ مفتوح لنفس العميل: الكود مكتوب في السجل، أو نفس الاسم بالضبط، أو طلب من الرابط ما انقفل
+  if moved then v_open := 'ملف العميل محوّل للتنفيذ';
+  elsif exists (select 1 from public.records e where e.path like 'executions/%' and coalesce(e.data->>'deleted', '') <> 'true'
+        and coalesce(e.data->>'status', 'قيد التنفيذ') in ('قيد التنفيذ', 'تم الإمهال')
+        and ((v_name <> '' and trim(coalesce(e.data->>'respondent', '')) = v_name) or coalesce(e.data->>'notes', '') ~ ('(^|[^0-9])' || v_code || '([^0-9]|$)')))
+  then v_open := 'فيه طلب تنفيذ مفتوح لهذا العميل';
+  elsif exists (select 1 from public.inbox_tasks t where t.kind = 'execution' and t.status = 'new'
+        and regexp_replace(upper(trim(coalesce(t.ref_no, ''))), '^CW\s*-?\s*', '') = v_code)
+  then v_open := 'فيه طلب تنفيذ لهذا العميل وصل وما انقفل';
+  end if;
+
+  return jsonb_strip_nulls(jsonb_build_object('status', 'ok', 'trade', nullif(v_name, ''), 'code', 'CW-' || v_code,
+    'start', v_start, 'bond_value', v_amt, 'branch', v_branch, 'open', v_open));
+end $$;
+revoke all on function public.wh_link_lookup(text, text) from public;
+grant execute on function public.wh_link_lookup(text, text) to anon, authenticated;
