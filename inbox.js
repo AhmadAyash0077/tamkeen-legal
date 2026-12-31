@@ -47,7 +47,7 @@
   const bondCat = name => { const m = DOC_CATS.find(([p]) => String(name).startsWith(p)); if (!m) return ''; return m[1] === null ? (typeof BOND_CAT !== 'undefined' ? BOND_CAT : 'سند لأمر أو ضمان') : m[1]; };
   const toFiles = fs => fs.filter(f => f.b64).map(f => { const bin = atob(f.b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new File([u], f.name, { type: f.mime || '' }); });
   const money = n => Number(n || 0).toLocaleString('en-US') + ' ر.س';
-  const metaLines = r => { const m = r.meta || {}; const g = m.guarantor; const x = m.exec; if (x) return [r.ref_no ? 'كود العميل: ' + r.ref_no : '', x.unpaid ? 'ما انسدد: ' + money(x.unpaid) : '', x.bond_value ? 'قيمة السند: ' + money(x.bond_value) : '', x.reason ? 'السبب: ' + x.reason : '', x.rep ? 'المندوب: ' + x.rep + (x.rep_mobile ? ' — ' + x.rep_mobile : '') : '', x.last ? 'آخر حركة: ' + x.last : '', m.bond_kind && BOND_TXT[m.bond_kind] ? BOND_TXT[m.bond_kind].replace(/^🧾 /, '') : '', Array.isArray(m.missing) && m.missing.length ? 'ناقص وقت الإرسال: ' + m.missing.join('، ') : ''].filter(Boolean); return [m.entity ? 'نوع المنشأة: ' + m.entity : '', m.amount ? 'مبلغ السند: ' + money(m.amount) : '', g ? 'الكفيل الضامن: ' + [g.name, g.nat, g.id, g.mobile].filter(Boolean).join(' / ') : '', m.exception ? '⚠️ عليه استثناء — بانتظار التعميد' : '', m.exception && Array.isArray(m.missing) && m.missing.length ? 'أوراق ناقصة تحت الاستثناء: ' + m.missing.join('، ') : ''].filter(Boolean); };
+  const metaLines = r => { const m = r.meta || {}; const g = m.guarantor; const x = m.exec; if (x) return [r.ref_no ? 'كود العميل: ' + r.ref_no : '', x.unpaid ? 'ما اتسدد: ' + money(x.unpaid) : '', x.bond_value ? 'قيمة السند: ' + money(x.bond_value) : '', x.reason ? 'السبب: ' + x.reason : '', x.rep ? 'المندوب: ' + x.rep + (x.rep_mobile ? ' — ' + x.rep_mobile : '') : '', x.last ? 'آخر حركة: ' + x.last : '', m.bond_kind && BOND_TXT[m.bond_kind] ? BOND_TXT[m.bond_kind].replace(/^🧾 /, '') : '', Array.isArray(m.missing) && m.missing.length ? 'ناقص وقت الإرسال: ' + m.missing.join('، ') : ''].filter(Boolean); return [m.entity ? 'نوع المنشأة: ' + m.entity : '', m.amount ? 'مبلغ السند: ' + money(m.amount) : '', g ? 'الكفيل الضامن: ' + [g.name, g.nat, g.id, g.mobile].filter(Boolean).join(' / ') : '', m.exception ? '⚠️ عليه استثناء — بانتظار التعميد' : '', m.exception && Array.isArray(m.missing) && m.missing.length ? 'أوراق ناقصة تحت الاستثناء: ' + m.missing.join('، ') : ''].filter(Boolean); };
   // يسجّل على ملف العميل إنه عليه استثناء بانتظار التعميد
   async function markException(r, cid) {
     if (!(r.meta || {}).exception || !cid || typeof rec !== 'function') return;
@@ -67,7 +67,7 @@
       const c0 = rec('contracts', cid); const cats = [...new Set([...(typeof paperItems === 'function' && c0 ? paperItems(c0) : []), typeof BOND_CAT !== 'undefined' ? BOND_CAT : 'سند لأمر أو ضمان', 'هوية الكفيل الضامن', 'عقد التأسيس'])];
       msg.textContent = 'رتّب الأوراق في النافذة…';
       const list = await window.__paperSort(files, { title: 'رتّب أوراق «' + (r.party || '') + '»', cats, guess: n => category(n) || '', intro: 'هذي الأوراق اللي وصلت من قسم الجملة. غيّر نوع أي ورقة ورتّبها، وبعدها تنحفظ في ملف العميل.' });
-      if (!list) { msg.textContent = 'ما انحفظ شي.'; return false; }
+      if (!list) { msg.textContent = 'ما اتحفظ شي.'; return false; }
       const ok = await window.__paperUpload(list, ['contracts:' + cid], (t, k) => { msg.textContent = typeof t === 'string' ? t : msg.textContent; if (k === 'bad') bad = true; }, r.party);
       if (!ok || bad) return false;
     } else {
@@ -77,7 +77,7 @@
       if (bad) return false;
       if (typeof category === 'function') { try { const m = await window.__whMergePdf(files, r.party); if (m) await uploadFiles([m], ['contracts:' + cid], t => { msg.textContent = t; }, MERGED_CAT); } catch (e) { /* الجمع اختياري */ } }
     }
-    if (after) { const ok = await after(cid); if (!ok) { msg.textContent = 'انرفعت الأوراق لكن تعذر تحديث الملف'; return false; } }
+    if (after) { const ok = await after(cid); if (!ok) { msg.textContent = 'اترفعت الأوراق لكن تعذر تحديث الملف'; return false; } }
     await window.__inboxLink(r.id, 'contracts/' + cid);
     return cid;
   }
@@ -223,7 +223,7 @@
     if (r.kind === 'bond_update' && canAct) {
       out.push(h('button', { class: 'btn primary sm', onclick: async ev => {
         ev.target.disabled = true; msg.textContent = 'جارٍ رفع الأوراق للملف…';
-        try { const cid = await attachToContract(r, bondCat, null, msg); if (cid) { await markException(r, cid); toast('انحفظت الأوراق في الملف. أضف السند من «تحديث سند فقط»'); location.hash = '#contracts-' + cid; } else ev.target.disabled = false; }
+        try { const cid = await attachToContract(r, bondCat, null, msg); if (cid) { await markException(r, cid); toast('اتحفظت الأوراق في الملف. أضف السند من «تحديث سند فقط»'); location.hash = '#contracts-' + cid; } else ev.target.disabled = false; }
         catch (e) { msg.textContent = 'تعذر الرفع، أعد المحاولة'; ev.target.disabled = false; }
       } }, '📎 أضف الأوراق للملف وافتحه'));
     }
@@ -237,7 +237,7 @@
             const w = await writeDoc('contracts', id, { stages: st }, f.rev, { force: true });
             if (w && w.ok) { try { audit('تأكيد مرحلة: تصديق الغرفة التجارية (من رابط الجملة)', 'contracts', id, st.chamberAt); } catch (x) {} return true; } return false;
           }, msg);
-          if (cid) { toast('انحفظت ورقة التصديق في الملف وانقفلت خطوة التصديق'); await after(); } else ev.target.disabled = false;
+          if (cid) { toast('اتحفظت ورقة التصديق في الملف وانقفلت خطوة التصديق'); await after(); } else ev.target.disabled = false;
         } catch (e) { msg.textContent = 'تعذر الرفع، أعد المحاولة'; ev.target.disabled = false; }
       } }, '🏛️ أضف للملف واقفل التصديق'));
     }
@@ -302,7 +302,7 @@
         inp.addEventListener('change', async () => {
           const fs = [...inp.files]; inp.value = ''; if (!fs.length) return;
           up.disabled = true; msg.textContent = 'أرفع النموذج الموقّع…';
-          try { await uploadFiles(fs, [key], () => {}, SIGNED_CAT); msg.textContent = '✓ انحفظ النموذج الموقّع في سجل طلب التنفيذ'; up.textContent = '✓ النموذج الموقّع مرفوع (أضف نسخة)'; up.className = 'btn sm ghost'; }
+          try { await uploadFiles(fs, [key], () => {}, SIGNED_CAT); msg.textContent = '✓ اتحفظ النموذج الموقّع في سجل طلب التنفيذ'; up.textContent = '✓ النموذج الموقّع مرفوع (أضف نسخة)'; up.className = 'btn sm ghost'; }
           catch (e) { msg.textContent = 'تعذر رفع النموذج، جرّب مرة ثانية'; }
           up.disabled = false;
         });
@@ -310,7 +310,7 @@
         const m = r.meta || {};
         if (m.bond_doc && typeof rec === 'function') {
           const d = rec('docs', m.bond_doc);
-          if (d && !d.deleted && !(d.links || []).includes(key)) act.push(h('button', { class: 'btn sm', onclick: async ev => { ev.target.disabled = true; const ok = await linkBond(r, conv); msg.textContent = ok ? '✓ انربط السند بطلب التنفيذ' : 'تعذر ربط السند'; if (!ok) ev.target.disabled = false; else ev.target.remove(); } }, '🧾 اربط السند'));
+          if (d && !d.deleted && !(d.links || []).includes(key)) act.push(h('button', { class: 'btn sm', onclick: async ev => { ev.target.disabled = true; const ok = await linkBond(r, conv); msg.textContent = ok ? '✓ اتربط السند بطلب التنفيذ' : 'تعذر ربط السند'; if (!ok) ev.target.disabled = false; else ev.target.remove(); } }, '🧾 اربط السند'));
         }
       }
     }
@@ -401,7 +401,7 @@
           h('button', { class: 'btn sm ghost', onclick: async ev => { ev.target.disabled = true; try { await c.pushDelete(sub.endpoint); await sub.unsubscribe(); } catch (e) {} paint(); } }, 'إيقاف')
         ];
       } else {
-        body = h('div', { class: 'small muted' }, sub ? 'ما انحفظ التفعيل على هذا الجهاز، اضغط «فعّل الإشعار» مرة ثانية.' : 'فعّلها مرة وحدة على جوالك، وكل طلب يرسله قسم الجملة يوصلك إشعار.');
+        body = h('div', { class: 'small muted' }, sub ? 'ما اتحفظ التفعيل على هذا الجهاز، اضغط «فعّل الإشعار» مرة ثانية.' : 'فعّلها مرة وحدة على جوالك، وكل طلب يرسله قسم الجملة يوصلك إشعار.');
         btns = [h('button', { class: 'btn sm primary', onclick: async ev => {
           ev.target.disabled = true; msg.textContent = '';
           try {

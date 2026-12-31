@@ -23,7 +23,7 @@
     const split=[
       {k:'full',t:'مدفوعة كامل',n:full.length,v:sum(full,'paid'),vl:'المدفوع'},
       {k:'part',t:'مدفوع جزء منها',n:part.length,v:sum(part,'remaining'),vl:'المتبقي'},
-      {k:'none',t:'ما اندفع منها شي',n:none.length,v:sum(none,'remaining'),vl:'المتبقي'}];
+      {k:'none',t:'ما اتدفع منها شي',n:none.length,v:sum(none,'remaining'),vl:'المتبقي'}];
     const bm=new Map();for(const r of remR){const b=String(r.branch||'').trim()||'بدون فرع';const o=bm.get(b)||{b,v:0,n:0};o.v+=num(r.remaining);o.n++;bm.set(b,o)}
     let branches=[...bm.values()].sort((a,b)=>b.v-a.v);
     if(branches.length>6){const rest=branches.slice(5);branches=branches.slice(0,5).concat([{b:'باقي الفروع ('+rest.length+')',v:rest.reduce((s,x)=>s+x.v,0),n:rest.reduce((s,x)=>s+x.n,0),rest:true}])}
@@ -35,8 +35,8 @@
     const old=B[2].v+B[3].v,oldN=B[2].n+B[3].n;
     const open=ex.filter(r=>r.status!=='منتهي').length;
     const notes=[];
-    notes.push(`اندفع ${pct}% من المديونية، والمتبقي ${shortTxt(remain)} ريال.`);
-    if(none.length)notes.push(`${fmt(none.length)} ${reqWord(none.length)} ما اندفع منها شي، عليها ${shortTxt(split[2].v)} ريال.`);
+    notes.push(`اتدفع ${pct}% من المديونية، والمتبقي ${shortTxt(remain)} ريال.`);
+    if(none.length)notes.push(`${fmt(none.length)} ${reqWord(none.length)} ما اتدفع منها شي، عليها ${shortTxt(split[2].v)} ريال.`);
     if(oldN&&remain>0)notes.push(`${shortTxt(old)} ريال من المتبقي عمرها أكثر من سنة (${fmt(oldN)} ${reqWord(oldN)}).`);
     if(top.length&&remain>0)notes.push(`أكبر ${top.length} ${top.length<=10?'مبالغ':'مبلغ'} متبقية لحالها = ${topShare}% من المتبقي.`);
     if(branches[0]&&!branches[0].rest&&remain>0)notes.push(`أكبر متبقي في فرع ${cut(branches[0].b,24)}: ${shortTxt(branches[0].v)} ريال.`);
@@ -152,7 +152,7 @@ ${big('المتبقي','#f59e0b',D.remain,`${fmt(D.remN)} ${reqWord(D.remN)} · 
 <div class="br">${D.branches.map(b=>`<div class="r"><span class="n">${esc(cut(b.b,20))}</span><div class="t"><i class="${b.rest?'o':''}" style="width:${(b.v/bmax*100).toFixed(1)}%"></i></div><span class="v">${shortTxt(b.v)}</span></div>`).join('')||'<div class="r"><span class="n">ما فيه متبقي</span></div>'}</div>
 <h2 style="margin-top:10px">أكبر ${D.top.length||''} مبالغ متبقية<span>${D.topShare}% من المتبقي</span></h2>
 <table><thead><tr><th></th><th>المنفذ ضده</th><th>الفرع</th><th>الحجم</th><th style="text-align:left">المتبقي</th></tr></thead><tbody>
-${D.top.map((t,i)=>`<tr><td class="k">${i+1}</td><td class="nm">${esc(cut(t.name,30))}${t.paid?'<span class="pill p">مدفوع جزء</span>':'<span class="pill">ما اندفع شي</span>'}</td><td style="line-height:1.3">${esc(cut(t.branch,18))}</td><td class="s"><div class="mini"><i style="width:${(D.top[0]&&D.top[0].v?t.v/D.top[0].v*100:0).toFixed(1)}%"></i></div></td><td class="m">${fmt(t.v)}</td></tr>`).join('')}
+${D.top.map((t,i)=>`<tr><td class="k">${i+1}</td><td class="nm">${esc(cut(t.name,30))}${t.paid?'<span class="pill p">مدفوع جزء</span>':'<span class="pill">ما اتدفع شي</span>'}</td><td style="line-height:1.3">${esc(cut(t.branch,18))}</td><td class="s"><div class="mini"><i style="width:${(D.top[0]&&D.top[0].v?t.v/D.top[0].v*100:0).toFixed(1)}%"></i></div></td><td class="m">${fmt(t.v)}</td></tr>`).join('')}
 </tbody></table></div>
 </div>
 <div class="ins" style="--n:${D.notes.length}">${D.notes.map((n,i)=>`<div><b>${['الخلاصة','انتبه','تركيز','للمتابعة'][i]||''}</b>${esc(n)}</div>`).join('')}</div>
@@ -187,7 +187,7 @@ ${D.top.map((t,i)=>`<tr><td class="k">${i+1}</td><td class="nm">${esc(cut(t.name
     }finally{fr.remove()}
   }
 
-  /* فترة التعامل: من تاريخ بداية التعامل لين اليوم، أو لين تاريخ السداد لو انسدد كامل */
+  /* فترة التعامل: من تاريخ بداية التعامل لين اليوم، أو لين تاريخ السداد لو اتسدد كامل */
   function period(start,end){
     const a=Date.parse(String(start||'').slice(0,10)+'T00:00:00Z'),b=Date.parse(String(end||'').slice(0,10)+'T00:00:00Z');
     if(!Number.isFinite(a)||!Number.isFinite(b)||b<a)return{days:null,s:'—'};

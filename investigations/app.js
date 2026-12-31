@@ -5640,7 +5640,7 @@ if (window.INV_HOSTED) (function () {
     else if (a.textStatus === 'fail' || a.textStatus === 'empty') toast('رُفع ' + file.name + '، وما قدرت أقرأ نصه', true);
     return a;
   };
-  /* يقرأ المرفقات القديمة اللي ما انقرت، ويحفظ نصها في التحقيق */
+  /* يقرأ المرفقات القديمة اللي ما اتقرت، ويحفظ نصها في التحقيق */
   async function readMissing(c) {
     var l = (c.attachments || []).filter(function (a) { return !a.removed && !a.textStatus && a.assetId && S.assets && S.assets.download; });
     if (!l.length) return 0;

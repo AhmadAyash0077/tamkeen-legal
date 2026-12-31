@@ -226,7 +226,7 @@ begin
   then v_open := 'فيه طلب تنفيذ مفتوح لهذا العميل';
   elsif exists (select 1 from public.inbox_tasks t where t.kind = 'execution' and t.status = 'new'
         and regexp_replace(upper(trim(coalesce(t.ref_no, ''))), '^CW\s*-?\s*', '') = v_code)
-  then v_open := 'فيه طلب تنفيذ لهذا العميل وصل وما انقفل';
+  then v_open := 'فيه طلب تنفيذ لهذا العميل وصل وما اتقفل';
   end if;
 
   return jsonb_strip_nulls(jsonb_build_object('status', 'ok', 'trade', nullif(v_name, ''), 'code', coalesce(nullif(upper(trim(c->>'customer_code')), ''), v_code),
