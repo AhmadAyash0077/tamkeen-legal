@@ -594,7 +594,7 @@ html{overflow-x:hidden}
     const raw = $('xCode').value, c = normCode(raw);
     if (c === lkLast) return; lkLast = c;
     const my = ++lkSeq;
-    if (!/^[0-9]{5,10}$/.test(c)) { clearAuto(); lkSay(c ? 'اكتب الكود كامل.' : 'اكتب الكود كامل، وبيانات العميل تتعبّى من البرنامج.'); return; }
+    if (!/^[0-9]{4,10}$/.test(c)) { clearAuto(); lkSay(c ? 'اكتب الكود كامل.' : 'اكتب الكود كامل، وبيانات العميل تتعبّى من البرنامج.'); return; }
     lkSay('جارٍ البحث…');
     try {
       const { data, error } = await sb.rpc('wh_link_lookup', { p_token: token, p_code: c });
@@ -616,7 +616,9 @@ html{overflow-x:hidden}
     } catch (e) { if (my === lkSeq) lkSay('تعذر الاتصال. اكتب البيانات بنفسك.', 'bad'); }
   }
   let lkT = null;
-  $('xCode').addEventListener('input', () => { clearTimeout(lkT); lkT = setTimeout(lookup, 600); });
+  // أثناء الكتابة يبحث بس لما يكتمل كود من 6 أرقام؛ الكود الأقصر يبحث لما يطلع من الخانة أو يضغط إدخال، عشان ما يطلع عميل ثاني من نص الكود
+  $('xCode').addEventListener('input', () => { clearTimeout(lkT); if (normCode($('xCode').value).length >= 6) lkT = setTimeout(lookup, 600); else if (lkLast) { lkLast = ''; clearAuto(); lkSay('اكتب الكود كامل، وبيانات العميل تتعبّى من البرنامج.'); } });
+  $('xCode').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(lkT); lookup(); } });
   $('xCode').addEventListener('change', () => { clearTimeout(lkT); lookup(); });
 
   $('xPrev').addEventListener('click', () => { if (window.__execForm) window.__execForm.open(xData()); else uExec.say('تعذر فتح النموذج. حدّث الصفحة.', true); });

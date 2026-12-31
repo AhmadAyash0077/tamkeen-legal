@@ -241,7 +241,7 @@ begin
   then return jsonb_build_object('status', 'busy'); end if;
   -- الكود يقبل CW- أو بدونها، والأرقام العربية، ولازم يكون كامل
   v_code := regexp_replace(upper(translate(trim(coalesce(p_code, '')), '٠١٢٣٤٥٦٧٨٩', '0123456789')), '^CW\s*-?\s*', '');
-  if v_code !~ '^[0-9]{5,10}$' then return jsonb_build_object('status', 'bad_code'); end if;
+  if v_code !~ '^[0-9]{4,10}$' then return jsonb_build_object('status', 'bad_code'); end if;
 
   select count(*), count(*) filter (where r.data->>'status' = 'ساري') into n_live, n_cur
     from public.records r where r.path like 'contracts/%' and r.data->>'fileKind' = 'جملة' and coalesce(r.data->>'deleted', '') <> 'true'
@@ -281,7 +281,7 @@ begin
   then v_open := 'فيه طلب تنفيذ لهذا العميل وصل وما انقفل';
   end if;
 
-  return jsonb_strip_nulls(jsonb_build_object('status', 'ok', 'trade', nullif(v_name, ''), 'code', 'CW-' || v_code,
+  return jsonb_strip_nulls(jsonb_build_object('status', 'ok', 'trade', nullif(v_name, ''), 'code', coalesce(nullif(upper(trim(c->>'customer_code')), ''), v_code),
     'start', v_start, 'bond_value', v_amt, 'branch', v_branch, 'open', v_open));
 end $$;
 revoke all on function public.wh_link_lookup(text, text) from public;
