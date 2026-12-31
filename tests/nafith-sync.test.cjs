@@ -1,0 +1,10 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const N=require('../nafith-sync.js');
+const r=(u,o)=>({u,n:'عميل تجريبي '+u,t:'person',N:'سعودي',v:100,s:'approved',sd:'تمت الموافقة',d:'2026-12-01',no:'1000000000000'+u,...o});
+test('ترفض القراءة الفارغة أو المكررة أو غير الصالحة',()=>{assert.equal(N.clean([]),null);assert.equal(N.clean(null),null);assert.equal(N.clean([r('1'),r('1')]),null);assert.equal(N.clean([null]),null)});
+test('تنظف القيم ولا تمرر حقولًا زائدة',()=>{const [x]=N.clean([r('1',{v:'abc',t:'zz',d:'x',no:'١٢٣-4',nationalId:'1'})]);assert.deepEqual([x.v,x.t,x.d,x.no],[0,'','','1234']);assert.equal('nationalId'in x,false)});
+test('البصمة لا تتأثر بترتيب السجلات أو المفاتيح',()=>{const a=N.clean([r('1'),r('2')]),b=[r('2'),r('1')].map(x=>Object.fromEntries(Object.entries(x).reverse()));assert.equal(N.sig(a),N.sig(b));assert.notEqual(N.sig(a),N.sig(N.clean([r('1'),r('2',{s:'closed'})])))});
+test('تسجل السند الجديد وتغيّر الحالة فقط، ولا شيء في أول قراءة',()=>{assert.deepEqual(N.changes([],[r('1')],'t'),[]);const c=N.changes([r('1',{s:'pending',sd:'في الانتظار'}),r('3')],[r('1'),r('2'),r('3')],'t');assert.deepEqual(c.map(x=>[x.k,x.no.slice(-1)]),[['st','1'],['new','2']]);assert.equal(c[0].from,'في الانتظار')});
+test('المطابقة برقم السند كاملًا فقط',()=>{const m=N.index(N.clean([r('1')]));assert.ok(m.get('10000000000001'));assert.equal(m.get('0000000001'),undefined);assert.equal(N.index(N.clean([r('1'),r('2',{no:'10000000000001'})])).size,0)});
+test('المجاميع للموافق عليها والانتظار منفصل',()=>{const T=N.totals(N.clean([r('1'),r('2',{t:'company',v:50}),r('3',{s:'pending',v:7})]));assert.deepEqual([T.approved.v,T.approved.n,T.pending.length,T.all.v],[150,2,1,157]);assert.equal(T.type.find(x=>x.k==='شركة').v,50)});
