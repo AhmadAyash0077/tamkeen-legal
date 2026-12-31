@@ -428,7 +428,7 @@ try{localStorage.setItem('tl_wh_refs',JSON.stringify(['7c21a9','51be02']));local
     const tot = el('div', 'tot'); const t1 = el('span', '', 'PDF أو صور، والصور تتصغّر تلقائيًا'); const t2 = el('span', '', '0 / 15 MB'); tot.append(t1, t2);
     box.append(grid, ul, meter, tot); host.replaceWith(box);
     let files = [], warned = ''; const tiles = {};
-    const required = () => DOCS.filter(d => !d.extra && !d.hidden && !d.opt);
+    const required = () => DOCS.filter(d => !d.extra && !d.hidden && !d.opt && !d.info);
     DOCS.forEach(d => {
       // ورقة تنضم لحالها من البرنامج: تبين حالتها بس، وما فيها رفع
       if (d.info) { const t = el('div', 'doc info' + (d.wide ? ' wide' : '')); t.append(el('span', 'ic', d.ic), el('span', 't', d.t), el('span', 's', d.s || ''), el('span', 'add', '🔗')); grid.append(t); tiles[d.k] = t; return; }
