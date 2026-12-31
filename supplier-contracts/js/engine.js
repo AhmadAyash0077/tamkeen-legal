@@ -260,7 +260,7 @@ function analyze(raw, opt) {
     const ord = { c: 0, h: 1, m: 2, l: 3 };
     hits.sort((p, q) => (ord[p.x.sev || rule.sev] ?? 9) - (ord[q.x.sev || rule.sev] ?? 9));
     const H = hits[0], v = H.x.v || {}, fill = s => typeof s === 'function' ? s(v, ctx) : String(s || '');
-    const lab = s => s.replace(/\{ط1\}/g, P.sLabel).replace(/\{ط2\}/g, P.tLabel).replace(/\{مدينة\}/g, std.city).replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
+    const lab = s => s.replace(/\{ط1\}/g, P.sLabel).replace(/\{ط2\}/g, P.tLabel).replace(/\{مدينة\}/g, std.city).replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '').replace(/لـال/g, 'لل');
     target.push({ id: rule.id, cat: rule.cat, sev: H.x.sev || rule.sev, title: lab(fill(H.x.title || rule.t)), clause: H.seg.label, at: H.seg.at, seg: H.seg.i, quote: quote(H.seg, H.a, H.b),
       also: hits.slice(1).filter(z => z.seg !== H.seg).slice(0, 4).map(z => ({ clause: z.seg.label, at: z.seg.at, quote: quote(z.seg, z.a, z.b, 200) })),
       why: lab(fill(H.x.why || rule.why)), ask: lab(fill(H.x.ask || rule.ask)), en: rule.en ? lab(fill(rule.en)) : '', law: H.x.law || rule.law || [], src: 'rule' });
@@ -269,13 +269,13 @@ function analyze(raw, opt) {
   for (const r of RULES.risks) run(r, null, risks);
   for (const r of RULES.good) run(r, null, good);
   // فحوصات تحتاج العقد كامل
-  for (const f of RULES.checks) { const r = f(ctx, { norm: N, dmy, hijri, DOW, toISO, addDays, DATE, quote, rx }); for (const x of [].concat(r || [])) { x.cat = x.cat || 'form'; x.src = 'rule'; x.law = x.law || []; x.also = x.also || []; x.why = String(x.why || ''); x.ask = String(x.ask || '').replace(/\{ط1\}/g, P.sLabel).replace(/\{ط2\}/g, P.tLabel); risks.push(x); } }
+  for (const f of RULES.checks) { const r = f(ctx, { norm: N, dmy, hijri, DOW, toISO, addDays, DATE, quote, rx }); for (const x of [].concat(r || [])) { x.cat = x.cat || 'form'; x.src = 'rule'; x.law = x.law || []; x.also = x.also || []; x.why = String(x.why || ''); x.ask = String(x.ask || '').replace(/\{ط1\}/g, P.sLabel).replace(/\{ط2\}/g, P.tLabel).replace(/لـال/g, 'لل'); risks.push(x); } }
   for (const m of RULES.missing) {
     if (kind === 'other' ? !GENM.includes(m.id) : !(m.kinds || ['supply']).includes(kind)) continue;
     if (ctx.annex && !['m_pay', 'm_term'].includes(m.id)) continue;
     if (m.when && !m.when(ctx, risks)) continue;
     if (m.has.some(s => rx(s, P).test(whole))) continue;
-    missing.push({ id: m.id, sev: m.sev, title: m.t, why: m.why, ask: m.ask.replace(/\{ط1\}/g, P.sLabel).replace(/\{ط2\}/g, P.tLabel).replace(/\{مدينة\}/g, std.city), law: m.law || [], src: 'rule' });
+    missing.push({ id: m.id, sev: m.sev, title: m.t, why: m.why, ask: m.ask.replace(/\{ط1\}/g, P.sLabel).replace(/\{ط2\}/g, P.tLabel).replace(/\{مدينة\}/g, std.city).replace(/لـال/g, 'لل'), law: m.law || [], src: 'rule' });
   }
   const rank = { c: 0, h: 1, m: 2, l: 3 };
   risks.sort((a, b) => rank[a.sev] - rank[b.sev] || a.at - b.at); missing.sort((a, b) => rank[a.sev] - rank[b.sev]);

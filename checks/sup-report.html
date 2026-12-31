@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>فحص التقارير</title><body style="margin:0;background:#888"><pre id="o" style="background:#fff;white-space:pre-wrap;margin:0">...</pre><div id="i"></div>
+<script>
+const m=new Map(),o=document.getElementById('o');const say=s=>o.textContent+='\n'+s;
+window.__SUP={list:async k=>[...m].filter(([p])=>p.startsWith(k+'/')).map(([p,d])=>({id:p.slice(k.length+1),data:d})),get:async(k,i)=>m.get(k+'/'+i)||null,set:async(k,i,d)=>{m.set(k+'/'+i,JSON.parse(JSON.stringify(d)))},del:async(k,i)=>{m.delete(k+'/'+i)},save(){}};
+const f=document.createElement('iframe');f.src='../supplier-contracts/index.html';f.style.cssText='width:100%;height:120px';document.body.append(f);
+f.onload=async()=>{const w=f.contentWindow,t=await(await fetch('../tests/fixtures/supplier-contract-synthetic.txt')).text();const r=w.CR_MODEL.make(t,{src:'نص'}).review;
+ for(const k of ['report','letter'])try{const x=await w.CR_REPORT[k](r);say(k+' ok pages='+x.imgs.length+' bytes='+x.blob.size+' '+x.blob.type);if((new URLSearchParams(location.search).get('k')||'report')===k)x.imgs.forEach(s=>{const e=new Image();e.src=s;e.style.cssText='display:block;width:1100px;margin:8px auto';document.getElementById('i').append(e)})}catch(e){say(k+' FAIL '+(e&&(e.stack||e.message)||JSON.stringify(e)||e))}
+ say('done')};
+</script>

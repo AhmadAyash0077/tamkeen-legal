@@ -162,7 +162,7 @@ async function paper(kind) {
   const c = S.list.get(S.id); over.hidden = false; over.innerHTML = '<div class="box"><h2>أجهّز الملف</h2><div class="prog"><i style="width:55%"></i></div></div>';
   try { const o = await window.CR_REPORT[kind](c), fn = (kind === 'report' ? 'تقرير مخاطر عقد ' : 'خطاب تعديلات عقد ') + (short(c.name) || 'مورد') + ' ' + dmy(today()) + '.pdf'; paper.cur = { blob: o.blob, fn };
     over.innerHTML = `<div class="box wide"><div class="rh"><h2 style="flex:1">${kind === 'report' ? 'تقرير المخاطر' : 'خطاب التعديلات'}</h2><button class="btn go" data-act="dl">تنزيل PDF</button><button class="btn" data-act="close">إغلاق</button></div>${kind === 'letter' ? '<p class="mut">فيه البنود اللي اخترت «نطلب تعديله». لو ما اخترت شي، ياخذ الحرج والعالي. ما اتأرسل لأحد.' + (c.conf ? ' العقد ممسوح، فراجع «النص الحالي» على الأصل قبل الإرسال.' : '') + '</p>' : ''}<div class="pv">${o.imgs.map((s, i) => `<img src="${s}" alt="صفحة ${i + 1}">`).join('')}</div></div>`;
-  } catch (e) { console.error(e); over.innerHTML = '<div class="box"><h2>ما اتجهز الملف</h2><p>حدّث الصفحة وجرّب مرة ثانية.</p><button class="btn go" data-act="close">تمام</button></div>'; }
+  } catch (e) { console.error(e); over.innerHTML = `<div class="box"><h2>ما اتجهز الملف</h2><p>حدّث الصفحة وجرّب مرة ثانية.</p><p class="mut" dir="ltr">${esc(String(e && e.message || e && e.type || e).slice(0, 160))}</p><button class="btn go" data-act="close">تمام</button></div>`; }
 }
 
 /* ===== من الإيميل (داخل البرنامج) ===== */
@@ -183,7 +183,7 @@ async function regOut() {
 async function regIn(t) {
   t = String(t || '').replace(/\s+/g, ''); if (!t.startsWith('CRX1:')) throw new Error('المنسوخ مو سجل العقود. ارجع للصفحة التجريبية واضغط «انسخ السجل».');
   let o; try { o = JSON.parse(new TextDecoder().decode(await zip(Uint8Array.from(atob(t.slice(5)), c => c.charCodeAt(0)), DecompressionStream))); } catch (e) { throw new Error('السجل المنسوخ ناقص. انسخه مرة ثانية.'); }
-  let n = 0, had = 0; for (const c of o.rev || []) { if (!c || !/^[\w-]{1,80}$/.test(c.id) || !c.r) continue; if (S.list.has(c.id)) { had++; continue; } await store.put(c, String((o.txt || {})[c.id] || '')); n++; }
+  let n = 0, had = 0; for (const c of o.rev || []) { if (!c || !/^[\w-]{1,80}$/.test(c.id) || !c.r) continue; if (S.list.has(c.id)) { had++; continue; } for (const x of [...(c.r.risks || []), ...(c.r.missing || [])]) if (x.ask) x.ask = x.ask.replace(/لـال/g, 'لل'); await store.put(c, String((o.txt || {})[c.id] || '')); n++; }
   if (o.std && Object.keys(o.std).length && !Object.keys(S.std).length) { S.std = o.std; await store.std(); } if (o.bench && !S.bench) { S.bench = o.bench; if (S.mode === 'db') await DB.doc('settings/bench').set({ rows: o.bench }); }
   return { n, had };
 }
