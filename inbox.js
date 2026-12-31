@@ -289,7 +289,7 @@
     if (r.kind === 'execution' && (r.meta || {}).exec && window.__execForm) {
       act.push(h('button', { class: 'btn sm', onclick: () => {
         const conv = String(r.converted_to || ''); const e = /^executions\//.test(conv) && typeof rec === 'function' ? rec('executions', conv.split('/')[1]) : null;
-        window.__execForm.open({ ...r.meta.exec, trade: r.party, code: r.ref_no, requester: String(r.sender || '').split(' — ')[0], created: r.received_at, ref: String(r.id).slice(-6),
+        window.__execForm.open({ ...r.meta.exec, signers: (typeof S !== 'undefined' && S.settings && S.settings.execSigners) || [], trade: r.party, code: r.ref_no, requester: String(r.sender || '').split(' — ')[0], created: r.received_at, ref: String(r.id).slice(-6),
           req_no: e && e.reqNo || '', filed: e && e.filed || '' });
       } }, '🖨️ نموذج الطلب'));
       // النموذج بعد التوقيع يرفعه القانوني هنا، وينحفظ في سجل طلب التنفيذ

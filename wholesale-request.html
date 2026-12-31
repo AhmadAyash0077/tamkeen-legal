@@ -748,6 +748,7 @@ html{overflow-x:hidden}
     try {
       const { data, error } = await sb.rpc('wh_link_mine', { p_token: token });
       if (error || !data || data.status !== 'ok') { if (!mineData) list.replaceChildren(el('div', 'empty', 'تعذر تحميل الطلبات.')); return; }
+      if (Array.isArray(data.signers)) window.__execSigners = data.signers;
       mineData = data.items || []; paintMine();
     } catch (e) { if (!mineData) list.replaceChildren(el('div', 'empty', 'تعذر الاتصال. حدّث الصفحة.')); }
   }

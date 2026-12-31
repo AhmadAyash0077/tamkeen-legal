@@ -9,8 +9,9 @@
   };
   const LH = 'icons/letterhead-a4.jpg';
   const SIGNS = ['نائب الرئيس التنفيذي', 'مدير العلاقات الحكومية', 'مدير مبيعات الجملة', 'تدقيق البيانات'];
-  // أسامي الموقّعين تحت كل خانة، بنفس ترتيب SIGNS (الفاضي يطلع «الاسم: ……» للكتابة باليد)
-  const SIGN_NAMES = ['', '', '', ''];
+  // أسامي الموقّعين تحت كل خانة، بنفس ترتيب SIGNS. ما تنكتب هنا (الملف مكشوف):
+  // تجي من إعدادات البرنامج (meta/settings.execSigners)، وفي رابط الجملة من wh_link_mine. الفاضي يطلع «الاسم: ……».
+  const signNames = d => { const a = Array.isArray(d && d.signers) ? d.signers : Array.isArray(window.__execSigners) ? window.__execSigners : []; return SIGNS.map((_, i) => String(a[i] || '').trim().slice(0, 60)); };
   const loaded = {};
   const load = src => loaded[src] || (loaded[src] = new Promise((res, rej) => {
     const s = document.createElement('script'); s.src = src; s.async = true; s.crossOrigin = 'anonymous';
@@ -110,7 +111,7 @@
     const bot = el('div', 'xf-bot');
     const g4 = el('div', 'xf-g xf-sig');
     // مقدم الطلب أول خانة، واسمه من اللي دخل الرابط؛ بعده الأربعة
-    const who = [String(d.requester || '').trim(), ...SIGN_NAMES.map(n => String(n || '').trim())];
+    const who = [String(d.requester || '').trim(), ...signNames(d)];
     ['مقدم الطلب', ...SIGNS].forEach(t => g4.append(L(t)));
     who.forEach(n => g4.append(el('div', 'xf-c nm' + (n ? ' ok' : ''), n || 'الاسم: ....................')));
     who.forEach(() => g4.append(el('div', 'xf-c sp')));
