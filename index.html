@@ -178,6 +178,7 @@ function loginVerificationInput(value,email,authOrigin){
     await loadAll();const moved=role==='owner'?await migrateLocal().catch(e=>{console.warn(e);return 0}):0;if(role==='owner')backfillBlobs();if(moved)setStatus(`رُفعت ${moved} سجلًا من هذا الجهاز`,'ok');
     window.fetch=cloudFetch;subscribe();startAutoRefresh();return'cloud'})();return ready}
   window.__CLOUD={
+    supTable:()=>sb.from('sup_contracts'),
     wholesale:async(action,payload)=>{const{data,error}=await sb.rpc('tl_wholesale',{action,payload});if(error)throw Error(error.code==='PGRST202'?'setup_required':error.message);return data},
     wholesaleSign:async(payload)=>{const{data:{session}}=await sb.auth.getSession();if(!session)throw Error('wholesale_forbidden');const res=await fetch(SB_URL+'/functions/v1/wholesale-sign',{method:'POST',headers:{authorization:'Bearer '+session.access_token,apikey:SB_KEY,'content-type':'application/json'},body:JSON.stringify(payload)});const result=await res.json().catch(()=>({}));if(!res.ok)throw Error(result.error||(res.status===404?'setup_required':'sign_unavailable'));return result},
     mailSessionToken:async()=>{const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error("unauthorized");return session.access_token},role:()=>role,inboxList:async()=>{const{data,error}=await sb.rpc('tl_inbox_list');if(error)throw error;return data||[]},inboxSet:async(id,st,ref)=>{const{error}=await sb.rpc('tl_inbox_set',{p_id:id,p_status:st,p_ref:ref||null});if(error)throw error},inboxFiles:async(id)=>{const{data,error}=await sb.rpc('tl_inbox_files',{p_task:id});if(error)throw error;return data||[]},whLinkCreate:async(l)=>{const{data,error}=await sb.rpc('wh_link_create',{p_label:l||''});if(error)throw error;return data},whLinkList:async()=>{const{data,error}=await sb.rpc('wh_link_list');if(error)throw error;return data||[]},whLinkRevoke:async(id)=>{const{error}=await sb.rpc('wh_link_revoke',{p_id:id});if(error)throw error},pushKey:async()=>{const{data,error}=await sb.rpc('tl_push_public_key');if(error)throw error;return data||''},pushSave:async(sub,ua)=>{const{error}=await sb.rpc('tl_push_save',{p_sub:sub,p_ua:ua||''});if(error)throw error},pushDelete:async(ep)=>{const{error}=await sb.rpc('tl_push_delete',{p_endpoint:ep});if(error)throw error},pushTest:async()=>{const{error}=await sb.rpc('tl_push_test');if(error)throw error},accessLog:async(n)=>{const{data,error}=await sb.rpc('access_log_list',{lim:n||100});if(error)throw error;return data},
@@ -2139,7 +2140,7 @@ pages:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8
 list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
 pin:'<path d="M12 22s7-7.5 7-13a7 7 0 0 0-14 0c0 5.5 7 13 7 13z"/><circle cx="12" cy="9" r="2.5"/>',
 };
-const META={inbox:['inbox','#0a84ff'],taradi:['calendar','#30b0a0'],bankrupt:['alert','#ff453a'],devreqs:['gear','#bf5af2'],attest:['stamp','#64d2ff'],team:['sparkles','#ffd60a'],assistants:['sparkles','#af52de'],home:['home','#5e5ce6'],requests:['inbox','#0a84ff'],consults:['message','#bf5af2'],cases:['gavel','#ff375f'],hearings:['calendar','#ff9f0a'],executions:['list','#ff6b35'],contracts:['contract','#30d158'],bonds:['banknote','#e6a800'],claims:['wallet','#ff9500'],violations:['alert','#ff453a'],poa:['stamp','#32ade6'],lawyers:['briefcase','#32ade6'],forms:['pages','#ff375f'],investigations:['shield','#bf5af2'],library:['book','#ff9500'],docs:['folder','#0a84ff'],reports:['chart','#af52de'],trash:['trash','#8e8e93'],prefs:['gear','#5e5ce6'],search:['search','#5e5ce6'],sources:['book','#ff9500'],articles:['book','#ff9500']};
+const META={inbox:['inbox','#0a84ff'],supplier:['shield','#6fe3b8'],taradi:['calendar','#30b0a0'],bankrupt:['alert','#ff453a'],devreqs:['gear','#bf5af2'],attest:['stamp','#64d2ff'],team:['sparkles','#ffd60a'],assistants:['sparkles','#af52de'],home:['home','#5e5ce6'],requests:['inbox','#0a84ff'],consults:['message','#bf5af2'],cases:['gavel','#ff375f'],hearings:['calendar','#ff9f0a'],executions:['list','#ff6b35'],contracts:['contract','#30d158'],bonds:['banknote','#e6a800'],claims:['wallet','#ff9500'],violations:['alert','#ff453a'],poa:['stamp','#32ade6'],lawyers:['briefcase','#32ade6'],forms:['pages','#ff375f'],investigations:['shield','#bf5af2'],library:['book','#ff9500'],docs:['folder','#0a84ff'],reports:['chart','#af52de'],trash:['trash','#8e8e93'],prefs:['gear','#5e5ce6'],search:['search','#5e5ce6'],sources:['book','#ff9500'],articles:['book','#ff9500']};
 function icon(n){const sp=document.createElement('span');sp.className='ico';sp.setAttribute('aria-hidden','true');sp.innerHTML=`<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${IC[n]||IC.list}</svg>`;return sp}
 {const IOS={home:'#0a84ff',requests:'#5e5ce6',consults:'#bf5af2',cases:'#ff375f',hearings:'#ff9f0a',contracts:'#30d158',bonds:'#e6a800',violations:'#ff453a',poa:'#32ade6',lawyers:'#a2845e',investigations:'#8e8e93',library:'#ff9500',docs:'#0a84ff',reports:'#af52de',trash:'#8e8e93',prefs:'#8e8e93',search:'#0a84ff',sources:'#ff9500',articles:'#ff9500'};for(const[k,c]of Object.entries(IOS))if(META[k])META[k][1]=c}
 function chip(nameOrMod,size,color){const m=META[nameOrMod];const n=m?m[0]:nameOrMod;const c=color||(m?m[1]:'#5e5ce6');return h('span',{class:'chip'+(size?' '+size:''),style:`--c:${c}`},icon(n))}
@@ -2284,7 +2285,7 @@ const NAV=[
   {grp:null,items:[['home','الرئيسية']]},
   {grp:'العمل اليومي',items:[['inbox','مهامي'],['team','فريق تمكين'],['requests'],['consults']]},
   {grp:'التقاضي',items:[['cases'],['hearings'],['taradi'],['executions']]},
-  {grp:'العقود والسندات',items:[['contracts'],['attest'],['bonds']]},
+  {grp:'العقود والسندات',items:[['contracts'],['supplier','عقود الموردين'],['attest'],['bonds']]},
   {grp:'الامتثال',items:[['violations'],['poa'],['lawyers'],['investigations']]},
   {grp:'المعرفة',items:[['library','المكتبة القانونية'],['docs','المستندات']]},
   {grp:'الإدارة',items:[['reports','التقارير'],['devreqs'],['bankrupt'],['trash','المحذوفات'],['prefs','الإعدادات']]},
@@ -2412,7 +2413,7 @@ function renderNav(){
   const cur=(location.hash.slice(1)||'home').split('-')[0].split('~')[0];const c=counts();
   const nav=h('nav',{class:'nav'});
   for(const g of NAV){if(g.grp)nav.append(h('div',{class:'nav-group'},g.grp));
-    for(const[k,l]of g.items){if(MODS[k]&&!canSee(k))continue;if(k==='inbox'&&!(S.me.isOwner&&window.__CLOUD&&window.__CLOUD.active&&window.__CLOUD.active()))continue;
+    for(const[k,l]of g.items){if(MODS[k]&&!canSee(k))continue;if(k==='inbox'&&!(S.me.isOwner&&window.__CLOUD&&window.__CLOUD.active&&window.__CLOUD.active()))continue;if(k==='supplier'&&!(window.supplierOk&&window.supplierOk()))continue;
       if(k==='contracts'){
         const hash=location.hash;
         for(const [metric,label] of [['ct_whole','عقود الجملة'],['ct_inst','عقود التركيب']]){
@@ -2449,6 +2450,7 @@ function route(){
   else if(a==='library'&&!b)v=viewLibrary();
   else if(a==='source'&&b)v=viewSource(b);
   else if(a==='inbox'&&window.viewInbox)v=window.viewInbox();
+  else if(a==='supplier'&&window.viewSupplier)v=window.viewSupplier();
   else if(a==='assistants')v=viewAssistants();
   else if(a==='reports')v=viewReports();
   else if(a==='trash')v=viewTrash();
@@ -7273,7 +7275,7 @@ boot().then(()=>{if(db)try{sessionStorage.removeItem('tl_boot_retry')}catch(e){}
 <script src="legal-memory-core.js?v=1"></script>
 <script src="legal-memory.js?v=1"></script>
 <script src="eissar.js?v=1"></script>
-<script src="mail-review.js?v=2"></script>
+<script src="mail-review.js?v=3"></script>
 <script src="wholesale-reader.js?v=3"></script>
 <script src="wholesale-files.js?v=5"></script>
 <script src="team-coordination.js?v=2"></script>
@@ -7287,5 +7289,5 @@ boot().then(()=>{if(db)try{sessionStorage.removeItem('tl_boot_retry')}catch(e){}
 <script src="easy-entry.js?v=3"></script>
 <script src="paper-sorter.js?v=1"></script>
 <script src="wholesale-reception.js?v=6"></script>
-<script src="inbox.js?v=16"></script><script src="exec-form.js?v=3"></script><script src="room-calendar.js?v=1"></script><script src="nafith-sync.js?v=1"></script>
+<script src="inbox.js?v=16"></script><script src="exec-form.js?v=3"></script><script src="room-calendar.js?v=1"></script><script src="nafith-sync.js?v=1"></script><script src="supplier-contracts.js?v=1"></script>
 </html>
