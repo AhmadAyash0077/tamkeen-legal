@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>فحص مؤقت</title><script>
+/* فحص مؤقت لفرع التجربة فقط: يفتح البرنامج بذاكرة وهمية وبدون أي اتصال بالبيانات الحقيقية */
+if(location.hostname.endsWith('github.io'))throw 0;
+fetch('../index.html').then(r=>r.text()).then(s=>{
+  const base=new URL('../',location.href).href;
+  const M=`<base href="${base}"><script>(()=>{const m=new Map();window.__FM=m;const q=(op,row)=>{let f=[],one=false;const t={select(){return t},eq(k,v){f.push([k,v]);return t},order(){return t},range(){return t},maybeSingle(){one=true;return t},then(a,b){let rows=[...m.values()].filter(r=>f.every(([k,v])=>r[k]===v));let data=rows;if(op==='up'){m.set(row.kind+'/'+row.id,row);data=null}if(op==='del'){rows.forEach(r=>m.delete(r.kind+'/'+r.id));data=null}if(one)data=rows[0]||null;return Promise.resolve({data:JSON.parse(JSON.stringify(data)),error:null}).then(a,b)}};return t};window.__FT=()=>({select:()=>q(),upsert:r=>q('up',r),delete:()=>q('del')})})()<\/script>`;
+  s=s.replace(/^([\s\S]*?<meta charset[^>]*>)/i,'$1'.concat(M.replace(/\$/g,'$$$$'))).replace("const{data:{session}}=await sb.auth.getSession();let s=session;","return'local';let s;").replace("supTable:()=>sb.from('sup_contracts')","supTable:()=>window.__FT()").replace(/active:\(\)=>!!uid/,"active:()=>true");
+  const fake=`<script>window.__WHOLESALE_MAIL={sync:async()=>{throw new Error('المجلد يتجاوز 1000 رسالة')},drafts:async()=>[{id:'d1',subject:'عقد توريد للمراجعة',sender:'مورد تجريبي',received:Date.now(),attachments:[{id:'a1',name:'aqd-tajribi.pdf',size:1}]},{id:'d2',subject:'نسخة ممسوحة من العقد',sender:'مورد تجريبي',received:Date.now()-864e5,attachments:[{id:'a2',name:'aqd-mamsooh.pdf',size:1}]}],attachment:async(d,a)=>new File([await(await fetch('checks/sup-samples/'+a.name)).blob()],a.name,{type:'application/pdf'})}<\/script>`;
+  const z=s.lastIndexOf('</body>');s=z<0?s+fake:s.slice(0,z)+fake+s.slice(z);
+  if(!location.hash)history.replaceState(null,'','#supplier');
+  document.open();document.write(s);document.close();
+});
+</script>
