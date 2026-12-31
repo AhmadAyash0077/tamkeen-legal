@@ -66,6 +66,11 @@ h1{margin:6px 0 8px;font-size:30px;line-height:1.25;font-weight:800;background:l
 .doc.ok .add{color:#06231b;background:var(--mint)}
 .doc.wide{grid-column:1/-1;min-height:70px;flex-direction:row;align-items:center}
 .doc.wide .s{margin-inline-start:auto;margin-inline-end:30px}
+.doc.info{cursor:default;border-style:solid;border-color:rgba(255,255,255,.1)}
+.doc.info:active{transform:none}
+.doc.info .s{white-space:normal;text-align:end}
+.doc.info.warn{border-color:rgba(255,196,87,.5);background:linear-gradient(160deg,rgba(255,196,87,.12),rgba(0,0,0,.3))}
+.doc.info.warn .add{color:#2a1b00;background:#ffc457}
 .files{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
 .files li{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:12px;background:rgba(0,0,0,.3);border:1px solid var(--line);font-size:13.5px}
 .files .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -294,7 +299,7 @@ const FAKE=[{ref:'7c21a9',kind:'execution',party:'مؤسسة الواحة الت
  steps:[{t:'وصل للشؤون القانونية',ok:true},{t:'انفتح طلب التنفيذ',ok:true},{t:'انرفع الطلب في ناجز',ok:false},{t:'انتهى الطلب',ok:false}],cur:'التالي: انرفع الطلب في ناجز',tone:'wait',
  form:{code:'CW-900123',branch:'جدة',start:'2023-05-14',last:'2026-08-02',rep:'مندوب تجربة',rep_mobile:'0500000001',unpaid:38450,bond_value:50000,reason:'العميل متأخر عن السداد من أكثر من أربع شهور، وتم التواصل معه أكثر من مرة بدون رد.'}},
  {ref:'51be02',kind:'bond_update',party:'شركة الريم التجريبية',by:'موظف تجربة',at:'2026-12-28T09:00:00Z',files:['السند الجديد.pdf'],steps:[{t:'وصل للشؤون القانونية',ok:true},{t:'السند الجديد انسجّل',ok:true},{t:'توقيع السند',ok:true},{t:'تم التحديث',ok:true}],cur:'مكتمل ✓',tone:'ok'}];
-window.supabase={createClient:()=>({rpc:async(n,a)=>({data:n==='wh_link_lookup'?(a.p_code==='900777'?{status:'ok',trade:'مؤسسة النخبة التجريبية',code:'CW-900777',start:'2023-04-10',bond_value:40000,branch:'جدة'}:a.p_code==='900888'?{status:'ok',trade:'شركة الأفق التجريبية',code:'CW-900888',start:'2022-01-05',bond_value:75000,branch:'الرياض',open:'فيه طلب تنفيذ مفتوح لهذا العميل'}:a.p_code==='900999'?{status:'many'}:{status:'not_found'}):n==='wh_link_mine'?{status:'ok',items:FAKE}:n==='wh_link_att_list'?{status:'ok',items:[]}:n==='wh_link_submit'?{status:'ok',ref:'e4f0aa'}:{status:'ok'},error:null})})};
+window.supabase={createClient:()=>({rpc:async(n,a)=>({data:n==='wh_link_lookup'?(a.p_code==='900777'?{status:'ok',trade:'مؤسسة النخبة التجريبية',code:'CW-900777',start:'2023-04-10',bond_value:40000,branch:'جدة',bond:'image'}:a.p_code==='900888'?{status:'ok',trade:'شركة الأفق التجريبية',code:'CW-900888',start:'2022-01-05',bond_value:75000,branch:'الرياض',bond:'none'}:a.p_code==='900999'?{status:'many'}:{status:'not_found'}):n==='wh_link_mine'?{status:'ok',items:FAKE}:n==='wh_link_att_list'?{status:'ok',items:[]}:n==='wh_link_submit'?{status:'ok',ref:'e4f0aa'}:{status:'ok'},error:null})})};
 try{localStorage.setItem('tl_wh_refs',JSON.stringify(['7c21a9','51be02']));localStorage.setItem('tl_wh_me',JSON.stringify({n:'موظف تجربة',p:'0500000000'}))}catch(e){}
 </script>
 <script src="exec-form.js?v=1"></script>
@@ -425,6 +430,8 @@ try{localStorage.setItem('tl_wh_refs',JSON.stringify(['7c21a9','51be02']));local
     let files = [], warned = ''; const tiles = {};
     const required = () => DOCS.filter(d => !d.extra && !d.hidden && !d.opt);
     DOCS.forEach(d => {
+      // ورقة تنضم لحالها من البرنامج: تبين حالتها بس، وما فيها رفع
+      if (d.info) { const t = el('div', 'doc info' + (d.wide ? ' wide' : '')); t.append(el('span', 'ic', d.ic), el('span', 't', d.t), el('span', 's', d.s || ''), el('span', 'add', '🔗')); grid.append(t); tiles[d.k] = t; return; }
       const t = el('label', 'doc' + (d.wide ? ' wide' : ''));
       const inp = el('input'); inp.type = 'file'; inp.hidden = true; inp.multiple = true; inp.accept = 'application/pdf,image/*';
       inp.addEventListener('change', e => { add([...e.target.files], d); e.target.value = ''; });
@@ -438,7 +445,7 @@ try{localStorage.setItem('tl_wh_refs',JSON.stringify(['7c21a9','51be02']));local
     function paint() {
       let done = 0;
       DOCS.forEach(d => {
-        const t = tiles[d.k]; t.hidden = !!d.hidden; const mine = files.filter(x => x.doc.k === d.k);
+        const t = tiles[d.k]; t.hidden = !!d.hidden; if (d.info) return; const mine = files.filter(x => x.doc.k === d.k);
         t.classList.toggle('ok', mine.length > 0); t.querySelector('.add').textContent = mine.length ? '✓' : '+';
         t.querySelector('.s').textContent = mine.length ? (mine.length > 1 ? mine.length + ' ملفات' : kb(mine[0].file.size)) : 'اضغط للرفع أو التصوير';
         if (mine.length && !d.extra && !d.hidden && !d.opt) done++;
@@ -473,7 +480,9 @@ try{localStorage.setItem('tl_wh_refs',JSON.stringify(['7c21a9','51be02']));local
         if (warned === key) return true;
         warned = key; say('ناقص: ' + miss.join('، ') + '. اضغط إرسال مرة ثانية إذا تبي ترسل بدونها.', true); return false;
       },
-      reset() { files = []; warned = ''; paint(); }, el: grid
+      reset() { files = []; warned = ''; paint(); }, el: grid,
+      info(k, text, tone) { const t = tiles[k]; if (!t) return; t.querySelector('.s').textContent = text; t.classList.toggle('ok', tone === 'ok'); t.classList.toggle('warn', tone === 'warn'); t.querySelector('.add').textContent = tone === 'ok' ? '✓' : tone === 'warn' ? '!' : '🔗'; },
+      show(k, on) { const d = DOCS.find(x => x.k === k); if (!d || d.hidden === !on) return; d.hidden = !on; files = files.filter(x => !x.doc.hidden); rename(); paint(); }
     };
   }
 
@@ -579,11 +588,19 @@ try{localStorage.setItem('tl_wh_refs',JSON.stringify(['7c21a9','51be02']));local
   const fExec = $('fExec'), uExec = sendBox(fExec.querySelector('[data-sendbox]'), 'إرسال طلب التنفيذ');
   const EXEC_DOCS = [
     { k: 'stmt', t: 'كشف حساب العميل', ic: '📊', wide: true },
-    { k: 'bondimg', t: 'صورة السند', ic: '🧾', opt: true },
-    { k: 'form', t: 'النموذج موقّع', ic: '✍️', opt: true },
+    // السند ينضم من ملف العميل في البرنامج، والموظف ما يشوف صورته. النموذج الموقّع يرفعه القانوني داخل البرنامج.
+    { k: 'bondauto', t: 'صورة السند', ic: '🧾', wide: true, info: true, s: 'تنضم من ملف العميل لما تكتب الكود' },
+    { k: 'bondimg', t: 'صورة السند (ما لقيناها في ملف العميل)', ic: '🧾', wide: true, opt: true, hidden: true },
     { k: 'other', t: 'أوراق ثانية', ic: '📎', wide: true, extra: true }
   ];
   const dExec = docsBox(fExec.querySelector('[data-docs]'), fExec.querySelector('[data-cnt]'), EXEC_DOCS, uExec.say);
+  // حالة السند: من البرنامج (صورة السند أو ملف العميل الموقّع)، وإذا ما لقيناه يقدر الموظف يرفعه
+  const bondState = b => {
+    if (b === 'image') { dExec.info('bondauto', 'تنضم من ملف العميل في البرنامج', 'ok'); dExec.show('bondauto', true); dExec.show('bondimg', false); }
+    else if (b === 'file') { dExec.info('bondauto', 'ينضم ملف العميل الموقّع من البرنامج', 'ok'); dExec.show('bondauto', true); dExec.show('bondimg', false); }
+    else if (b === 'none') { dExec.info('bondauto', 'ما لقيناها في ملف العميل، ارفعها تحت إذا عندك', 'warn'); dExec.show('bondauto', true); dExec.show('bondimg', true); }
+    else { dExec.info('bondauto', 'تنضم من ملف العميل لما تكتب الكود', ''); dExec.show('bondauto', true); dExec.show('bondimg', false); }
+  };
   const xNum = id => Number(digits($(id).value).replace(/[^0-9.]/g, '')) || 0;
   const xPaint = () => { const a = xNum('xUnpaid'), b = xNum('xBond'); $('xHint').textContent = [a ? 'ما انسدد: ' + a.toLocaleString('en-US') + ' ر.س' : '', b ? 'السند: ' + b.toLocaleString('en-US') + ' ر.س' : ''].filter(Boolean).join('  ·  '); };
   ['xUnpaid', 'xBond'].forEach(id => $(id).addEventListener('input', xPaint));
@@ -593,7 +610,7 @@ try{localStorage.setItem('tl_wh_refs',JSON.stringify(['7c21a9','51be02']));local
   // كود العميل: البرنامج يعبّي اللي عنده، والموظف يقدر يعدّل
   const AUTO = { xTrade: 'trade', xStart: 'start', xBond: 'bond_value', xBranch: 'branch' };
   const lkSay = (t, cls) => { $('xLk').textContent = t; $('xLk').className = 'lk' + (cls ? ' ' + cls : ''); };
-  const clearAuto = () => Object.keys(AUTO).forEach(id => { const f = $(id).closest('.f'); if (f.classList.contains('auto')) { f.classList.remove('auto'); $(id).value = ''; } });
+  const clearAuto = () => { bondState(''); Object.keys(AUTO).forEach(id => { const f = $(id).closest('.f'); if (f.classList.contains('auto')) { f.classList.remove('auto'); $(id).value = ''; } }); };
   Object.keys(AUTO).forEach(id => $(id).addEventListener('input', () => $(id).closest('.f').classList.remove('auto')));
   let lkSeq = 0, lkLast = '';
   const normCode = v => digits(v).trim().toUpperCase().replace(/^CW\s*-?\s*/, '').replace(/\s+/g, '');
@@ -601,7 +618,7 @@ try{localStorage.setItem('tl_wh_refs',JSON.stringify(['7c21a9','51be02']));local
     const raw = $('xCode').value, c = normCode(raw);
     if (c === lkLast) return; lkLast = c;
     const my = ++lkSeq;
-    if (!/^[0-9]{5,10}$/.test(c)) { clearAuto(); lkSay(c ? 'اكتب الكود كامل.' : 'اكتب الكود كامل، وبيانات العميل تتعبّى من البرنامج.'); return; }
+    if (!/^[0-9]{4,10}$/.test(c)) { clearAuto(); lkSay(c ? 'اكتب الكود كامل.' : 'اكتب الكود كامل، وبيانات العميل تتعبّى من البرنامج.'); return; }
     lkSay('جارٍ البحث…');
     try {
       const { data, error } = await sb.rpc('wh_link_lookup', { p_token: token, p_code: c });
@@ -610,10 +627,11 @@ try{localStorage.setItem('tl_wh_refs',JSON.stringify(['7c21a9','51be02']));local
       if (data.status === 'invalid') { show('app', false); show('invalid', true); return; }
       clearAuto();
       if (data.status === 'busy') { lkSay('بحثت كثير من هالرابط. اكتب البيانات بنفسك، أو جرّب بعد ساعة.', 'bad'); return; }
-      if (data.status === 'not_found') { lkSay('الكود ما لقيته في البرنامج. تأكد منه، أو اكتب البيانات بنفسك.', 'bad'); return; }
-      if (data.status === 'many') { lkSay('للكود هذا أكثر من ملف في البرنامج، فما عبّيته. اكتب البيانات، والشؤون القانونية بتتأكد.', 'warn'); return; }
+      if (data.status === 'not_found') { bondState('none'); lkSay('الكود ما لقيته في البرنامج. تأكد منه، أو اكتب البيانات بنفسك.', 'bad'); return; }
+      if (data.status === 'many') { bondState('none'); lkSay('للكود هذا أكثر من ملف في البرنامج، فما عبّيته. اكتب البيانات، والشؤون القانونية بتتأكد.', 'warn'); return; }
       if (data.status !== 'ok') { lkSay('اكتب الكود كامل.'); return; }
       $('xCode').value = data.code || raw;
+      bondState(data.bond || 'none');
       const filled = [];
       Object.entries(AUTO).forEach(([id, k]) => { const v = data[k]; if (v == null || v === '') return; $(id).value = String(v); $(id).closest('.f').classList.add('auto'); filled.push(id); });
       xPaint();
@@ -623,7 +641,9 @@ try{localStorage.setItem('tl_wh_refs',JSON.stringify(['7c21a9','51be02']));local
     } catch (e) { if (my === lkSeq) lkSay('تعذر الاتصال. اكتب البيانات بنفسك.', 'bad'); }
   }
   let lkT = null;
-  $('xCode').addEventListener('input', () => { clearTimeout(lkT); lkT = setTimeout(lookup, 600); });
+  // أثناء الكتابة يبحث بس لما يكتمل كود من 6 أرقام؛ الكود الأقصر يبحث لما يطلع من الخانة أو يضغط إدخال، عشان ما يطلع عميل ثاني من نص الكود
+  $('xCode').addEventListener('input', () => { clearTimeout(lkT); if (normCode($('xCode').value).length >= 6) lkT = setTimeout(lookup, 600); else if (lkLast) { lkLast = ''; clearAuto(); lkSay('اكتب الكود كامل، وبيانات العميل تتعبّى من البرنامج.'); } });
+  $('xCode').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(lkT); lookup(); } });
   $('xCode').addEventListener('change', () => { clearTimeout(lkT); lookup(); });
 
   $('xPrev').addEventListener('click', () => { if (window.__execForm) window.__execForm.open(xData()); else uExec.say('تعذر فتح النموذج. حدّث الصفحة.', true); });
