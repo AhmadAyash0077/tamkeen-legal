@@ -598,7 +598,7 @@ try{localStorage.setItem('tl_wh_refs',JSON.stringify(['7c21a9','51be02']));local
   const bondState = b => {
     if (b === 'image') { dExec.info('bondauto', 'تنضم من ملف العميل في البرنامج', 'ok'); dExec.show('bondauto', true); dExec.show('bondimg', false); }
     else if (b === 'file') { dExec.info('bondauto', 'ينضم ملف العميل الموقّع من البرنامج', 'ok'); dExec.show('bondauto', true); dExec.show('bondimg', false); }
-    else if (b === 'none') { dExec.info('bondauto', 'ما لقيناها في ملف العميل، ارفعها تحت إذا عندك', 'warn'); dExec.show('bondauto', true); dExec.show('bondimg', true); }
+    else if (b === 'none') { dExec.show('bondauto', false); dExec.show('bondimg', true); }
     else { dExec.info('bondauto', 'تنضم من ملف العميل لما تكتب الكود', ''); dExec.show('bondauto', true); dExec.show('bondimg', false); }
   };
   const xNum = id => Number(digits($(id).value).replace(/[^0-9.]/g, '')) || 0;
