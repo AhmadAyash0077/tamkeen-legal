@@ -20,8 +20,13 @@ test('supplier contracts: page opens only inside the program and sends text nowh
 test('supplier contracts: engine finds the one-sided clauses in a made-up contract',()=>{
   const w=engine();const E=w.CR||w.window.CR;assert.ok(E,'engine loaded');
   const t=read('tests/fixtures/supplier-contract-synthetic.txt');const r=E.analyze(t);
-  assert.equal(r.kind==='other',false);
+  assert.equal(r.kind,'supply');
+  assert.equal(r.meta.payDays,30,'«ثلاثين يوما» مثل 30 يوم');
+  assert.ok(!JSON.stringify(r).includes('لـال'));
   const ids=JSON.stringify(r.risks.map(x=>x.title+' '+x.quote));
   for(const k of ['تعديل الأسعار','سند لأمر','إيقاف التوريد'])assert.ok(ids.includes(k),k);
   for(const x of r.risks)if(x.quote)assert.ok(E.norm(t).includes(E.norm(x.quote).slice(0,40)),'quote comes from the contract');
+});
+test('supplier contracts: scanned-page reader gets the language by its code',()=>{
+  const w=read('supplier-contracts/lib/tesseract-worker.min.js');assert.ok(w.includes('"string"==typeof t?t:t.code})).join("+")'));assert.ok(!w.includes('"string"==typeof t?t:t.data})).join("+")'));
 });

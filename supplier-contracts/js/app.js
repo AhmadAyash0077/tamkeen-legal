@@ -183,7 +183,10 @@ async function regOut() {
 async function regIn(t) {
   t = String(t || '').replace(/\s+/g, ''); if (!t.startsWith('CRX1:')) throw new Error('المنسوخ مو سجل العقود. ارجع للصفحة التجريبية واضغط «انسخ السجل».');
   let o; try { o = JSON.parse(new TextDecoder().decode(await zip(Uint8Array.from(atob(t.slice(5)), c => c.charCodeAt(0)), DecompressionStream))); } catch (e) { throw new Error('السجل المنسوخ ناقص. انسخه مرة ثانية.'); }
-  let n = 0, had = 0; for (const c of o.rev || []) { if (!c || !/^[\w-]{1,80}$/.test(c.id) || !c.r) continue; if (S.list.has(c.id)) { had++; continue; } for (const x of [...(c.r.risks || []), ...(c.r.missing || [])]) if (x.ask) x.ask = x.ask.replace(/لـال/g, 'لل'); await store.put(c, String((o.txt || {})[c.id] || '')); n++; }
+  let n = 0, had = 0; for (const c of o.rev || []) { if (!c || !/^[\w-]{1,80}$/.test(c.id) || !c.r) continue; if (S.list.has(c.id)) { had++; continue; } for (const x of [...(c.r.risks || []), ...(c.r.missing || [])]) if (x.ask) x.ask = x.ask.replace(/لـال/g, 'لل');
+    /* قائمة الفحص توسعت بعد التجربة: يضيف الجديد بس، وما يلمس قراراتك */
+    try { const l = c.r.meta.tLabel, q = CR.analyze(String((o.txt || {})[c.id] || ''), Object.assign({}, S.std, l === 'الطرف الأول' ? { side: '1' } : l === 'الطرف الثاني' ? { side: '2' } : {})), ord = { c: 0, h: 1, m: 2, l: 3 }, add = q.kind === c.r.kind ? q.risks.filter(x => !c.r.risks.some(y => y.id === x.id)) : []; if (add.length) c.r.risks = [...c.r.risks, ...add].sort((a, b) => ord[a.sev] - ord[b.sev]); } catch (e) {}
+    await store.put(c, String((o.txt || {})[c.id] || '')); n++; }
   if (o.std && Object.keys(o.std).length && !Object.keys(S.std).length) { S.std = o.std; await store.std(); } if (o.bench && !S.bench) { S.bench = o.bench; if (S.mode === 'db') await DB.doc('settings/bench').set({ rows: o.bench }); }
   return { n, had };
 }

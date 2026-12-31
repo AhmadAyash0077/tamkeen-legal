@@ -175,6 +175,9 @@ const raw1 = (head, n1) => { const x = norm(head), i = x.n.indexOf(n1); return i
 
 /* ============ 4) أرقام وتواريخ ============ */
 const WN = { 'يومين':2,'ثلاثه':3,'اربعه':4,'خمسه':5,'سته':6,'سبعه':7,'ثمانيه':8,'تسعه':9,'عشره':10,'خمسه عشر':15,'عشرين':20,'ثلاثين':30,'ثلاثون':30,'ستين':60,'ستون':60,'تسعين':90,'تسعون':90,'شهر':30,'شهرين':60,'اسبوع':7,'اسبوعين':14,'thirty':30,'fifteen':15,'ten':10,'seven':7,'five':5,'sixty':60,'ninety':90 };
+/* «ثلاثين يوما» مثل «30 يوم» */
+const NW = Object.assign({}, WN, { 'خمسه واربعين': 45, 'خمسه واربعون': 45, 'اربعين': 40, 'خمسين': 50, 'سبعين': 70, 'خمسه وسبعين': 75, 'مايه وعشرين': 120, 'مايه وثمانين': 180, 'واحد وعشرين': 21 }), NWK = Object.keys(NW).filter(k => !/يومين|شهر|اسبوع|[a-z]/.test(k)).sort((x, y) => y.length - x.length);
+const numWords = t => t.replace(new RegExp('(^|[ (])(' + NWK.join('|') + ')\\)? ?(?=يوم|ايام)', 'g'), (_, b, k) => b + NW[k] + ' ').replace(/خلال شهرين/g, 'خلال 60 يوم').replace(/خلال شهر(?= )/g, 'خلال 30 يوم');
 function daysIn(s) {
   let m = /(\d{1,3}) ?(?:ميلادي[ها]? )?(?:يوم|ايام|يوما|day|calendar day|business day|working day)/.exec(s) || /ب ?(\d{1,3}) ?يوم/.exec(s); if (m) return +m[1];
   m = /(\d{1,2}) ?(?:شهر|اشهر|شهور|month)/.exec(s); if (m) return +m[1] * 30;
@@ -313,7 +316,7 @@ function readMeta(ctx) {
   if (M.end && M.renew === 'auto' && M.noticeDays) { let e = M.end; while (e < std.today) e = addMonths(e, 12); M.cycleEnd = e; M.noticeBy = M.noticeDays % 30 === 0 ? addMonths(e, -M.noticeDays / 30) : addDays(e, -M.noticeDays); }
   // السداد
   const pays = [];
-  for (const s0 of segs) { const nx = segs[s0.i + 1], s = s0.n.length < 90 && nx ? Object.assign({}, s0, { n: s0.n + ' ' + nx.n, label: nx.label }) : s0; for (const x of s.n.matchAll(/(?:سداد|دفع|تسديد|تسدد|يسدد|فواتير اجله|payment|pay )/g)) { const w = s.n.slice(x.index, x.index + 230); const y = /(?:خلال|بعد|مده|هي|لا تتجاوز|within|net|terms) .{0,45}?(\d{1,3}) ?(?:يوم|ايام|day)/.exec(w); if (y && +y[1] >= 7 && +y[1] <= 365 && !/اعتراض|انذار|تصحيح|اشعار خطي|مهله الاشعار|dispute|breach|arbitrat/.test(w.slice(0, y.index + y[0].length)) && !/خسار|انهاء|دوران|مخزون|عرض|راكد/.test(w.slice(0, y.index + y[0].length))) pays.push({ d: +y[1], clause: s.label, inv: /فاتور|invoice/.test(w), rec: /استلام|receipt|delivery/.test(w), sold: /مباع/.test(s.n) }); } }
+  for (const s0 of segs) { const nx = segs[s0.i + 1], s = s0.n.length < 90 && nx ? Object.assign({}, s0, { n: s0.n + ' ' + nx.n, label: nx.label }) : s0; for (const x of s.n.matchAll(/(?:سداد|دفع|تسديد|تسدد|يسدد|فواتير اجله|payment|pay )/g)) { const w = numWords(s.n.slice(x.index, x.index + 230)); const y = /(?:خلال|بعد|مده|هي|لا تتجاوز|within|net|terms) .{0,45}?(\d{1,3}) ?(?:يوم|ايام|day)/.exec(w); if (y && +y[1] >= 7 && +y[1] <= 365 && !/اعتراض|انذار|تصحيح|اشعار خطي|مهله الاشعار|dispute|breach|arbitrat/.test(w.slice(0, y.index + y[0].length)) && !/خسار|انهاء|دوران|مخزون|عرض|راكد/.test(w.slice(0, y.index + y[0].length))) pays.push({ d: +y[1], clause: s.label, inv: /فاتور|invoice/.test(w), rec: /استلام|receipt|delivery/.test(w), sold: /مباع/.test(s.n) }); } }
   M.pays = pays; if (pays.length) M.payDays = pays[0].d;
   // مبالغ ونسب
   const grab = re => { for (const s of segs) { const y = re.exec(s.n); if (y) return { v: y[1], clause: s.label }; } return null; };
