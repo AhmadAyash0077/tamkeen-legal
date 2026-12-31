@@ -35,6 +35,6 @@
     return { key: 'supplier', el: h('div', null, f) };
   };
   const css = document.createElement('style');
-  css.textContent = '.sup-frame{display:block;width:100%;height:78vh;border:1px solid rgba(127,127,127,.22);border-radius:20px;background:#111413}@media(max-width:700px){.sup-frame{border-radius:14px}}';
+  css.textContent = '.content:has(.sup-frame){padding-block-end:14px!important}.sup-frame{display:block;width:100%;height:78vh;border:1px solid rgba(127,127,127,.22);border-radius:20px;background:#111413}@media(max-width:700px){.sup-frame{border-radius:14px}}';
   document.head.append(css);
 })();
