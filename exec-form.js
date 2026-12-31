@@ -135,7 +135,6 @@
     try {
       const c = await window.html2canvas(cp, { scale: 3, backgroundColor: '#ffffff', useCORS: true, windowWidth: 840, windowHeight: 1180 });
       const { jsPDF } = window.jspdf; const pdf = new jsPDF({ orientation: 'p', unit: 'pt', format: 'a4', compress: true });
-      { const im = document.createElement('img'); im.src = c.toDataURL('image/jpeg', 0.8); im.style.cssText = 'width:100%;border:3px solid red'; document.querySelector('.xf-ov').prepend(im); }
       pdf.addImage(c.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, pdf.internal.pageSize.getWidth(), pdf.internal.pageSize.getHeight());
       return pdf.output('blob');
     } finally { host.remove(); }
