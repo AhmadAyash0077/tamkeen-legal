@@ -5,7 +5,7 @@ const node = typeof module === 'object' && module.exports, M = root.CR_MODEL || 
 const env = { // يتبدل وقت الاختبار خارج المتصفح
   scale: 2.2,
   canvas: (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; },
-  logo: () => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = root.CR_READ.url('img/logo.png'); }),
+  logo: () => fetch(root.CR_READ.url('img/logo.png')).then(r => { if (!r.ok) throw new Error('logo'); return r.blob(); }).then(b => createImageBitmap(b)).catch(() => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('ما قدرت أحمّل الشعار')); i.src = root.CR_READ.url('img/logo.png'); })),
   fonts: () => Promise.all([400, 500, 700, 800].map(w => document.fonts.load(w + ' 14px Tajawal', 'تمكين Ab12'))),
   pdf: async () => { if (!root.jspdf) await root.CR_READ.load('lib/jspdf.umd.min.js'); return root.jspdf.jsPDF; }
 };
