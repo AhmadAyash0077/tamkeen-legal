@@ -68,5 +68,4 @@ label.f{display:grid;gap:4px;font-size:15px;color:var(--mut)}label.f input,label
 @media(max-width:600px){#bar{flex-wrap:wrap;gap:8px 10px}.logo{height:36px}#bar nav{order:4;flex:1 0 100%}#bar nav a{flex:1;text-align:center;padding:8px 6px}#bar .btn{margin-inline-end:auto}.kpi b{font-size:26px}.tl button{grid-template-columns:minmax(0,1fr) auto}.tl button b{grid-column:1/-1}.bars div{grid-template-columns:minmax(0,120px) minmax(0,1fr) 54px}main{padding-top:18px}.xray .strip{gap:2px}.tools input,.tools select{flex:1 1 140px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-.mails{display:flex;flex-direction:column;gap:10px;margin-top:14px;max-height:60vh;overflow:auto}.mails>div{display:flex;flex-direction:column;gap:6px;padding:13px 15px;border:1px solid var(--line);border-radius:13px;background:var(--card)}.mails .btn{white-space:normal;text-align:start;overflow-wrap:anywhere}
 .embed .logo{display:none}.embed #bar{padding-block:8px}
