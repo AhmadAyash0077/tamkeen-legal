@@ -295,7 +295,7 @@ html{overflow-x:hidden}
   <div class="foot">شركة تمكين الدولية للأجهزة المنزلية — الشؤون القانونية</div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="exec-form.js?v=2"></script>
+<script src="exec-form.js?v=3"></script>
 <script>
 (() => {
   'use strict';
@@ -748,6 +748,7 @@ html{overflow-x:hidden}
     try {
       const { data, error } = await sb.rpc('wh_link_mine', { p_token: token });
       if (error || !data || data.status !== 'ok') { if (!mineData) list.replaceChildren(el('div', 'empty', 'تعذر تحميل الطلبات.')); return; }
+      if (Array.isArray(data.signers)) window.__execSigners = data.signers;
       mineData = data.items || []; paintMine();
     } catch (e) { if (!mineData) list.replaceChildren(el('div', 'empty', 'تعذر الاتصال. حدّث الصفحة.')); }
   }
