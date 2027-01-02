@@ -9,9 +9,10 @@
     hr: ['طلب موارد بشرية', '#8e8e93', null],
     wholesale: ['طلب جملة', '#30d158', 'contracts'],
     bond_update: ['تحديث سند', '#ff8a6b', 'contracts'],
+    file_update: ['تحديث ملف', '#7ce6c0', 'contracts'],
     attest_doc: ['ورقة تصديق', '#5fe3c0', 'contracts'],
   };
-  const WH_KINDS = ['wholesale', 'bond_update', 'attest_doc'];
+  const WH_KINDS = ['wholesale', 'bond_update', 'file_update', 'attest_doc'];
   // يجمع الأوراق (PDF وصور) في ملف PDF واحد بنفس الترتيب
   const MERGED_CAT = 'أوراق العميل مجمّعة';
   window.__whMergePdf = async function (files, title, fname) {
@@ -127,7 +128,7 @@
   window.addEventListener('hashchange', () => { if (!/^#new-/.test(location.hash)) S.inboxPending = null; });
 
   // كل طلب جديد من رابط الجملة ينضاف في «الطلبات القانونية» بأوراقه (يتكرر بأمان: رقم الطلب نفس رقم المهمة)
-  const REQ_KIND = { wholesale: 'فتح حساب جملة', bond_update: 'تحديث سند', attest_doc: 'تصديق غرفة' };
+  const REQ_KIND = { wholesale: 'فتح حساب جملة', bond_update: 'تحديث سند', file_update: 'تحديث ملف', attest_doc: 'تصديق غرفة' };
   let syncing = false;
   async function syncToRequests() {
     const c = cloud();
@@ -137,7 +138,7 @@
       for (const r of cache.filter(x => x.source === 'link' && x.status === 'new' && !x.converted_to && WH_KINDS.includes(x.kind) && /^[\w-]+$/.test(x.id))) {
         const id = r.id;
         if (!rec('requests', id)) {
-          const lines = [r.summary, ...metaLines(r), r.ref_no ? (r.kind === 'bond_update' ? 'كود العميل: ' : r.kind === 'attest_doc' ? 'رقم الملف: ' : 'السجل التجاري: ') + r.ref_no : '', 'المرسل: ' + (r.sender || '')].filter(Boolean);
+          const lines = [r.summary, ...metaLines(r), r.ref_no ? (r.kind === 'bond_update' || r.kind === 'file_update' ? 'كود العميل: ' : r.kind === 'attest_doc' ? 'رقم الملف: ' : 'السجل التجاري: ') + r.ref_no : '', 'المرسل: ' + (r.sender || '')].filter(Boolean);
           const res = await writeDoc('requests', id, { title: r.subject, dept: 'قسم الجملة', requester: String(r.sender || '').split(' — ')[0], kind: REQ_KIND[r.kind], priority: 'عادية', status: 'مقدم',
             details: lines.join('\n'), whInbox: { id: r.id, kind: r.kind, meta: r.meta || {}, party: r.party || '', ref: r.ref_no || '' } }, null, { create: true });
           if (!res || !res.ok) continue;
@@ -227,6 +228,13 @@
         catch (e) { msg.textContent = 'تعذر الرفع، أعد المحاولة'; ev.target.disabled = false; }
       } }, '📎 أضف الأوراق للملف وافتحه'));
     }
+    if (r.kind === 'file_update' && canAct) {
+      out.push(h('button', { class: 'btn primary sm', onclick: async ev => {
+        ev.target.disabled = true; msg.textContent = 'جارٍ رفع الأوراق للملف…';
+        try { const cid = await attachToContract(r, bondCat, null, msg); if (cid) { toast('اتحفظت الأوراق الجديدة في ملف العميل'); location.hash = '#contracts-' + cid; } else ev.target.disabled = false; }
+        catch (e) { msg.textContent = 'تعذر الرفع، أعد المحاولة'; ev.target.disabled = false; }
+      } }, '📎 أضف الأوراق الجديدة للملف'));
+    }
     if (r.kind === 'attest_doc' && canAct) {
       out.push(h('button', { class: 'btn primary sm', onclick: async ev => {
         ev.target.disabled = true; msg.textContent = 'جارٍ رفع ورقة التصديق…';
@@ -241,7 +249,7 @@
         } catch (e) { msg.textContent = 'تعذر الرفع، أعد المحاولة'; ev.target.disabled = false; }
       } }, '🏛️ أضف للملف واقفل التصديق'));
     }
-    if ((r.kind === 'bond_update' || r.kind === 'attest_doc') && r.status === 'new' && (r.meta || {}).contract_id && /^[\w-]+$/.test(r.meta.contract_id)) {
+    if (['bond_update', 'file_update', 'attest_doc'].includes(r.kind) && r.status === 'new' && (r.meta || {}).contract_id && /^[\w-]+$/.test(r.meta.contract_id)) {
       out.push(h('a', { class: 'btn sm', href: '#contracts-' + r.meta.contract_id }, 'فتح الملف'));
     }
     // كشوفات حساب في إيميل: توزّع على ملفات العملاء حسب الكود، بدون تحميل على الجهاز
@@ -322,7 +330,7 @@
         const wh = WH_KINDS.includes(r.kind);
         filesBox.replaceChildren(h('b', null, wh || r.source === 'link' ? 'الأوراق المرفوعة: ' : 'المرفقات في الإيميل: '),
           ...fs.map(f => h('div', { class: 'muted' }, '📎 ' + f.name + (f.size_bytes ? ' — ' + kb(f.size_bytes) : ''))),
-          h('div', { class: 'muted' }, r.kind === 'execution' && r.source === 'link' ? 'اضغط «حوّل لطلب تنفيذ»، وبعد الحفظ تنحفظ الأوراق في السجل تلقائيًا.' : wh ? (r.kind === 'wholesale' ? 'اضغط «افتح ملف جملة» والبرنامج يقرأها ويعبي البيانات.' : r.kind === 'attest_doc' ? 'اضغط «أضف للملف واقفل التصديق» وتنحفظ في ملف العميل.' : 'اضغط «أضف الأوراق للملف وافتحه»، وبعدها أضف السند من «تحديث سند فقط».') : 'اضغط «فتح الإيميل» لتحميلها، وارفعها مع السجل بعد الحفظ.'));
+          h('div', { class: 'muted' }, r.kind === 'execution' && r.source === 'link' ? 'اضغط «حوّل لطلب تنفيذ»، وبعد الحفظ تنحفظ الأوراق في السجل تلقائيًا.' : wh ? (r.kind === 'wholesale' ? 'اضغط «افتح ملف جملة» والبرنامج يقرأها ويعبي البيانات.' : r.kind === 'attest_doc' ? 'اضغط «أضف للملف واقفل التصديق» وتنحفظ في ملف العميل.' : r.kind === 'file_update' ? 'اضغط «أضف الأوراق الجديدة للملف» ورتّبها، وتنحفظ في ملف العميل.' : 'اضغط «أضف الأوراق للملف وافتحه»، وبعدها أضف السند من «تحديث سند فقط».') : 'اضغط «فتح الإيميل» لتحميلها، وارفعها مع السجل بعد الحفظ.'));
       };
       if (filesCache[r.id]) paint(filesCache[r.id]);
       else window.__CLOUD.inboxFiles(r.id).then(fs => { filesCache[r.id] = fs || []; paint(filesCache[r.id]); }).catch(() => {});
