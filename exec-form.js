@@ -56,7 +56,7 @@
 .xf-h{font-weight:800;font-size:16px;color:#1c2272}
 .xf-g4{grid-template-columns:150px 1fr 150px 1fr}
 .xf-g2{grid-template-columns:150px 1fr}
-.xf-sig{grid-template-columns:repeat(5,1fr)}
+.xf-sig{grid-template-columns:repeat(4,1fr)}
 .xf-sig .xf-l{justify-content:center;text-align:center}
 .xf-sig .nm{justify-content:center;color:#9a9a9a;font-size:12.5px}
 .xf-sig .nm.ok{color:#1a1a1a;font-weight:600;font-size:13px}
@@ -103,16 +103,16 @@
 
     const g2 = el('div', 'xf-g xf-g4');
     g2.append(L('المبلغ المطلوب لم يتم السداد'), V(money(d.unpaid)), L('اسم مقدم الطلب'), V(d.requester),
-      L('سبب رفع الطلب'), span(V(d.reason, 'xf-why'), 3));
+      L('سبب رفع الطلب'), V(d.reason, 'xf-why'), L('توقيع مقدم الطلب'), V('', 'xf-rsig'));
     box.append(g2);
 
     const g3 = el('div', 'xf-g xf-g2'); g3.append(L('قيمة السند التنفيذي', 'رقماً'), V(money(d.bond_value))); box.append(g3);
 
     const bot = el('div', 'xf-bot');
     const g4 = el('div', 'xf-g xf-sig');
-    // مقدم الطلب أول خانة، واسمه من اللي دخل الرابط؛ بعده الأربعة
-    const who = [String(d.requester || '').trim(), ...signNames(d)];
-    ['مقدم الطلب', ...SIGNS].forEach(t => g4.append(L(t)));
+    // مقدم الطلب يوقّع جنب سبب الطلب فوق (اسمه من خانة «اسم مقدم الطلب»، مو اللي رفع الرابط)؛ تحت الأربعة بأساميهم
+    const who = signNames(d);
+    SIGNS.forEach(t => g4.append(L(t)));
     who.forEach(n => g4.append(el('div', 'xf-c nm' + (n ? ' ok' : ''), n || 'الاسم: ....................')));
     who.forEach(() => g4.append(el('div', 'xf-c sp')));
     bot.append(g4);

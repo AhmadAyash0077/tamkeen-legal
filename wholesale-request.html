@@ -262,6 +262,8 @@ html{overflow-x:hidden}
           <div class="f"><input type="tel" id="xBond" class="ltr" inputmode="decimal" maxlength="16" placeholder=" "><label for="xBond">قيمة السند التنفيذي (رقمًا)</label></div>
         </div>
         <div class="amt-hint" id="xHint"></div>
+        <div class="f"><input type="text" id="xApplicant" maxlength="100" placeholder=" "><label for="xApplicant">اسم مقدم الطلب <span class="req">*</span></label></div>
+        <div class="hint" id="xApHint">مقدم الطلب هو اللي يطلب التنفيذ ويوقّع على النموذج، وممكن يكون غيرك.</div>
         <div class="f"><textarea id="xReason" maxlength="2000" placeholder=" "></textarea><label for="xReason">سبب رفع الطلب <span class="req">*</span></label></div>
         <button type="button" class="xpv" id="xPrev">👁️ شوف نموذج الطلب قبل الإرسال</button>
       </div>
@@ -295,7 +297,7 @@ html{overflow-x:hidden}
   <div class="foot">شركة تمكين الدولية للأجهزة المنزلية — الشؤون القانونية</div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="exec-form.js?v=3"></script>
+<script src="exec-form.js?v=4"></script>
 <script>
 (() => {
   'use strict';
@@ -599,7 +601,7 @@ html{overflow-x:hidden}
   ['xUnpaid', 'xBond'].forEach(id => $(id).addEventListener('input', xPaint));
   const xData = () => ({ trade: $('xTrade').value.trim(), code: $('xCode').value.trim().toUpperCase(), branch: $('xBranch').value.trim(), start: $('xStart').value, last: $('xLast').value,
     rep: $('xRep').value.trim(), rep_mobile: digits($('xRepM').value).replace(/[^0-9+]/g, ''), unpaid: xNum('xUnpaid') || '', bond_value: xNum('xBond') || '', reason: $('xReason').value.trim(),
-    requester: me().sender, created: new Date().toISOString() });
+    applicant: $('xApplicant').value.trim(), requester: $('xApplicant').value.trim(), created: new Date().toISOString() });
   // كود العميل: البرنامج يعبّي اللي عنده، والموظف يقدر يعدّل
   const AUTO = { xTrade: 'trade', xStart: 'start', xBond: 'bond_value', xBranch: 'branch' };
   const lkSay = (t, cls) => { $('xLk').textContent = t; $('xLk').className = 'lk' + (cls ? ' ' + cls : ''); };
@@ -647,10 +649,11 @@ html{overflow-x:hidden}
     if (d.trade.length < 2) { uExec.say('اكتب اسم العميل.', true); $('xTrade').focus(); return; }
     if (!d.code) { uExec.say('اكتب كود العميل.', true); $('xCode').focus(); return; }
     if (!d.unpaid) { uExec.say('اكتب المبلغ اللي ما اتسدد.', true); $('xUnpaid').focus(); return; }
+    if (d.applicant.length < 2) { uExec.say('اكتب اسم مقدم الطلب.', true); $('xApplicant').focus(); return; }
     if (d.reason.length < 3) { uExec.say('اكتب سبب رفع الطلب.', true); $('xReason').focus(); return; }
     if (!dExec.missingOk(uExec.say)) return;
     const data = await submit({ kind: 'exec', trade_name: d.trade, customer_code: d.code, branch: d.branch, start: d.start, last: d.last, rep: d.rep, rep_mobile: d.rep_mobile,
-      unpaid: String(d.unpaid), bond_value: d.bond_value ? String(d.bond_value) : '', reason: d.reason, missing: dExec.missing }, dExec.files, uExec);
+      unpaid: String(d.unpaid), bond_value: d.bond_value ? String(d.bond_value) : '', reason: d.reason, applicant: d.applicant, missing: dExec.missing }, dExec.files, uExec);
     if (data) done(data, 'وصل طلب التنفيذ', () => { fExec.reset(); dExec.reset(); clearAuto(); lkLast = ''; lkSay('اكتب الكود كامل، وبيانات العميل تتعبّى من البرنامج.'); xPaint(); uExec.say(''); uExec.bar(null); uExec.btn.disabled = false; }, { ...d, ref: data.ref });
   });
 
@@ -737,7 +740,7 @@ html{overflow-x:hidden}
       det.append(fl.length ? fls : el('div', 'fn', 'ما فيه أوراق مرفقة.'), sts); box.append(det);
       if (it.kind === 'execution' && it.form && window.__execForm) {
         const xb = el('button', 'xb', '🖨️ نموذج الطلب للطباعة والتوقيع'); xb.type = 'button';
-        xb.onclick = () => window.__execForm.open({ ...it.form, trade: it.party, requester: it.by, created: it.at, ref: it.ref });
+        xb.onclick = () => window.__execForm.open({ ...it.form, trade: it.party, requester: (it.form && it.form.applicant) || it.by, created: it.at, ref: it.ref });
         box.append(xb);
       }
       return box;
