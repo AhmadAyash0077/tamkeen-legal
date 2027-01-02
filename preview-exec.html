@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#090a0f">
-<title>تجربة — طلبات قسم الجملة — تمكين الدولية</title>
+<title>طلبات قسم الجملة — تمكين الدولية</title>
 <link rel="icon" href="icons/favicon-32-v3.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap">
@@ -205,7 +205,11 @@ html{overflow-x:hidden}
       </div>
     </div>
 
-    <!-- طلب جديد -->
+    <!-- طلب جديد: فتح ملف أو تحديث ملف موجود -->
+    <div class="card" id="newMode">
+      <div class="seg" id="nMode" role="radiogroup" aria-label="نوع الطلب"><button type="button" data-v="new" class="on" role="radio" aria-checked="true">📦 فتح ملف جديد</button><button type="button" data-v="upd" role="radio" aria-checked="false">🔄 تحديث ملف</button></div>
+      <div class="lk" id="nModeHint">عميل جديد ما عنده ملف في البرنامج.</div>
+    </div>
     <form id="fNew" novalidate data-kind="new">
       <div class="card">
         <div class="head"><span class="num">1</span><h2>بيانات المنشأة</h2></div>
@@ -218,6 +222,21 @@ html{overflow-x:hidden}
       <div class="card">
         <div class="head"><span class="num">2</span><h2>أوراق المنشأة</h2><small data-cnt></small></div>
         <div data-docs></div>
+      </div>
+      <div class="card" data-sendbox></div>
+    </form>
+
+    <!-- تحديث ملف: كود العميل + الأوراق اللي تغيّرت -->
+    <form id="fUpd" novalidate data-kind="update" hidden>
+      <div class="card">
+        <div class="head"><span class="num">1</span><h2>تحديث ملف عميل</h2></div>
+        <div class="f"><input type="text" id="uCode" class="ltr" maxlength="40" autocapitalize="characters" autocomplete="off" placeholder=" "><label for="uCode">كود العميل <span class="req">*</span></label></div>
+        <div class="lk" id="uLk" role="status">اكتب كود العميل، ويطلع لك اسمه من البرنامج.</div>
+        <div class="f"><textarea id="noteUpd" maxlength="4000" placeholder=" "></textarea><label for="noteUpd">وش اللي تغيّر؟ (مثال: سجل مجدد، عنوان جديد)</label></div>
+      </div>
+      <div class="card">
+        <div class="head"><span class="num">2</span><h2>الأوراق الجديدة</h2><small>ارفع اللي تغيّر بس</small></div>
+        <div data-docs></div><span data-cnt hidden></span>
       </div>
       <div class="card" data-sendbox></div>
     </form>
@@ -298,13 +317,14 @@ html{overflow-x:hidden}
 </div>
 <script>
 const FAKE=[{ref:'7c21a9',kind:'execution',party:'مؤسسة الواحة التجريبية',by:'موظف تجربة',at:'2026-12-30T07:10:00Z',files:['كشف حساب العميل.pdf','صورة السند.jpg'],
- steps:[{t:'وصل للشؤون القانونية',ok:true},{t:'انفتح طلب التنفيذ',ok:true},{t:'انرفع الطلب في ناجز',ok:false},{t:'انتهى الطلب',ok:false}],cur:'التالي: انرفع الطلب في ناجز',tone:'wait',
+ steps:[{t:'وصل للشؤون القانونية',ok:true},{t:'اتفتح طلب التنفيذ',ok:true},{t:'اترفع الطلب في ناجز',ok:false},{t:'انتهى الطلب',ok:false}],cur:'التالي: اترفع الطلب في ناجز',tone:'wait',
  form:{applicant:'مقدم طلب تجربة',code:'CW-900123',branch:'جدة',start:'2023-05-14',last:'2026-08-02',rep:'مندوب تجربة',rep_mobile:'0500000001',unpaid:38450,bond_value:50000,reason:'العميل متأخر عن السداد من أكثر من أربع شهور، وتم التواصل معه أكثر من مرة بدون رد.'}},
- {ref:'51be02',kind:'bond_update',party:'شركة الريم التجريبية',by:'موظف تجربة',at:'2026-12-28T09:00:00Z',files:['السند الجديد.pdf'],steps:[{t:'وصل للشؤون القانونية',ok:true},{t:'السند الجديد انسجّل',ok:true},{t:'توقيع السند',ok:true},{t:'تم التحديث',ok:true}],cur:'مكتمل ✓',tone:'ok'}];
+ {ref:'51be02',kind:'bond_update',party:'شركة الريم التجريبية',by:'موظف تجربة',at:'2026-12-28T09:00:00Z',files:['السند الجديد.pdf'],steps:[{t:'وصل للشؤون القانونية',ok:true},{t:'السند الجديد اتسجّل',ok:true},{t:'توقيع السند',ok:true},{t:'تم التحديث',ok:true}],cur:'مكتمل ✓',tone:'ok'},
+ {ref:'a3d7f1',kind:'file_update',party:'مؤسسة النخبة التجريبية',by:'موظف تجربة',at:'2027-01-02T09:40:00Z',files:['السجل التجاري.pdf','العنوان الوطني.jpg'],steps:[{t:'وصل للشؤون القانونية',ok:true},{t:'الأوراق انضافت لملف العميل',ok:false}],cur:'التالي: الأوراق انضافت لملف العميل',tone:'wait'}];
 window.supabase={createClient:()=>({rpc:async(n,a)=>({data:n==='wh_link_lookup'?(a.p_code==='900777'?{status:'ok',trade:'مؤسسة النخبة التجريبية',code:'CW-900777',start:'2023-04-10',bond_value:40000,branch:'جدة',bond:'image'}:a.p_code==='900888'?{status:'ok',trade:'شركة الأفق التجريبية',code:'CW-900888',start:'2022-01-05',bond_value:75000,branch:'الرياض',bond:'none'}:a.p_code==='900999'?{status:'many'}:{status:'not_found'}):n==='wh_link_mine'?{status:'ok',items:FAKE,signers:['أ. اسم تجربة 1','أ. اسم تجربة 2','أ. اسم تجربة 3','أ. اسم تجربة 4']}:n==='wh_link_att_list'?{status:'ok',items:[]}:n==='wh_link_submit'?{status:'ok',ref:'e4f0aa'}:{status:'ok'},error:null})})};
-try{localStorage.setItem('tl_wh_refs',JSON.stringify(['7c21a9','51be02']));localStorage.setItem('tl_wh_me',JSON.stringify({n:'موظف تجربة',p:'0500000000'}))}catch(e){}
+try{localStorage.setItem('tl_wh_refs',JSON.stringify(['7c21a9','51be02','a3d7f1']));localStorage.setItem('tl_wh_me',JSON.stringify({n:'موظف تجربة',p:'0500000000'}))}catch(e){}
 </script>
-<script src="exec-form.js?v=3"></script>
+<script src="exec-form.js?v=4"></script>
 <script>
 (() => {
   'use strict';
@@ -564,6 +584,53 @@ try{localStorage.setItem('tl_wh_refs',JSON.stringify(['7c21a9','51be02']));local
     if (data) done(data, 'وصل طلب الجملة', () => { fNew.reset(); aNew.reset(); dNew.reset(); uNew.say(''); uNew.bar(null); uNew.btn.disabled = false; });
   });
 
+  // ===== تحديث ملف: الأوراق تنضاف لملف العميل في البرنامج =====
+  let newMode = 'new';
+  const fUpd = $('fUpd'), uUpd = sendBox(fUpd.querySelector('[data-sendbox]'), 'إرسال تحديث الملف');
+  const UPD_DOCS = NEW_DOCS.map(d => ({ ...d, opt: !d.extra, hidden: false }));
+  const dUpd = docsBox(fUpd.querySelector('[data-docs]'), fUpd.querySelector('[data-cnt]'), UPD_DOCS, uUpd.say);
+  const MODE_HINT = { new: 'عميل جديد ما عنده ملف في البرنامج.', upd: 'عميل عنده ملف: اكتب كوده وارفع الأوراق الجديدة، وتنضاف لملفه.' };
+  function setMode(m) {
+    newMode = m;
+    $('nMode').querySelectorAll('button').forEach(x => { const on = x.dataset.v === m; x.classList.toggle('on', on); x.setAttribute('aria-checked', on ? 'true' : 'false'); });
+    $('nModeHint').textContent = MODE_HINT[m];
+    fNew.hidden = m !== 'new'; fUpd.hidden = m !== 'upd';
+  }
+  $('nMode').querySelectorAll('button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.v)));
+  const uSay = (t, cls) => { $('uLk').textContent = t; $('uLk').className = 'lk' + (cls ? ' ' + cls : ''); };
+  let uSeq = 0, uLast = '', uT = null;
+  async function uLookup() {
+    const c = normCode($('uCode').value);
+    if (c === uLast) return; uLast = c;
+    const my = ++uSeq;
+    if (!/^[0-9]{4,10}$/.test(c)) { uSay(c ? 'اكتب الكود كامل.' : 'اكتب كود العميل، ويطلع لك اسمه من البرنامج.'); return; }
+    uSay('جارٍ البحث…');
+    try {
+      const { data, error } = await sb.rpc('wh_link_lookup', { p_token: token, p_code: c });
+      if (my !== uSeq) return;
+      if (error || !data) { uSay('تعذر البحث. تقدر ترسل، والبرنامج يتأكد من الكود.', 'bad'); return; }
+      if (data.status === 'invalid') { show('app', false); show('invalid', true); return; }
+      if (data.status === 'busy') { uSay('بحثت كثير من هالرابط. تقدر ترسل، والبرنامج يتأكد من الكود.', 'bad'); return; }
+      if (data.status === 'not_found') { uSay('الكود ما لقيته في البرنامج. تأكد منه.', 'bad'); return; }
+      if (data.status === 'many') { uSay('للكود هذا أكثر من ملف في البرنامج. كلّم الشؤون القانونية قبل ما ترسل.', 'warn'); return; }
+      if (data.status !== 'ok') { uSay('اكتب الكود كامل.'); return; }
+      if (data.code) $('uCode').value = data.code;
+      uSay('✓ ملف العميل: ' + (data.trade || 'موجود في البرنامج'), 'ok');
+    } catch (e) { if (my === uSeq) uSay('تعذر الاتصال. تقدر ترسل، والبرنامج يتأكد من الكود.', 'bad'); }
+  }
+  $('uCode').addEventListener('input', () => { clearTimeout(uT); if (normCode($('uCode').value).length >= 6) uT = setTimeout(uLookup, 600); else if (uLast) { uLast = ''; uSay('اكتب كود العميل، ويطلع لك اسمه من البرنامج.'); } });
+  $('uCode').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(uT); uLookup(); } });
+  $('uCode').addEventListener('change', () => { clearTimeout(uT); uLookup(); });
+  fUpd.addEventListener('submit', async e => {
+    e.preventDefault(); uUpd.say('');
+    if (!needMe(uUpd.say)) return;
+    const code = $('uCode').value.trim();
+    if (!code) { uUpd.say('اكتب كود العميل.', true); $('uCode').focus(); return; }
+    if (!dUpd.files.length) { uUpd.say('ارفع الأوراق الجديدة.', true); return; }
+    const data = await submit({ kind: 'update', customer_code: code, message: $('noteUpd').value.trim() }, dUpd.files, uUpd);
+    if (data) done(data, 'وصل تحديث الملف', () => { fUpd.reset(); dUpd.reset(); uLast = ''; uSay('اكتب كود العميل، ويطلع لك اسمه من البرنامج.'); uUpd.say(''); uUpd.bar(null); uUpd.btn.disabled = false; });
+  });
+
   // ===== تحديث سند =====
   const fBond = $('fBond'), uBond = sendBox(fBond.querySelector('[data-sendbox]'), 'إرسال تحديث السند');
   const aBond = amountBox(fBond.querySelector('[data-amount]'), on => { BOND_DOCS.find(d => d.k === 'gid').hidden = !on; dBond.refresh(); });
@@ -716,7 +783,7 @@ try{localStorage.setItem('tl_wh_refs',JSON.stringify(['7c21a9','51be02']));local
   }
 
   // ===== طلباتي: كل طلب اترسل من الرابط، بأوراقه، ووين وصل =====
-  const KIND = { wholesale: 'طلب جديد', bond_update: 'تحديث سند', attest_doc: 'ورقة تصديق', execution: 'طلب تنفيذ' };
+  const KIND = { wholesale: 'طلب جديد', file_update: 'تحديث ملف', bond_update: 'تحديث سند', attest_doc: 'ورقة تصديق', execution: 'طلب تنفيذ' };
   let mineData = null, mineWho = 'me';
   const myRefs = () => { try { return JSON.parse(localStorage.getItem('tl_wh_refs') || '[]'); } catch (e) { return []; } };
   const norm = s => String(s || '').replace(/\s+/g, ' ').trim();
@@ -771,6 +838,7 @@ try{localStorage.setItem('tl_wh_refs',JSON.stringify(['7c21a9','51be02']));local
     document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x.dataset.tab === k));
     Object.entries(panes).forEach(([p, id]) => { $(id).hidden = p !== k; });
     $('meCard').hidden = k === 'mine';
+    $('newMode').hidden = k !== 'new'; if (k === 'new') setMode(newMode); else $('fUpd').hidden = true;
     if (k === 'att') loadAtt();
     if (k === 'mine') loadMine();
   }
